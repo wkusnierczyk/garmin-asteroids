@@ -1,7 +1,7 @@
 # Wrist Asteroids. Design
 
 Status: Ready to build  
-Version: 1.0  
+Version: 1.3 (manual CI, shared CI image)  
 Date: 2026-10-10  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -27,7 +27,7 @@ Reference simulator: https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752
 14. [Game states and flow](#14-game-states-and-flow)
 15. [Rendering](#15-rendering)
 16. [Settings](#16-settings)
-17. [Build variants and gating](#17-build-variants-and-gating)
+17. [Build variants, repositories and gating](#17-build-variants-repositories-and-gating)
 18. [Testing and validation](#18-testing-and-validation)
 19. [Risks and open questions](#19-risks-and-open-questions)
 20. [Milestones](#20-milestones)
@@ -44,7 +44,7 @@ The design was developed and tuned in a browser simulator (link above). That sim
 
 - A playable, fair game on the wrist at 20 fps, driven by the 50 ms Connect IQ timer.
 - Controls that work on 5-button watches without a touchscreen. Touch and tilt are additions, not requirements.
-- Two store listings from one repository: a free **Lite** build and a paid **Premium** build, separated at compile time.
+- Two store listings from one **private** source repository: a free **Lite** build and a paid **Premium** build, separated at compile time. A lite-only cut of the source is published to a separate **public** repository at each lite release (§17.5).
 - Every mechanic stays inside an explicit tunnelling budget, so collisions are reliable at the worst frame time.
 
 ### 1.2 Non-goals for v1
@@ -119,6 +119,8 @@ Keep the backlight on while playing by calling `Attention.backlight()` from the 
 
 ### 4.3 Proposed source layout
 
+This is the layout of the private source repository. The public repository receives only the lite subset (§17.6).
+
 ```
 source/
   App.mc              AppBase: lifecycle, initial view, settings change hook
@@ -133,14 +135,33 @@ source/
   Trig.mc             heading tables for 16, 32 and 64 steps
   Rng.mc              seeded random, so wave layouts can be reproduced in tests
   PauseMenu.mc        Menu2: Resume, Restart, Settings (premium), Quit
-  tier/               twin definitions, one pair per gated seam (§17)
+  tier/
+    *Lite.mc          (:lite) twin definitions, one file per gated seam
+    *Premium.mc       (:premium) twin definitions, one file per gated seam
 resources/            shared strings, drawables, icons
 resources-premium/    settings.xml, properties.xml
-test/                 (:test) unit tests for the pure core
+test/                 (:test) unit tests for the shared core and lite stubs
+test-premium/         (:test) unit tests for premium subsystems
 monkey-lite.jungle    excludes (:premium)
 monkey-premium.jungle excludes (:lite)
 manifest-lite.xml     lite app ID, lite device list
 manifest-premium.xml  premium app ID, premium device list
+tools/
+  ci.sh               the CI pipeline, --quick or --full (§17.4)
+  export-lite.sh      builds and checks the public lite cut (§17.7)
+  public-paths.txt    allowlist of paths copied to the public repository
+docker/
+  Dockerfile          CI image: pinned SDK, device files, JDK
+.sdk-version          pinned Connect IQ SDK version
+.githooks/
+  pre-push            runs tools/ci.sh --quick
+CLAUDE.md             instructions for Claude Code, including the pre-push rule
+public/
+  README.md           README for the public repository
+  LICENSE             licence for the public repository
+  NOTICE              reservation of the product name and artwork
+.github/workflows/    private CI (§17.4)
+DESIGN.md             this document (private)
 ```
 
 ## 5. World model
@@ -544,7 +565,7 @@ Vector lines on black. Line width W/190 on AMOLED (about 2.4 px at 454) and 2 px
 
 ### 15.2 Shapes
 
-- **Ship:** polygon (0, −1.25), (−0.82, 0.9), (0, 0.5), (0.82, 0.9), scaled by `SHIP_R` and rotated by θ.
+- **Ship:** the simulator's polygon (0, −1.25), (−0.82, 0.9), (0, 0.5), (0.82, 0.9) is a **placeholder**. It is close to the 1979 original's notched triangle and must be replaced before M2 with an original silhouette (§15.5). Whatever the shape, keep it within the hull circle `SHIP_R` and keep the nose at 1.2·`SHIP_R`, so collisions and bullet spawning are unaffected. The spare-lives icons use the same shape.
 - **Flame:** (−0.38, 0.62), (0, L), (0.38, 0.62) with L = uniform(1.35, 1.75), times (0.75 + 0.45·thrust) when driven by tilt.
 - **Bullets:** filled circles of radius max(1.5 px, `BULLET_R`·s).
 - **Particles:** small squares fading over 0.3 to 1.0 s. Bursts: 5 + 2·size per asteroid destroyed, 18 for the ship, 3 for each shield or bullet impact.
@@ -556,13 +577,38 @@ Vector lines on black. Line width W/190 on AMOLED (about 2.4 px at 454) and 2 px
 | Score | centred, y = 0.13·W | 0.085·W |
 | Spare lives (ship icons) | centred row at y = 0.88·W, spacing 0.06·W | 0.022·W |
 | "WAVE n" | centre + 0.2·W | 0.06·W |
-| Title "ASTEROIDS", build label above, prompt below | centred | see simulator |
+| Title (the final product name, not "ASTEROIDS"), build label above, prompt below | centred | see simulator for positions |
 
 Spare lives show lives − 1 while playing, because the ship on screen is one of them.
 
 ### 15.4 Feedback
 
 Vibration via `Attention.vibrate`: a short pulse (about 20 ms) per kick, a longer one (about 160 ms) when the ship is hit.
+
+### 15.5 Originality
+
+Copyright protects a game's expression (its artwork, animation, sounds and overall look), not its idea or rules. In *Atari v. Amusement World* (1981), a rock-shooting game sharing 22 similarities with *Asteroids*, including three rock sizes, splitting and the ship controls, was found not to infringe. In *Tetris Holding v. Xio Interactive* (2012), a clone with the same rules but a copied visual design was found to infringe. Risk grows as copied visual choices accumulate, so this section is a requirement, not a preference. The name *Asteroids* is a separate matter: it is an Atari trademark.
+
+**Free to use** (ideas and rules): rotating ship, shooting, thrust, three rock sizes, splitting into two, screen wrap, lives, waves, scoring by size.
+
+**Must be original:**
+
+| Element | Requirement |
+|---|---|
+| Product name and title treatment | No "Asteroids" in the name, on-screen title, icon or store title. |
+| Ship silhouette | Our own design, not the notched triangle (§15.2). Record the final polygon in Appendix A. |
+| Flame | Our own shape, matched to the new ship. |
+| App icon and store artwork | Our own, built from our ship and rocks, never from the original. |
+| HUD | Our own layout (§15.3). Use device fonts or our own; do not imitate the original's score font. |
+| Colour | Keep the palettes in §15.1. |
+
+**Already original, keep as is:** rock outlines generated per asteroid from a seed (§8.2), never a fixed set of shapes; antipodal wrap on a round screen; kick thrust; the shield; tilt steering; the autopilot; shake to restart.
+
+**Must not use:** the original's sound effects or recreations of them; its flying-saucer enemies (any future enemy gets its own design); its fixed rock outlines; its screenshots, artwork or logo anywhere, store listing included.
+
+**Store description:** describing the genre, for example "an asteroid-shooting arcade game for your wrist", is fine. Do not present the app as *Asteroids* or as a version of it.
+
+**Review gate before M2:** put screenshots of the title screen, gameplay and icon side by side with the original and check each row of the tables above. Record the outcome in the repository. This is general guidance, not legal advice; a short review by an IP lawyer before the commercial release is recommended.
 
 ## 16. Settings
 
@@ -601,11 +647,11 @@ Store each setting as an integer list property, defined in `resources-premium/se
 - Turning asteroids off clears the field and stops waves. Turning them back on starts a wave after 0.5 s.
 - When the ship can no longer move (thrust off and button steering), zero its velocity and recentre it.
 
-## 17. Build variants and gating
+## 17. Build variants, repositories and gating
 
 ### 17.1 Pattern
 
-The same as Matrix Time: one repository, two jungle files, and twin definitions of each gated symbol.
+The same as Matrix Time: one source repository, two jungle files, and twin definitions of each gated symbol. Both builds are made from the private source repository; the public repository only ever receives the lite files (§17.5).
 
 - Every gated symbol has two definitions with the same name: one annotated `(:lite)`, one `(:premium)`.
 - `monkey-lite.jungle` sets `excludeAnnotations = premium`; `monkey-premium.jungle` sets `excludeAnnotations = lite`.
@@ -647,10 +693,128 @@ Shared and ungated: the game loop, input bindings, kick thrust, drag, wrap, wave
 
 ### 17.4 CI
 
-- Build both jungles for at least one AMOLED and one MIP device, at the same type-check strictness as Matrix Time.
-- Run the unit tests in both builds.
-- **Swapped-exclusion check:** a test in each build asserts `Tier.NAME` matches the jungle being built, and a script checks that each built manifest carries its own app ID.
-- Fail the build on any compiler warning about unused gated symbols.
+CI lives in the private repository and **never runs automatically**. One script defines the pipeline, one container image defines the environment, and three entry points run them: a pre-push hook, `act` locally, and a manual GitHub run.
+
+#### The pipeline
+
+`tools/ci.sh` holds every check. The workflow file and the hook only call it, so there is one definition of "green".
+
+| Mode | Devices |
+|---|---|
+| `--quick` | Reference devices: one AMOLED, one MIP |
+| `--full` | The full lite and premium device lists |
+
+Both modes run the same steps, and any failure fails the run:
+
+1. Verify that the SDK in use matches `.sdk-version`.
+2. Build both jungles at the same type-check strictness as Matrix Time. Fail on any compiler warning about unused gated symbols.
+3. Run `test/` in both builds and `test-premium/` in the premium build.
+4. **Swapped-exclusion check:** a test in each build asserts `Tier.NAME` matches the jungle being built, and the script checks that each built manifest carries its own app ID.
+5. **Export dry run:** `tools/export-lite.sh --dry-run` (§17.7).
+
+The export dry run is part of both modes and is never skipped. It is the guard that keeps premium code out of the public cut, and running it on every push catches a leak when the change is made, not at release time.
+
+#### The environment
+
+- `docker/Dockerfile` builds the CI image: the Connect IQ SDK at the version pinned in `.sdk-version`, the device files for both device lists, and a JDK.
+- The workflow runs its job inside that image (`jobs.<id>.container`). On GitHub and under `act`, every step therefore runs in the same environment, and no run downloads the SDK.
+- Rebuild and push the image only when `.sdk-version` or a device list changes. Keep it in GitHub's container registry as a private package, and check the plan's private package storage first: the SDK with device files is large.
+- `act` on its own runs a workflow in its own default images, which are slimmer than GitHub's runners. Running inside the shared image is what makes a local `act` run meaningful.
+
+#### Entry points
+
+| When | Command | Runs in | Mode |
+|---|---|---|---|
+| Every push | `.githooks/pre-push` calls `tools/ci.sh --quick` | Natively, with the local SDK | quick |
+| Before merging, after the review rounds | `act workflow_dispatch` with input `mode=full` | Locally, in the CI image | full |
+| Remote record, optional | `gh workflow run ci.yml --ref <branch> -f mode=full` | GitHub, in the CI image | full |
+| Before every release export | The remote run above, on the release tag | GitHub, in the CI image | full |
+
+The pre-push hook runs natively to avoid container start-up on every push. Step 1 of the pipeline keeps it honest: it fails if the local SDK differs from `.sdk-version`.
+
+#### Workflow file
+
+`.github/workflows/ci.yml`:
+
+- Trigger: `workflow_dispatch` only, with an input `mode` (`quick` or `full`, default `full`). No `push` or `pull_request` triggers.
+- One job on `ubuntu-latest` with `container:` set to the CI image. The image is private, so give the job `packages: read` permission and pass the workflow token as the container credentials. For `act`, log in to the registry locally once.
+- Steps: check out, then run `tools/ci.sh --${mode}`.
+
+#### Machine setup
+
+- Install the Connect IQ SDK at `.sdk-version`, Docker, `act` and the GitHub CLI.
+- Activate the hook: `git config core.hooksPath .githooks`.
+- `CLAUDE.md` tells Claude Code to run `tools/ci.sh --quick` before every push and never to bypass the hook.
+
+#### Apple Silicon
+
+GitHub's runners are x86-64. If the Connect IQ SDK's Linux tools are x86-64 only, Docker on an Apple Silicon Mac emulates them and `act` runs are slower. The compiler runs on Java and may be less affected. Time a full `act` run in M1. If it is too slow, keep `act` for occasional checks of the workflow itself and rely on the remote run before merging.
+
+#### What is not enforced
+
+As far as known, GitHub Free offers no protected branches or required status checks on private repositories; paid plans do. Nothing technical blocks a merge without a green run. The gate is the pre-push hook (which `git push --no-verify` can bypass) plus the habit of a full run before merging. For a single developer this is acceptable.
+
+#### Minutes and runners
+
+With manual runs only, Actions usage stays far below the 2,000 minutes per month included for private repositories on GitHub Free. Self-hosted runners remain the fallback if that ever changes. They were unbilled as of October 2026; GitHub announced a per-minute fee for them in December 2025 and then postponed it, so check the current billing page before relying on this.
+
+The public repository has no CI at first. Add it if outside contributions start.
+
+### 17.5 Repositories
+
+| | Source repository | Public lite repository |
+|---|---|---|
+| Visibility | Private | Public |
+| Role | Single source of truth. All development happens here. | Output only. Never developed in, never merged back. |
+| Contents | Everything: shared code, both twin sets, both jungles and manifests, premium resources, tests, tools, CI, this document | The lite build's source, as exported by §17.7 |
+| History | Full development history | One commit per lite release, for example "Lite 1.2.0" |
+| Licence | All rights reserved | Open source, with the product name and artwork reserved (licence choice open, see §19) |
+| CI | Yes (§17.4) | None at first |
+
+Rules:
+
+- **Never push, mirror or subtree-split the private history into the public repository.** Every past commit can contain premium code. The public repository is built from an export, never from git operations on the private one.
+- **The public repository can go stale between releases.** That is accepted.
+- **Outside contributions** (issues or pull requests on the public repository) are re-applied by hand in the private repository. Before code from someone else ships in Premium, get their agreement to that, for example through a short contributor licence agreement. Until that exists, do not merge outside code.
+
+### 17.6 The one-file rule
+
+Premium code lives only in premium files. This turns the export into a file filter instead of an editing job, and the twin-definition gating already requires it to compile.
+
+Premium-only paths, never published:
+
+- `source/tier/*Premium.mc`
+- `resources-premium/`
+- `manifest-premium.xml`, `monkey-premium.jungle`
+- `test-premium/`
+- `tools/`, `docker/`, `.github/`, `.githooks/`, `.sdk-version`, `CLAUDE.md`, `DESIGN.md`
+
+Shared files (everything else under `source/`, `resources/` and `test/`) must contain no `(:premium)` annotation, no premium app ID and no reference to premium paths.
+
+The export uses an **allowlist** (`tools/public-paths.txt`), not a denylist. A newly added file is not published until it is added to the allowlist, so a forgotten premium file cannot leak by default. The denylist above is checked as well, as a second guard.
+
+### 17.7 Export procedure
+
+`tools/export-lite.sh <version>` (or `--dry-run`, used in CI):
+
+1. Refuse to run unless the working tree is clean and `HEAD` carries the matching lite release tag (skipped in dry run).
+2. Copy the allowlisted paths into a fresh temporary directory. Copy `public/README.md`, `public/LICENSE` and `public/NOTICE` to the root of that directory.
+3. Run the checks below. Any failure aborts the export.
+4. Without `--dry-run`: clone the public repository, replace its whole tree with the export, commit as "Lite `<version>`", tag, and push. Authenticate with a deploy key that has write access to the public repository only.
+
+Checks:
+
+| Check | Catches |
+|---|---|
+| No `(:premium)` anywhere in the export | A premium twin left in a shared file |
+| No premium app ID, and no `manifest-premium`, `resources-premium` or `test-premium` strings | A shared file that references premium paths |
+| No denylisted path present | An allowlist entry added by mistake |
+| `monkey-lite.jungle` compiles in the export directory for the reference devices | The public tree is not self-contained |
+| `test/` passes in the export directory | A lite stub that only worked with premium code present |
+
+The compile check is what proves the cut: if the lite build compiles with no premium files present, nothing in the public tree depends on them.
+
+Run the export by hand at each lite release. It can also be wrapped in a manually triggered workflow in the private repository.
 
 ## 18. Testing and validation
 
@@ -697,11 +861,16 @@ The results confirm or replace the device-dependent assumptions in §6.1, §11.2
 | Item | Status | Notes |
 |---|---|---|
 | Name and trademark | Open | "Asteroids" is a trademark held by Atari. Do not use it as the store name, and replace the on-screen "ASTEROIDS" title with the final product name. Get advice if in doubt; this is not legal advice. |
+| Visual similarity to the original | Open | The placeholder ship is close to the original's. Replace it and pass the §15.5 review gate before M2. |
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
 | Two-button chords | M0 | Needed for the shield chord and for rotating while firing. |
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
 | Accelerometer axes and thresholds | M0 | Tilt control law and shake detector assume a gravity-vector model. |
 | VAT on sales | Open | Check the first sales report. |
+| Public repository licence | Open | Apache 2.0 is suggested: open source, and it states explicitly that it grants no trademark rights. GPLv3 if modified public builds should stay open. Either way, the name and artwork are reserved in `NOTICE`. |
+| Premium code in a shared file | Guarded | Caught by the export dry run in every CI mode, including the pre-push hook (§17.4), and by the export checks (§17.7). |
+| No enforced merge gate | Accepted | Private repositories on GitHub Free have no required status checks. The pre-push hook and a full run before merging are the gate (§17.4). |
+| CI image under emulation on Apple Silicon | M1 | Time a full `act` run; fall back to the remote run before merging if it is too slow. |
 | Lite memory budget on older devices | M2 | Decides the Lite device list. |
 | Instinct (monochrome, small) | Later | May need its own palette and HUD layout. |
 
@@ -710,8 +879,8 @@ The results confirm or replace the device-dependent assumptions in §6.1, §11.2
 | Milestone | Scope | Done when |
 |---|---|---|
 | M0. Hardware probes | Probe app (§18.3) | Event sequences, timer jitter, frame cost and sensor axes recorded for each target device |
-| M1. Lite core | Loop, ship (rotate, fire, kick), asteroids, splitting, waves and speed ramp, collisions, lives, score, pause menu, high score | Playable on device at 18 fps or better; unit tests pass |
-| M2. Lite release | Both jungles in CI with stub seams, MIP palette, device list, icons, store assets, final name | Lite published |
+| M1. Lite core | Private repository with the §4.3 layout from the first commit, including `tools/ci.sh`, the pre-push hook, the CI image and the manual workflow; loop, ship (rotate, fire, kick), asteroids, splitting, waves and speed ramp, collisions, lives, score, pause menu, high score | Playable on device at 18 fps or better; unit tests pass |
+| M2. Lite release | Both jungles in CI with stub seams, export script and allowlist, MIP palette, device list, final name, original ship silhouette and title, icons, store assets, public licence | §15.5 review gate passed; Lite published to the store; first lite export pushed to the public repository |
 | M3. Premium subsystems | In order of risk: settings plumbing, shield, asteroid physics, tilt, shake, autopilot, self-hit | Each subsystem passes its tests and device checklist items |
 | M4. Premium release | Store listing, price, promo codes | Premium published |
 
