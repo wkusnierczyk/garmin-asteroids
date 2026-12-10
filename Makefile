@@ -115,7 +115,7 @@ TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export mip check-mip golden check-golden icons check-icons \
-        check check-manifests check-settings check-lite test-sideload clean help check-help
+        check check-manifests check-settings check-lite check-store test-sideload clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -293,6 +293,15 @@ check-lite:
 	$(require_sdk)
 	$(require_key)
 	@SDK_BIN="$(SDK_BIN)" DEV_KEY="$(DEV_KEY)" tools/check-lite-invariant.sh $(DEVICE)
+
+# The three builds under their own names, as releases, since those are what ship.
+## Check that no store build holds anything of the development build, nor Lite of Premium [DEVICE DEV_KEY]
+check-store:
+	@mkdir -p bin
+	@for e in lite premium dev; do \
+	  $(SUBMAKE) --no-print-directory build EDITION=$$e RELEASE=1 OUTPUT=bin/store-$$e.prg >/dev/null || exit 1; done
+	@echo "Checking the store builds..."
+	@python3 tools/check-store.py bin/store-lite.prg bin/store-premium.prg bin/store-dev.prg
 
 ## Test the device log step of tools/sideload.sh against a made-up watch
 test-sideload:
