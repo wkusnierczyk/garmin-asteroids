@@ -1,13 +1,16 @@
 # Wrist Asteroids. Design
 
 Status: Ready to build  
-Version: 1.3 (manual CI, shared CI image)  
-Date: 2026-10-10  
+Version: 1.4 (aligned with the garmin-playbook)  
+Date: 2026-12-10  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
-Reference simulator: https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752
+Process: [garmin-playbook](https://github.com/wkusnierczyk/garmin-playbook), locally `~/dev/garmin/playbook`  
+Reference simulator: [`design/simulator/wrist-asteroids.html`](simulator/wrist-asteroids.html), published at https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752
 
 "Wrist Asteroids" is a working title. See [Risks and open questions](#19-risks-and-open-questions) before naming the store listing.
+
+**What governs what.** This document governs the game: its behaviour, constants, editions and the repository split. The garmin-playbook governs how it is built, tested, run in CI, tracked and released; the family rules are in `~/dev/garmin/CLAUDE.md`. Where this document departs from the playbook, it says so and why (§17.9). The playbook's watch-face-only parts (always-on scenes, burn-in, the font scaler, frozen-clock captures, `garmin-<name>-time` naming) do not apply to a device app.
 
 ## Contents
 
@@ -38,13 +41,13 @@ Reference simulator: https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752
 
 A vector-style Asteroids game for round Garmin watches. The ship sits at the centre, rotates in fixed heading steps, fires bullets and moves by impulse "kicks". Asteroids drift in from the rim, split when shot, and wrap around the round screen antipodally.
 
-The design was developed and tuned in a browser simulator (link above). That simulator models the Connect IQ timer loop, the firmware input events and every mechanic in this document. **The constants in this document are authoritative.** The simulator is the behavioural reference: when this document is silent, match the simulator.
+The design was developed and tuned in a browser simulator (`design/simulator/wrist-asteroids.html`, a copy of the published version 8). That simulator models the Connect IQ timer loop, the firmware input events and every mechanic in this document. **The constants in this document are authoritative.** The simulator is the behavioural reference: when this document is silent, match the simulator.
 
 ### 1.1 Goals
 
 - A playable, fair game on the wrist at 20 fps, driven by the 50 ms Connect IQ timer.
 - Controls that work on 5-button watches without a touchscreen. Touch and tilt are additions, not requirements.
-- Two store listings from one **private** source repository: a free **Lite** build and a paid **Premium** build, separated at compile time. A lite-only cut of the source is published to a separate **public** repository at each lite release (§17.5).
+- Two store listings from one **private** source repository: a free **Lite** build and a paid **Premium** build, separated at compile time, plus a **development build** with a Lite/Premium switch and instruments, never published (§17.1). A lite-only cut of the source is published to a separate **public** repository at each release (§17.5).
 - Every mechanic stays inside an explicit tunnelling budget, so collisions are reliable at the worst frame time.
 
 ### 1.2 Non-goals for v1
@@ -67,20 +70,25 @@ Two separate store listings with separate app IDs. Garmin's monetization has no 
 | Asteroid vs asteroid | Pass through (as in the arcade original) | Pass through, bounce or split |
 | Ship protection | None, contact kills | Shield with duration, recharge, trigger and bounce settings |
 | Assists | None | Auto-shoot, auto-rotate, auto-thrust |
-| Settings | None (no phone settings, no Settings menu item) | Phone settings and an on-watch Settings menu |
+| Settings | None of its own. The on-watch Settings menu lists Premium's settings as inert rows marked `· Premium`; no phone settings (§16.3) | Phone settings and the same on-watch Settings menu, live |
+| About | Last item of the Settings menu: version, build commit, contact | Same |
 | Persisted | High score | High score and settings |
 | Heading steps | 32 | 16, 32 or 64 |
 
 Lite's fixed values are listed in [Appendix A](#21-appendix-a-constants), table A.9.
 
-Monetization facts already established: the merchant account is set up from Switzerland with CHF payouts, and Garmin takes 15% of the pre-tax price. Still open: how VAT is handled (check the first sales report).
+The development build is neither edition: it carries both, a switch between them, and debugging instruments (§17.1).
+
+Monetization facts already established: the merchant account is set up from Switzerland with CHF payouts, and it works (Matrix Time Premium is on sale since November 2026). Garmin keeps 15% of the tax-exclusive price. From the playbook (`reference/store.md`, *Selling Premium*): Premium is priced at its **first** upload and never published free first; only products at API level 3.4 and up are offered for sale. Still open: how VAT is handled (check the first sales report).
 
 ## 3. Target devices
 
 ### 3.1 Requirements
 
-- **Lite:** device app support, 5 buttons (LIGHT, UP, DOWN, START, BACK) or a touchscreen, round display. Target as many devices as memory allows, including older ones that cannot buy paid apps.
-- **Premium:** the same, plus Garmin Pay purchase support. Tilt and shake need the accelerometer data listener (`Sensor.registerSensorDataListener`, API 3.0.0 and later). On devices without it, hide the tilt and shake settings.
+- Device app support, 5 buttons (LIGHT, UP, DOWN, START, BACK) or a touchscreen, round display.
+- **One product list for both editions.** The two manifests differ only in id and version, held together by `make check-manifests` (playbook `reference/editions.md`). Products below API level 3.4 stay listed; the store simply does not sell Premium on them.
+- `minApiLevel` is the lowest Connect IQ version the chosen products ship, derived from the SDK, not guessed (playbook `reference/devices.md`).
+- Tilt and shake need the accelerometer data listener (`Sensor.registerSensorDataListener`, API 3.0.0 and later). On a product without it, those rows of the Settings menu are not offered.
 
 ### 3.2 Display classes
 
@@ -91,9 +99,11 @@ Monetization facts already established: the merchant account is set up from Swit
 
 The reference resolutions are 454 px (AMOLED) and 260 px (MIP). All geometry is in units of the screen radius R, so other sizes scale automatically.
 
+The design is solid high-contrast lines on black with no gradients or alpha, which is the case the playbook says runs on MIP. AMOLED is the primary target; MIP is included where it plays well, decided by looking at it, not by habit (playbook `reference/devices.md`, *Decide the display-type policy*). The MIP palette is a build-time resource path: a generated block in `monkey.jungle` appends `resources-mip` for the ARGB2222 products, as Ferrata Time's `tools/mip-jungle.py` does. A runtime check cannot tell the screens apart.
+
 ### 3.3 Device list
 
-To be fixed in milestone M0 from the [hardware probes](#183-hardware-probes). Start with one AMOLED and one MIP device that are physically available, then widen.
+To be fixed in milestone M0 from the [hardware probes](#183-hardware-probes) and the display-type investigation. Start with the owner's watches (fēnix 7X Solar, MIP; epix Pro (Gen 2) 47 mm, AMOLED), then widen. The watch the owner wears is the `Makefile`'s default `DEVICE` and the reference for tests and captures.
 
 ## 4. Architecture
 
@@ -117,51 +127,60 @@ onHide:   timer.stop(); stop sensor listener
 
 Keep the backlight on while playing by calling `Attention.backlight()` from the tick at a low rate (for example once per second). On API 3.2.1 and later it accepts a brightness level.
 
-### 4.3 Proposed source layout
+### 4.3 Source layout
 
-This is the layout of the private source repository. The public repository receives only the lite subset (§17.6).
+The layout of the private source repository, in the playbook's shape (`reference/editions.md`, `copy-kit.md`). The public repository receives only the Lite subset (§17.6). Tools marked *copy* come from the sibling repositories as `copy-kit.md` says; the rest are this project's own.
 
 ```
+monkey.jungle            shared, names NO manifest: project.typecheck = 3, base.sourcePath = source,
+                         generated icon and MIP (resources-mip) blocks
+lite.jungle              project.manifest = manifest.xml; appends exclusions premium, dev
+premium.jungle           manifest-premium.xml; + premium/source, premium/resources-base; excludes lite, dev
+dev.jungle               manifest-dev.xml; + premium/source, dev/source, dev/resources-base; excludes lite, premium
+manifest.xml             Lite: its own pinned application id
+manifest-premium.xml     Premium: identical to manifest.xml except id and version
+manifest-dev.xml         development build: its own id, never uploaded
+Makefile                 EDITION ?= dev; build, sim, run, test, check, export, sideload, golden, help, ...
 source/
-  App.mc              AppBase: lifecycle, initial view, settings change hook
-  GameView.mc         View: timer, onUpdate → Renderer
-  GameDelegate.mc     BehaviorDelegate: raw key, tap and menu events → Input
-  Input.mc            bindings, held state, kick timing, chord detection call-out
-  Game.mc             state machine, update(dt), waves, scoring, lives
-  World.mc            pools for asteroids, bullets, particles
-  Physics.mc          integrate, wrap, drag, kick, speed cap
-  Collide.mc          circle tests, swept test, contactTime, impulse
-  Render.mc           vector drawing, HUD, overlays
-  Trig.mc             heading tables for 16, 32 and 64 steps
-  Rng.mc              seeded random, so wave layouts can be reproduced in tests
-  PauseMenu.mc        Menu2: Resume, Restart, Settings (premium), Quit
-  tier/
-    *Lite.mc          (:lite) twin definitions, one file per gated seam
-    *Premium.mc       (:premium) twin definitions, one file per gated seam
-resources/            shared strings, drawables, icons
-resources-premium/    settings.xml, properties.xml
-test/                 (:test) unit tests for the shared core and lite stubs
-test-premium/         (:test) unit tests for premium subsystems
-monkey-lite.jungle    excludes (:premium)
-monkey-premium.jungle excludes (:lite)
-manifest-lite.xml     lite app ID, lite device list
-manifest-premium.xml  premium app ID, premium device list
-tools/
-  ci.sh               the CI pipeline, --quick or --full (§17.4)
-  export-lite.sh      builds and checks the public lite cut (§17.7)
-  public-paths.txt    allowlist of paths copied to the public repository
-docker/
-  Dockerfile          CI image: pinned SDK, device files, JDK
-.sdk-version          pinned Connect IQ SDK version
-.githooks/
-  pre-push            runs tools/ci.sh --quick
-CLAUDE.md             instructions for Claude Code, including the pre-push rule
-public/
-  README.md           README for the public repository
-  LICENSE             licence for the public repository
-  NOTICE              reservation of the product name and artwork
-.github/workflows/    private CI (§17.4)
-DESIGN.md             this document (private)
+  App.mc                 AppBase: lifecycle, initial view from Edition, onSettingsChanged
+  GameView.mc            View: timer, onUpdate → Render
+  GameDelegate.mc        BehaviorDelegate: raw key, tap and menu events → Input (§6.1)
+  Input.mc               bindings, held state, kick timing, chord detection call-out
+  Game.mc                state machine, update(dt), waves, scoring, lives
+  World.mc               pools for asteroids, bullets, particles
+  Render.mc              vector drawing, HUD, overlays
+  PauseMenu.mc           Menu2: Resume, Restart, Settings, Quit
+  SettingsMenu.mc        Menu2 of every setting; rows built per edition (§16.3); About last
+  About.mc               the About page (§16.4)
+  core/                  pure modules, no Toybox state: Physics, Collide, Wrap, Trig, Rng, Waves
+  seams/                 the Lite implementations of the seams (§17.2): NoShield, NoAutopilot, ...
+  edition/EditionLite.mc (:lite) the Edition module of the Lite build
+  utils/PropertyUtils.mc copy
+  tests/                 (:test) tests of core/, seams/, menus, EditionTest (:test :lite)
+resources/               shared strings (incl. Premium setting names for Lite's menu), drawables,
+                         properties/properties.xml with the settingsSchema marker only
+resources-mip/           the MIP palette (§15.1)
+premium/
+  source/                Shield, Autopilot, AsteroidPhysics, SelfHit, Motion (tilt, shake), Config,
+                         EditionPremium.mc (:premium)
+  source/tests/          (:test) Premium subsystem tests, EditionTest (:test :premium)
+  resources-base/        AppName, properties/properties.xml, settings/settings.xml
+dev/
+  source/                EditionDev.mc (:dev, the Lite/Premium switch), instruments (§17.1)
+  resources-base/        AppName of the development build
+tools/                   copy: ci-devices.py, check-manifests.py (with pinned ids), check-lite-invariant.sh,
+                         check-dev-leak.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
+                         make-golden.py, mip-jungle.py
+                         own: export-lite.sh, public-paths.txt (§17.7)
+store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
+docs/                    devices.md, development.md, performance.md
+public/                  README.md, LICENSE, NOTICE for the public repository
+.github/workflows/       build.yml, release.yml (§17.4, §17.8); ISSUE_TEMPLATE/ copy
+.gitattributes           *.png in Git LFS from the first commit
+CHANGELOG.md             headings "## X.Y.Z -- YYYY-MM-DD"
+CLAUDE.md                what is specific to this project
+design/DESIGN.md         this document
+design/simulator/        the browser simulator, the source of golden values (§18.2)
 ```
 
 ## 5. World model
@@ -536,15 +555,15 @@ Only when the ship can move, the shield is not active, and at least 0.35 s have 
 
 | State | Behaviour |
 |---|---|
-| Title | Demo asteroids drift. START or tap starts a game. BACK is not consumed, so the app exits. Shows the build (LITE or PREMIUM). |
+| Title | Demo asteroids drift. START or tap starts a game. BACK is not consumed, so the app exits. Shows the build (LITE, PREMIUM, or DEV with the switch's current edition). |
 | Play | Full input and simulation. Long-press UP opens the menu. |
 | Dying | 1.6 s explosion. Asteroids keep moving. Inputs are ignored. Then respawn at the centre with 2.5 s of invulnerability (the ship blinks), or go to Over. |
 | Over | Shows the score and the high score. START or tap plays again, BACK exits. |
-| Menu | Menu2 pushed over the game; the timer is stopped. Items: Resume, Restart, Settings (premium only), Quit. BACK resumes. |
+| Menu | Menu2 pushed over the game; the timer is stopped. Items: Resume, Restart, Settings, Quit, in every build. BACK resumes. |
 
 - A new game: score 0, 3 lives, wave 0, ship at the centre heading up, 1.5 s invulnerability.
 - Scoring: 20, 50 and 100 points for large, medium and small asteroids shot by the player. Collision splits score nothing.
-- High score: stored with `Application.Storage` under its own key, per app. Lite and Premium are separate apps, so each keeps its own.
+- High score: stored with `Application.Storage` under its own key, per app. Lite, Premium and the development build are separate apps, so each keeps its own.
 - Quit pops the root view, which exits the app.
 
 ## 15. Rendering
@@ -562,6 +581,8 @@ Vector lines on black. Line width W/190 on AMOLED (about 2.4 px at 454) and 2 px
 | HUD text | #C9D4E0 | white |
 | Dim text, lives, recharge arc | #7D8A99 | grey (#AAAAAA) |
 | Accent (title, shield, menu highlight) | #79E2EE | cyan |
+
+The palette is a `jsonData` resource: the AMOLED one in `resources/`, the MIP one in `resources-mip/`, selected per product at build time by the generated block in `monkey.jungle` (§3.2). The 8-bit MIP screens snap every channel to `00 55 AA FF`, so the MIP column uses only those values.
 
 ### 15.2 Shapes
 
@@ -612,11 +633,13 @@ Copyright protects a game's expression (its artwork, animation, sounds and overa
 
 ## 16. Settings
 
-Premium only. Lite has no settings resources at all.
+Every setting is Premium's. Lite has none of its own, but shows Premium's in its on-watch menu as inert rows (§16.3). The infrastructure follows the playbook (`reference/settings.md`) and is built once, in M3, before the first Premium feature.
 
 ### 16.1 Properties
 
-Store each setting as an integer list property, defined in `resources-premium/settings.xml`, so it appears in the Connect IQ phone app. The on-watch Settings item in the pause menu edits the same properties. Read them at start and in `onSettingsChanged()`.
+Store each setting as an integer list property. Premium's property table is `premium/resources-base/properties/properties.xml`, which joins Lite's `resources/properties/properties.xml`; Lite's declares only the `settingsSchema` marker, since a table with no property crashes `Properties.getValue` uncatchably. The phone settings screen is `premium/resources-base/settings/settings.xml`, so only Premium has one. The on-watch Settings menu edits the same properties. Read them at start through `PropertyUtils` and again in `onSettingsChanged()`. A value set on the watch is saved at `onStop()`, not at `setValue()`.
+
+This table is the schema. `tools/check-settings.py` reads it and holds the property table, the phone screen (order, names, number of entries) and the menu's rows and Lite's locks to it, so keep its columns and its order.
 
 | Key | Values (first is index 0) | Default | Depends on |
 |---|---|---|---|
@@ -647,180 +670,175 @@ Store each setting as an integer list property, defined in `resources-premium/se
 - Turning asteroids off clears the field and stops waves. Turning them back on starts a wave after 0.5 s.
 - When the ship can no longer move (thrust off and button steering), zero its velocity and recentre it.
 
+### 16.3 The on-watch menu in each edition
+
+The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*): Lite and Premium have the same on-watch Settings menu, and in Lite the items only Premium offers are there too, as a teaser.
+
+- `source/SettingsMenu.mc` is shared. It is a `Menu2` with one `MenuItem` per row of §16.1, the current value as the sub-label, and select stepping to the next value. The value and label lists sit next to each other, in `settings.xml`'s order.
+- In Lite, every row is locked: a plain `MenuItem` whose value line reads, for example, `2 s · Premium`, showing the default. Select does nothing. Not an `IconMenuItem` with a star and not a `CustomMenu`: both were tried in Heartrate Time and failed on the watch (`reference/settings.md`, *Lite's menu with Premium's settings*).
+- Rows are made by one function of (key, current settings, premium), so one test suite checks Lite's locked rows and Premium's live ones in any build. A test asserts that select on a locked row never writes a property.
+- Rows that need the accelerometer are left out on products without it (§3.1).
+- Many rows: group them under submenus that match §10 to §13 (Controls, Weapons, Assists, Shield, World) if the flat list is too long on the watch. Decide at the first sideload.
+
+### 16.4 About
+
+The last item of the Settings menu, in every edition: *About*, sub-label *Build information*. It pushes a plain `View` with the version, the build commit (seven hex digits, `-dirty` for uncommitted work) and the contact, stamped in at build time by `make`. The playbook's `reference/settings.md`, *An About entry*, has the mechanism, its guards and its traps; copy them.
+
 ## 17. Build variants, repositories and gating
 
-### 17.1 Pattern
+### 17.1 Three builds
 
-The same as Matrix Time: one source repository, two jungle files, and twin definitions of each gated symbol. Both builds are made from the private source repository; the public repository only ever receives the lite files (§17.5).
+One codebase, three apps, in the playbook's shape (`reference/editions.md`, *The shape* and *Three builds*). Every build is `monkey.jungle;[tool jungles;]<build>.jungle`, the build's jungle last; `monkey.jungle` names no manifest, so opening it alone fails loudly.
 
-- Every gated symbol has two definitions with the same name: one annotated `(:lite)`, one `(:premium)`.
-- `monkey-lite.jungle` sets `excludeAnnotations = premium`; `monkey-premium.jungle` sets `excludeAnnotations = lite`.
-- The Lite definitions are stubs with the same interface, so the shared game code never branches on the tier, and premium code is absent from the Lite binary.
+| Build | Command | Jungle | Manifest | Ships |
+|---|---|---|---|---|
+| Lite | `make build EDITION=lite` | `lite.jungle`: excludes `premium`, `dev` | `manifest.xml` | free store listing |
+| Premium | `make build EDITION=premium` | `premium.jungle`: adds `premium/source`, `premium/resources-base`; excludes `lite`, `dev` | `manifest-premium.xml` | paid store listing |
+| Development | `make build`, `EDITION=dev` | `dev.jungle`: adds `premium/source`, `dev/source`, `dev/resources-base`; excludes `lite`, `premium` | `manifest-dev.xml` | sideloaded only |
 
-The build fails closed:
+`EDITION ?= dev` when `dev.jungle` exists and `lite` otherwise (`$(if $(wildcard dev.jungle),dev,lite)`), so a slip never builds Premium, and the same `Makefile` works in the public cut, which has no `dev/` (§17.6).
 
-| Mistake | Result |
-|---|---|
-| An exclusion missing | Both definitions compile → redefinition error |
-| Both annotations excluded | Symbol undefined → compile error |
-| Exclusions swapped | **Compiles cleanly.** Caught only by the CI check in §17.4. |
-
-Do not gate with a `const PREMIUM` flag tested in `if` statements. Whether dead branches are stripped depends on the optimizer level, and both paths would still have to compile against each other. Annotate classes or modules where the compiler allows it, otherwise each function.
+The development build carries both editions with a Lite/Premium switch in its own menu, and the instruments: frame-time distribution and fps, the input-event log (as in the simulator's *Firmware events* panel), the accelerometer sample logger, memory. M0's probe app (§18.3) is its first version. `tools/check-dev-leak.py` proves no development string reaches a store bundle.
 
 ### 17.2 Seams
 
-| Seam | Lite definition | Premium definition |
-|---|---|---|
-| `Tier` | `NAME = "lite"` | `NAME = "premium"` |
-| `Config` | Constants from Appendix A.9 | Reads `Application.Properties` |
-| `Shield` | `update` no-op, `isActive` false, `onChord` false | §10 |
-| `Autopilot` | `step` no-op | §13 |
-| `AsteroidPhysics` | `collide` no-op (pass through) | §9.4 |
-| `SelfHit` | `check` no-op | §9.5 |
-| `Motion` | No sensor listener; roll and pitch 0; no shake | §11 and §12 |
-| `MenuItems` | Resume, Restart, Quit | Resume, Restart, Settings, Quit |
+Edition-specific behaviour sits behind seams, chosen in one place: the `Edition` module. Each build defines it once:
 
-Shared and ungated: the game loop, input bindings, kick thrust, drag, wrap, waves and speed ramp, ship, bullet and asteroid collisions, scoring, rendering, the pause menu shell and the high score.
+| File | Annotation | On the path of | `Edition` returns |
+|---|---|---|---|
+| `source/edition/EditionLite.mc` | `(:lite)` | every build; excluded by Premium and dev | the Lite implementations |
+| `premium/source/EditionPremium.mc` | `(:premium)` | Premium, dev; excluded by dev | the Premium implementations |
+| `dev/source/EditionDev.mc` | `(:dev)` | dev only | either set, by the switch, at run time |
+
+The Lite implementations live in `source/seams/`, unannotated, because the development build needs them too; Premium's live in `premium/source/`. The shared code calls `Edition`, never an annotation, as the playbook recommends (`Edition.isPremium()` reaches the development build's switch).
+
+| Seam | Lite (`source/seams/`) | Premium (`premium/source/`) |
+|---|---|---|
+| `Edition.isPremium()` | `false` | `true` |
+| Config | constants from Appendix A.9 | reads `Application.Properties` (§16.1) |
+| Shield | `update` no-op, `isActive` false, `onChord` false | §10 |
+| Autopilot | `step` no-op | §13 |
+| AsteroidPhysics | `collide` no-op (pass through) | §9.4 |
+| SelfHit | `check` no-op | §9.5 |
+| Motion | no sensor listener; roll and pitch 0; no shake | §11, §12 |
+| Settings rows | locked (§16.3) | live |
+
+Shared and ungated: the game loop, input bindings, kick thrust, drag, wrap, waves and speed ramp, ship, bullet and asteroid collisions, scoring, rendering, the pause menu, the Settings menu shell, About and the high score.
+
+The arrangement fails closed:
+
+| Mistake | Result |
+|---|---|
+| `premium.jungle` or `dev.jungle` misses an exclusion | two `Edition` modules → redefinition error |
+| `premium/source` put on Lite's path | Lite's release PRG changes → `make check-lite` fails |
+| Exclusions swapped between jungles | compiles; the `EditionTest` pair fails, because each edition asserts its own `AppName` |
+| A manifest id swapped or regenerated | `make check-manifests` fails against the pinned ids |
+
+Do not gate with a `const PREMIUM` flag tested in `if` statements: both paths would still compile into both builds.
 
 ### 17.3 Per-build files
 
-| | Lite | Premium |
-|---|---|---|
-| Manifest | `manifest-lite.xml`, lite app ID | `manifest-premium.xml`, premium app ID |
-| Resources | `resources/` | `resources/` + `resources-premium/` (settings, properties) |
-| Devices | widest set that fits in memory | devices with purchase support |
-| Permissions | none beyond the default | sensor access only if the platform requires it for the accelerometer |
+| | Lite | Premium | Development |
+|---|---|---|---|
+| Manifest | `manifest.xml` | `manifest-premium.xml` | `manifest-dev.xml` |
+| Application id | pinned | pinned | pinned |
+| `AppName` | `resources/` | `premium/resources-base/` | `dev/resources-base/` |
+| Properties | the `settingsSchema` marker | + Premium's table | + Premium's table, + the switch |
+| Phone settings | none | `settings.xml` | `settings.xml` |
+| Permissions | none | `Sensor` if the accelerometer needs it | as Premium |
+
+The three ids live in one place that `make check`, `make export` and CI check every manifest against; a check that reads the expected ids from the manifests themselves cannot catch a swap, which would publish Premium free under Lite's listing. `tools/check-manifests.py` holds the product lists identical and allows only id, version and permissions to differ (as Ferrata Time's allows for its demo app), so the free app asks for no permission it does not use.
 
 ### 17.4 CI
 
-CI lives in the private repository and **never runs automatically**. One script defines the pipeline, one container image defines the environment, and three entry points run them: a pre-push hook, `act` locally, and a manual GitHub run.
+CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` copied from the siblings as `copy-kit.md` says, and runs on the owner's **self-hosted runner** on the always-on Linux workstation, so the private repository spends no Actions minutes.
 
-#### The pipeline
-
-`tools/ci.sh` holds every check. The workflow file and the hook only call it, so there is one definition of "green".
-
-| Mode | Devices |
-|---|---|
-| `--quick` | Reference devices: one AMOLED, one MIP |
-| `--full` | The full lite and premium device lists |
-
-Both modes run the same steps, and any failure fails the run:
-
-1. Verify that the SDK in use matches `.sdk-version`.
-2. Build both jungles at the same type-check strictness as Matrix Time. Fail on any compiler warning about unused gated symbols.
-3. Run `test/` in both builds and `test-premium/` in the premium build.
-4. **Swapped-exclusion check:** a test in each build asserts `Tier.NAME` matches the jungle being built, and the script checks that each built manifest carries its own app ID.
-5. **Export dry run:** `tools/export-lite.sh --dry-run` (§17.7).
-
-The export dry run is part of both modes and is never skipped. It is the guard that keeps premium code out of the public cut, and running it on every push catches a leak when the change is made, not at release time.
-
-#### The environment
-
-- `docker/Dockerfile` builds the CI image: the Connect IQ SDK at the version pinned in `.sdk-version`, the device files for both device lists, and a JDK.
-- The workflow runs its job inside that image (`jobs.<id>.container`). On GitHub and under `act`, every step therefore runs in the same environment, and no run downloads the SDK.
-- Rebuild and push the image only when `.sdk-version` or a device list changes. Keep it in GitHub's container registry as a private package, and check the plan's private package storage first: the SDK with device files is large.
-- `act` on its own runs a workflow in its own default images, which are slimmer than GitHub's runners. Running inside the shared image is what makes a local `act` run meaningful.
-
-#### Entry points
-
-| When | Command | Runs in | Mode |
-|---|---|---|---|
-| Every push | `.githooks/pre-push` calls `tools/ci.sh --quick` | Natively, with the local SDK | quick |
-| Before merging, after the review rounds | `act workflow_dispatch` with input `mode=full` | Locally, in the CI image | full |
-| Remote record, optional | `gh workflow run ci.yml --ref <branch> -f mode=full` | GitHub, in the CI image | full |
-| Before every release export | The remote run above, on the release tag | GitHub, in the CI image | full |
-
-The pre-push hook runs natively to avoid container start-up on every push. Step 1 of the pipeline keeps it honest: it fails if the local SDK differs from `.sdk-version`.
-
-#### Workflow file
-
-`.github/workflows/ci.yml`:
-
-- Trigger: `workflow_dispatch` only, with an input `mode` (`quick` or `full`, default `full`). No `push` or `pull_request` triggers.
-- One job on `ubuntu-latest` with `container:` set to the CI image. The image is private, so give the job `packages: read` permission and pass the workflow token as the container credentials. For `act`, log in to the registry locally once.
-- Steps: check out, then run `tools/ci.sh --${mode}`.
-
-#### Machine setup
-
-- Install the Connect IQ SDK at `.sdk-version`, Docker, `act` and the GitHub CLI.
-- Activate the hook: `git config core.hooksPath .githooks`.
-- `CLAUDE.md` tells Claude Code to run `tools/ci.sh --quick` before every push and never to bypass the hook.
-
-#### Apple Silicon
-
-GitHub's runners are x86-64. If the Connect IQ SDK's Linux tools are x86-64 only, Docker on an Apple Silicon Mac emulates them and `act` runs are slower. The compiler runs on Java and may be less affected. Time a full `act` run in M1. If it is too slow, keep `act` for occasional checks of the workflow itself and rely on the remote run before merging.
-
-#### What is not enforced
-
-As far as known, GitHub Free offers no protected branches or required status checks on private repositories; paid plans do. Nothing technical blocks a merge without a green run. The gate is the pre-push hook (which `git push --no-verify` can bypass) plus the habit of a full run before merging. For a single developer this is acceptable.
-
-#### Minutes and runners
-
-With manual runs only, Actions usage stays far below the 2,000 minutes per month included for private repositories on GitHub Free. Self-hosted runners remain the fallback if that ever changes. They were unbilled as of October 2026; GitHub announced a per-minute fee for them in December 2025 and then postponed it, so check the current billing page before relying on this.
-
-The public repository has no CI at first. Add it if outside contributions start.
+- **Runner.** `runs-on: [self-hosted, linux, x64]`, registered to this private repository only, never to the public one: on a public repository, anyone's pull request could run code on the workstation. Container jobs need Docker on the workstation. Until the runner is registered, jobs wait in the queue, and GitHub drops one left queued for 24 hours.
+- **Image.** Our tester image, `ghcr.io/wkusnierczyk/connectiq-tester`, pinned by digest with the release tag in a trailing comment, as the playbook's *Shared infrastructure* table gives it. It is private: the jobs need `credentials` and `permissions: packages: read`, and the owner grants this repository read access on the package once, in the package's settings (*Manage Actions access*).
+- **Triggers.** Pushes to `main` and `dev-*`, and every pull request (`release.md`, *The release branch*).
+- **Jobs.** A checks job (`check-help`, `check-manifests`, `check-settings`, `check-dev-leak`); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py`, and `make export` for the store editions; unit tests per edition in the container, one job each (two simulator sessions in one job hang); `make check-lite` and the export dry run, `tools/export-lite.sh --dry-run` (§17.7), on the Lite leg.
+- **The three traps** (`reference/ci.md`): `actions/checkout` with `lfs: true` and `git-lfs` in the container; `HOME: /root` on the steps; no process substitution, and a guard against an empty device list. Read the log of a green run once before trusting the badge.
+- **Before pushing:** `make check` and `make test` on the owner's watch only; other products are CI's.
 
 ### 17.5 Repositories
 
 | | Source repository | Public lite repository |
 |---|---|---|
-| Visibility | Private | Public |
+| Name | `garmin-asteroids` (private) | the product's final name (§19) |
 | Role | Single source of truth. All development happens here. | Output only. Never developed in, never merged back. |
-| Contents | Everything: shared code, both twin sets, both jungles and manifests, premium resources, tests, tools, CI, this document | The lite build's source, as exported by §17.7 |
-| History | Full development history | One commit per lite release, for example "Lite 1.2.0" |
-| Licence | All rights reserved | Open source, with the product name and artwork reserved (licence choice open, see §19) |
+| Contents | Everything: all three builds, tests, tools, CI, store texts, this document | The Lite build's source, as exported by §17.7 |
+| History | Full development history | One commit per release, for example "Lite 1.2.0" |
+| Licence | All rights reserved | Open source, with the product name and artwork reserved (licence choice open, §19) |
 | CI | Yes (§17.4) | None at first |
+| Tracking | Issues, labels, milestones, the board (§20) | Issues only, re-filed by hand in the source repository |
 
 Rules:
 
-- **Never push, mirror or subtree-split the private history into the public repository.** Every past commit can contain premium code. The public repository is built from an export, never from git operations on the private one.
+- **Never push, mirror or subtree-split the private history into the public repository.** Every past commit can contain Premium code. The public repository is built from an export, never from git operations on the private one.
 - **The public repository can go stale between releases.** That is accepted.
-- **Outside contributions** (issues or pull requests on the public repository) are re-applied by hand in the private repository. Before code from someone else ships in Premium, get their agreement to that, for example through a short contributor licence agreement. Until that exists, do not merge outside code.
+- **Outside contributions** are re-applied by hand in the private repository. Before code from someone else ships in Premium, get their agreement to that, for example through a short contributor licence agreement. Until that exists, do not merge outside code.
 
 ### 17.6 The one-file rule
 
-Premium code lives only in premium files. This turns the export into a file filter instead of an editing job, and the twin-definition gating already requires it to compile.
+Premium and development code live only in their own trees. This turns the export into a file filter instead of an editing job.
 
-Premium-only paths, never published:
+Never published:
 
-- `source/tier/*Premium.mc`
-- `resources-premium/`
-- `manifest-premium.xml`, `monkey-premium.jungle`
-- `test-premium/`
-- `tools/`, `docker/`, `.github/`, `.githooks/`, `.sdk-version`, `CLAUDE.md`, `DESIGN.md`
+- `premium/`, `dev/`
+- `manifest-premium.xml`, `manifest-dev.xml`, `premium.jungle`, `dev.jungle`
+- `store/premium/`, `design/`, `CLAUDE.md`, `CHANGELOG.md`, `.github/`, `.dev/`
+- the tools the Lite build does not need, and the pinned-id file
 
-Shared files (everything else under `source/`, `resources/` and `test/`) must contain no `(:premium)` annotation, no premium app ID and no reference to premium paths.
+Shared files (`source/`, `resources*/`, the `Makefile`, `monkey.jungle`, `lite.jungle`) contain no `(:premium)` or `(:dev)` member and no Premium or development application id. **This departs from the playbook**, which allows `(:premium)` members inside shared files and a `(:lite)`/`(:premium)` pair of `getInitialView` in `App`: here every such choice goes through `Edition` (§17.2), because a `(:premium)` member in a shared file would publish Premium code.
 
-The export uses an **allowlist** (`tools/public-paths.txt`), not a denylist. A newly added file is not published until it is added to the allowlist, so a forgotten premium file cannot leak by default. The denylist above is checked as well, as a second guard.
+The export uses an **allowlist** (`tools/public-paths.txt`), not a denylist. A new file is not published until it is added to the allowlist, so a forgotten Premium file cannot leak by default. The list above is checked as well, as a second guard.
 
 ### 17.7 Export procedure
 
-`tools/export-lite.sh <version>` (or `--dry-run`, used in CI):
+`tools/export-lite.sh <version>` (or `--dry-run`, run by CI on every push):
 
-1. Refuse to run unless the working tree is clean and `HEAD` carries the matching lite release tag (skipped in dry run).
-2. Copy the allowlisted paths into a fresh temporary directory. Copy `public/README.md`, `public/LICENSE` and `public/NOTICE` to the root of that directory.
+1. Refuse to run unless the working tree is clean and `HEAD` carries the tag `v<version>`, with `manifest.xml` at a version no later than it (skipped in dry run).
+2. Copy the allowlisted paths into a fresh temporary directory. Copy `public/README.md`, `public/LICENSE` and `public/NOTICE` to its root.
 3. Run the checks below. Any failure aborts the export.
-4. Without `--dry-run`: clone the public repository, replace its whole tree with the export, commit as "Lite `<version>`", tag, and push. Authenticate with a deploy key that has write access to the public repository only.
-
-Checks:
+4. Without `--dry-run`: clone the public repository, replace its whole tree with the export, commit as "Lite `<lite version>`", tag, and push, with a deploy key that can write to the public repository only.
 
 | Check | Catches |
 |---|---|
-| No `(:premium)` anywhere in the export | A premium twin left in a shared file |
-| No premium app ID, and no `manifest-premium`, `resources-premium` or `test-premium` strings | A shared file that references premium paths |
+| No `(:premium)` or `(:dev)` anywhere in the export | Premium or development code left in a shared file |
+| No Premium or development application id | A shared file carrying another build's identity |
 | No denylisted path present | An allowlist entry added by mistake |
-| `monkey-lite.jungle` compiles in the export directory for the reference devices | The public tree is not self-contained |
-| `test/` passes in the export directory | A lite stub that only worked with premium code present |
+| Lite's **release** PRG built in the export is byte-identical to the one built in the full tree, per family | The public tree is not self-contained, or differs from what the store ships (the `check-lite` method) |
+| `source/tests/` passes in the export, Lite build | A Lite implementation that only worked with Premium code present |
 
-The compile check is what proves the cut: if the lite build compiles with no premium files present, nothing in the public tree depends on them.
+Run the export after each release tag, once the bundles are uploaded (§17.8).
 
-Run the export by hand at each lite release. It can also be wrapped in a manually triggered workflow in the private repository.
+### 17.8 Releases
+
+As the playbook's `release.md` says, with nothing specific to this app beyond the export at the end:
+
+- Every release goes through `dev-<version>`: issues labelled `release:<version>`, one PR per issue, each squash-merged after its independent review and CI; the owner fast-forwards `main`; the tag `v<version>` goes on `main`'s head.
+- A `v*` tag is a code release of the repository. Each edition's version is its own manifest's; no manifest is ever ahead of the tag. `CHANGELOG.md` headings read `## X.Y.Z -- YYYY-MM-DD`; `store/<edition>/description.txt` exists for each edition, and `whats-new-<version>.txt` for each edition at the tag's version. `tools/release-notes.py` refuses a tag without them.
+- `release.yml` builds both bundles in the `release` environment, which holds the developer key and admits only `v*` tags (three API calls, made when the environment is created), and drafts the GitHub release. The owner uploads to the store.
+- After the upload: `tools/export-lite.sh <version>` (§17.7).
+- **Lite frozen once Premium exists:** Lite takes defect fixes only; features go to Premium (`reference/editions.md`, *Freezing Lite*).
+
+### 17.9 Departures from the playbook
+
+| Playbook | Here | Why |
+|---|---|---|
+| Repository public | Private source, public Lite cut (§17.5) | The owner's rule for new projects with a paid edition |
+| `(:premium)` members in shared files allowed | Forbidden; choices go through `Edition` (§17.6) | They would be published in the Lite cut |
+| CI on GitHub-hosted runners | Self-hosted runner (§17.4) | A private repository's hosted minutes cost money |
+| Watch-face material: always-on, burn-in, font scaler, frozen-clock captures, `garmin-<name>-time` | Not applicable | A device app with system fonts and no always-on scene |
+| Edition manifests differ only in id and version | Permissions may differ too (§17.3) | Lite does not read the accelerometer |
 
 ## 18. Testing and validation
 
 ### 18.1 Unit tests
 
-`(:test)` functions for the pure core, with golden values taken from the simulator:
+The playbook's rules apply (`reference/testing.md`): the arithmetic lives in pure modules (`source/core/`, `premium/source/`) with `(:test)` functions beside them in `source/tests/` and `premium/source/tests/`; `make test` is gated on the runner's summary line and runs on the owner's watch only in the simulator; CI runs it per edition. Private members are unreachable from a test, so design for testability rather than for encapsulation.
+
+Coverage of the pure core:
 
 - wrap: crossing, margin, no double flip on the next frame
 - `segHit`, `contactTime`, `predictHit`, `aimSolution`, `missDistance` (Appendix B)
@@ -830,14 +848,19 @@ Run the export by hand at each lite release. It can also be wrapped in a manuall
 - speed ramp and `SPEED_CAP` value
 - shake detector: a 5 Hz shake at 2.2 to 3 g passes, a single 2.4 g flick fails, the refractory window holds
 - heading remap between 16, 32 and 64 steps
+- the edition guards: the `EditionTest` pair; Lite's locked rows never write a property (§16.3)
 
-### 18.2 Simulator parity
+### 18.2 Golden values from the simulator
 
-Use a seeded random generator so a wave layout can be reproduced. For a fixed seed and scripted inputs, positions after N frames should match the reference simulator within floating-point tolerance. If they differ, the document governs; update the simulator.
+The watch is tested against the simulator's output, never against its own (playbook `reference/testing.md`, *Golden values from a browser simulator*, Climber Time's `tools/make-golden.py`). `make golden` copies `design/simulator/wrist-asteroids.html`, appends a probe inside the page's script, runs headless Chrome with `--dump-dom`, reads a JSON `data-` attribute back and writes a `(:test)` Monkey C module of constants.
+
+- Seed both random generators identically (`Rng` on the watch, a seeded replacement for `Math.random` in the probe), so a wave layout reproduces.
+- Pin more than positions: sizes, speeds, wave plans, shield states, scores after scripted inputs. A draw that changes only a size never moves a position.
+- If the watch and the simulator disagree, this document governs. Fix whichever is wrong, update the simulator in `design/simulator/` and republish it, then regenerate the goldens.
 
 ### 18.3 Hardware probes
 
-Milestone M0 builds a throwaway probe app that logs, on each target device:
+Milestone M0 builds the first version of the development build's instruments (§17.1), which logs, on each of the owner's watches:
 
 1. Every input event with timestamps: press, release, `onKey`, `onMenu`, for each button, short and long presses, and two-button chords.
 2. Timer intervals over a minute at 50 ms, idle and with a full redraw.
@@ -845,44 +868,63 @@ Milestone M0 builds a throwaway probe app that logs, on each target device:
 4. Accelerometer samples: axis orientation at known tilts, shaking, flicking, normal wrist play.
 5. Backlight behaviour while the app holds it on.
 
-The results confirm or replace the device-dependent assumptions in §6.1, §11.2 and §12.
+The results confirm or replace the device-dependent assumptions in §6.1, §11.2 and §12. Record each as *(proved)* with the SDK version and device, here and, where it is generic Connect IQ knowledge, in the playbook's reference.
 
 ### 18.4 Device checklist
+
+Sideload with `make sideload` (`tools/sideload.sh`), each edition, and check on the watch:
 
 - BACK never exits during play; it exits from the title and game-over screens.
 - Long-press UP opens the menu and never kicks the ship as it does.
 - Worst-case play (32 asteroids, split mode, all assists) stays at 18 fps or better.
 - No visible GC stutter over a 5-minute session.
+- Lite's locked rows and Premium's live ones both read correctly on the watch (§16.3).
 - MIP: trails are acceptable and the palette is legible in sunlight.
-- Battery: note the drain per 10 minutes of play.
+
+### 18.5 Performance, measured and published
+
+The playbook's rule for every project (`reference/performance.md`, *Every face: measured and published*), adapted to a game: on the owner's watches, the frame time as a distribution (median, 95th percentile, worst) split into update, collisions and drawing; the fps reached; peak memory; and the battery drain per 10 minutes of play against the watch idle on its own face. Published as `docs/performance.md`.
 
 ## 19. Risks and open questions
 
 | Item | Status | Notes |
 |---|---|---|
-| Name and trademark | Open | "Asteroids" is a trademark held by Atari. Do not use it as the store name, and replace the on-screen "ASTEROIDS" title with the final product name. Get advice if in doubt; this is not legal advice. |
+| Name and trademark | Open | "Asteroids" is a trademark held by Atari. Do not use it as the store name or the public repository's name, and replace the on-screen "ASTEROIDS" title with the final product name. Get advice if in doubt; this is not legal advice. |
 | Visual similarity to the original | Open | The placeholder ship is close to the original's. Replace it and pass the §15.5 review gate before M2. |
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
 | Two-button chords | M0 | Needed for the shield chord and for rotating while firing. |
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
 | Accelerometer axes and thresholds | M0 | Tilt control law and shake detector assume a gravity-vector model. |
+| Self-hosted runner | M1 | CI needs it registered to this repository, with Docker on the workstation (§17.4). Until then jobs queue and expire. |
+| Self-hosted runner billing | Watch | Unbilled as of the last check; GitHub announced a per-minute fee in December 2025 and postponed it. Check the billing page. |
 | VAT on sales | Open | Check the first sales report. |
 | Public repository licence | Open | Apache 2.0 is suggested: open source, and it states explicitly that it grants no trademark rights. GPLv3 if modified public builds should stay open. Either way, the name and artwork are reserved in `NOTICE`. |
-| Premium code in a shared file | Guarded | Caught by the export dry run in every CI mode, including the pre-push hook (§17.4), and by the export checks (§17.7). |
-| No enforced merge gate | Accepted | Private repositories on GitHub Free have no required status checks. The pre-push hook and a full run before merging are the gate (§17.4). |
-| CI image under emulation on Apple Silicon | M1 | Time a full `act` run; fall back to the remote run before merging if it is too slow. |
-| Lite memory budget on older devices | M2 | Decides the Lite device list. |
+| Premium code in a shared file | Guarded | Caught by the export dry run on every push (§17.4) and by the export checks (§17.7). |
+| Lite's teaser menu length | M3 | Nineteen locked rows may be too many; submenus if so (§16.3). |
 | Instinct (monochrome, small) | Later | May need its own palette and HUD layout. |
 
 ## 20. Milestones
 
+Tracking follows the playbook (`reference/tracking.md`): the label taxonomy, a release and a backlog milestone per edition, a project board with Status `Pending` / `Parked` / `Progressing` / `Done`, the issue templates, and one issue per piece of work below.
+
 | Milestone | Scope | Done when |
 |---|---|---|
-| M0. Hardware probes | Probe app (§18.3) | Event sequences, timer jitter, frame cost and sensor axes recorded for each target device |
-| M1. Lite core | Private repository with the §4.3 layout from the first commit, including `tools/ci.sh`, the pre-push hook, the CI image and the manual workflow; loop, ship (rotate, fire, kick), asteroids, splitting, waves and speed ramp, collisions, lives, score, pause menu, high score | Playable on device at 18 fps or better; unit tests pass |
-| M2. Lite release | Both jungles in CI with stub seams, export script and allowlist, MIP palette, device list, final name, original ship silhouette and title, icons, store assets, public licence | §15.5 review gate passed; Lite published to the store; first lite export pushed to the public repository |
-| M3. Premium subsystems | In order of risk: settings plumbing, shield, asteroid physics, tilt, shake, autopilot, self-hit | Each subsystem passes its tests and device checklist items |
-| M4. Premium release | Store listing, price, promo codes | Premium published |
+| M0. Settle and probe | The questions in §20.1. The development build's first instruments (§18.3) | Answers recorded; event sequences, timer jitter, frame cost and sensor axes recorded for each of the owner's watches |
+| M1. Lite core | The repository in the §4.3 layout from the first commit, all three jungles and manifests (Premium empty), the `Makefile`, tracking, `build.yml` on the self-hosted runner; loop, ship (rotate, fire, kick), asteroids, splitting, waves and speed ramp, collisions, lives, score, pause menu, Settings menu with locked rows and About, high score; `make golden` | Playable on the watch at 18 fps or better; unit tests and goldens pass; CI green with its log read once |
+| M2. Lite release | MIP palette and the display-type verdict, the product list, final name, original ship silhouette and title, launcher icons, store texts and imagery, `release.yml` and the `release` environment, the export script and allowlist, the public licence | §15.5 review gate passed; Lite published; first export pushed to the public repository; `docs/performance.md` |
+| M3. Premium subsystems | In order of risk: settings infrastructure (§16), shield, asteroid physics, tilt, shake, autopilot, self-hit. Lite frozen | Each subsystem passes its tests, its goldens and its device checklist items |
+| M4. Premium release | Premium's icon with its mark, cover, store texts and imagery; priced at its first upload | Premium published |
+
+### 20.1 Settle with the owner first
+
+Before M1, in one round (playbook `new-face.md`, step 0, adapted):
+
+1. **The product name**, and with it the Premium `AppName` (`<Name> Premium`) and the public repository's name.
+2. **The watch the owner wears** for on-wrist checks: the `Makefile`'s default `DEVICE` and the test reference.
+3. **The display-type policy**, after building for one AMOLED and one MIP product and looking at both.
+4. **Tracking**: the milestones, and whether the game gets an entry in `garmin-watch-faces`.
+5. **Whether the self-hosted runner is live**, and its labels.
+6. **The public repository's licence.**
 
 ## 21. Appendix A. Constants
 
