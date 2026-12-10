@@ -1,0 +1,19 @@
+<resources>
+    <!-- The palette of the 64-colour MIP screens (design/DESIGN.md, 15.1). JSON has no hexadecimal, so in order:
+         rock FFFFFF, scenery 555555, ship 00FFFF, flame FFAA00, bullet FFFF00, text FFFFFF, dim AAAAAA, accent 00FFFF, spark FFAA00.
+         fades: 1 if the screen can dim a colour by degrees. pen: the line's width in pixels, or 0
+         for a 190th of the screen's. -->
+    <jsonData id="Palette">{
+        "rock": 16777215,
+        "scenery": 5592405,
+        "ship": 65535,
+        "flame": 16755200,
+        "bullet": 16776960,
+        "text": 16777215,
+        "dim": 11184810,
+        "accent": 65535,
+        "spark": 16755200,
+        "fades": 0,
+        "pen": 2
+    }</jsonData>
+</resources>
