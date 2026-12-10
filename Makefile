@@ -114,7 +114,7 @@ BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" $(if $(RELEASE),
 TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
-.PHONY: all build sim run test sideload export mip check-mip icons check-icons \
+.PHONY: all build sim run test sideload export mip check-mip golden check-golden icons check-icons \
         check check-manifests check-lite test-sideload clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
@@ -240,6 +240,15 @@ export:
 	  END { exit status + 0 }'
 	@mv "$(EXPORT_STAGE)/$(APP).iq" "$(EXPORT)"
 	@echo "Export complete: $(EXPORT)"
+
+# The golden values come from the browser simulator in design/simulator, run in headless Chrome.
+## Write the golden values the tests hold the game to (needs Chrome)
+golden:
+	@python3 tools/make-golden.py
+
+## Check that the golden values are what the simulator gives (needs Chrome)
+check-golden:
+	@python3 tools/make-golden.py --check
 
 # The launcher icons: each product's size, and the mapping in monkey.jungle, come from the device
 # definitions by garmin-graphics-generator, with tools/launcher_icon.py drawing.

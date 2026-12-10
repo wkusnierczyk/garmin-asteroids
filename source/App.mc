@@ -1,32 +1,39 @@
 import Toybox.Application;
-import Toybox.Graphics;
 import Toybox.Lang;
+import Toybox.System;
+import Toybox.Time;
 import Toybox.WatchUi;
 
 
 class App extends Application.AppBase {
 
+    var game as Game;
+    var input as Input;
+    var probe as NoProbe;
+
     function initialize() {
         AppBase.initialize();
+        game = new Game(System.getTimer() ^ Time.now().value());
+        game.best = HighScore.load();
+        input = new Input(game);
+        probe = Edition.probe();
     }
 
     function getInitialView() as [WatchUi.Views] or [WatchUi.Views, WatchUi.InputDelegates] {
-        return [new GameView()];
+        return [new GameView(self), new GameDelegate(self)];
     }
 
-}
-
-
-// A black screen, until the game comes.
-class GameView extends WatchUi.View {
-
-    function initialize() {
-        View.initialize();
+    function onStop(state as Dictionary?) as Void {
+        game.motion.run(false, game.cfg);
+        game.keepBest();
+        probe.onStop();
     }
 
-    function onUpdate(dc as Graphics.Dc) as Void {
-        dc.setColor(Graphics.COLOR_WHITE, Graphics.COLOR_BLACK);
-        dc.clear();
+    // A setting changed, on the phone or on the watch: it applies at once (design/DESIGN.md, 16.2).
+    function onSettingsChanged() as Void {
+        game.configure(Edition.config());
+        SettingsMenu.refresh();
+        WatchUi.requestUpdate();
     }
 
 }

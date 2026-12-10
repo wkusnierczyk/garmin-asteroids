@@ -1,5 +1,6 @@
 import Toybox.Application.Properties;
 import Toybox.Lang;
+import Toybox.Sensor;
 
 
 // The development build's answers: either edition's, by the switch in its pause menu, which is a
@@ -19,6 +20,38 @@ module Edition {
 
     function label() as String {
         return isPremium() ? "DEV: PREMIUM" : "DEV: LITE";
+    }
+
+    function hasAccelerometer() as Boolean {
+        return Sensor has :registerSensorDataListener;
+    }
+
+    function config() as Config {
+        return new Config();
+    }
+
+    function shield() as NoShield {
+        return new NoShield();
+    }
+
+    function autopilot() as NoAutopilot {
+        return new NoAutopilot();
+    }
+
+    function rockPhysics() as NoRockPhysics {
+        return new NoRockPhysics();
+    }
+
+    function selfHit() as NoSelfHit {
+        return new NoSelfHit();
+    }
+
+    function motion() as NoMotion {
+        return new NoMotion();
+    }
+
+    function probe() as NoProbe {
+        return new NoProbe();
     }
 
 }

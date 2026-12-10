@@ -1,0 +1,158 @@
+import Toybox.Lang;
+import Toybox.Test;
+import Toybox.WatchUi;
+
+
+(:test)
+class InputTest {
+
+    (:test)
+    static function layoutBIsTheDefault(logger as Test.Logger) as Boolean {
+        var g = Check.emptyGame(new Config());
+        var input = new Input(g);
+        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.RIGHT, "START");
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.FIRE, "BACK");
+        Check.equal(input.actionOf(WatchUi.KEY_DOWN), Input.LEFT, "DOWN");
+        Check.equal(input.actionOf(WatchUi.KEY_UP), Input.KICK, "UP");
+        var cfg = new Config();
+        cfg.layoutA = true;
+        cfg.thrust = false;
+        g.configure(cfg);
+        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.FIRE, "START in A");
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.RIGHT, "BACK in A");
+        Check.equal(input.actionOf(WatchUi.KEY_UP), Input.NONE, "UP without thrust");
+        return true;
+    }
+
+    // A tap turns one step; held past 0.15 s the ship goes on turning, 16 steps a second.
+    (:test)
+    static function rotationByTapAndByHold(logger as Test.Logger) as Boolean {
+        var g = Check.emptyGame(new Config());
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_ENTER, 0);
+        g.update(0.05);
+        input.released(WatchUi.KEY_ENTER, 50);
+        Check.run(g, 10, 0.05);
+        Check.equal(g.h, 1, "a tap");
+        input.pressed(WatchUi.KEY_DOWN, 1000);
+        input.released(WatchUi.KEY_DOWN, 1050);
+        input.pressed(WatchUi.KEY_DOWN, 2000);
+        Check.equal(g.h, 31, "two back");
+        Check.run(g, 23, 0.05);
+        // 20 frames past the delay at 0.8 of a step each.
+        Check.equal(g.h, 15, "held");
+        return true;
+    }
+
+    (:test)
+    static function aShortTapKicksAndALongPressDoesNot(logger as Test.Logger) as Boolean {
+        var g = Check.emptyGame(new Config());
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_UP, 1000);
+        Check.near(g.vy, 0.0, 0.0, "pressed");
+        input.released(WatchUi.KEY_UP, 1399);
+        Check.near(g.vy, -0.18, Check.CLOSE, "released in time");
+        input.pressed(WatchUi.KEY_UP, 2000);
+        input.released(WatchUi.KEY_UP, 2400);
+        Check.near(g.vy, -0.18, Check.CLOSE, "too long");
+        // The menu came first: the release after it kicks nothing.
+        input.pressed(WatchUi.KEY_UP, 3000);
+        Test.assert(input.menu());
+        input.released(WatchUi.KEY_UP, 3100);
+        Check.near(g.vy, -0.18, Check.CLOSE, "after the menu");
+        return true;
+    }
+
+    (:test)
+    static function aKickOnPressIsUndoneByTheMenu(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.kickOnPress = true;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_UP, 0);
+        Check.near(g.vy, -0.18, Check.CLOSE, "pressed");
+        input.menu();
+        Check.near(g.vy, 0.0, 0.000001, "undone");
+        // Held for the second the menu takes, while drag wears the kick down: what is left of it
+        // goes, and the speed from before it is as if it had never been.
+        g.vx = 0.3;
+        input.pressed(WatchUi.KEY_UP, 1000);
+        Check.run(g, 20, 0.05);
+        input.menu();
+        Check.near(g.vy, 0.0, 0.000001, "undone after a second");
+        Check.near(g.vx, 0.3 * Physics.dragFactor(1.0, 1.5), Check.CLOSE, "the rest of the speed");
+        g.vx = 0.0;
+        // Released before the menu, it stays.
+        input.pressed(WatchUi.KEY_UP, 2000);
+        input.released(WatchUi.KEY_UP, 2100);
+        input.menu();
+        Check.near(g.vy, -0.18, Check.CLOSE, "kept");
+        return true;
+    }
+
+    // BACK leaves the app from the title and game-over screens and from nowhere else.
+    (:test)
+    static function backIsTheGamesDuringPlay(logger as Test.Logger) as Boolean {
+        var g = Check.emptyGame(new Config());
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_ESC, 0);
+        Test.assert(input.back());
+        // A swipe, with no press before it.
+        Test.assert(input.back());
+        // Pressed to fire as the game ends, it is still not a wish to leave, whichever way and in
+        // whichever order the firmware tells of it.
+        input.pressed(WatchUi.KEY_ESC, 1000);
+        g.state = Game.OVER;
+        Test.assert(input.back());
+        input.released(WatchUi.KEY_ESC, 1050);
+        g.state = Game.PLAY;
+        input.pressed(WatchUi.KEY_ESC, 1500);
+        g.state = Game.OVER;
+        input.released(WatchUi.KEY_ESC, 1550);
+        Test.assert(input.key(WatchUi.KEY_ESC));
+        // Nor is one held to fire while another button steers.
+        g.state = Game.PLAY;
+        input.pressed(WatchUi.KEY_ESC, 1700);
+        input.pressed(WatchUi.KEY_DOWN, 1800);
+        input.released(WatchUi.KEY_DOWN, 1850);
+        g.state = Game.OVER;
+        input.released(WatchUi.KEY_ESC, 1900);
+        Test.assert(input.back());
+        // The next press is.
+        input.pressed(WatchUi.KEY_ESC, 2000);
+        Test.assert(!input.back());
+        g.state = Game.TITLE;
+        Test.assert(!input.key(WatchUi.KEY_ESC));
+        return true;
+    }
+
+    (:test)
+    static function startAndTapStartAGame(logger as Test.Logger) as Boolean {
+        var g = new Game(1);
+        g.configure(new Config());
+        var input = new Input(g);
+        Test.assert(!input.menu());
+        Test.assert(input.pressed(WatchUi.KEY_ENTER, 0));
+        Check.equal(g.state, Game.PLAY, "by START");
+        Test.assert(!input.tap());
+        g.state = Game.OVER;
+        Test.assert(input.tap());
+        Check.equal(g.state, Game.PLAY, "by a tap");
+        return true;
+    }
+
+    (:test)
+    static function holdingFireRepeats(logger as Test.Logger) as Boolean {
+        var g = Check.emptyGame(new Config());
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_ESC, 0);
+        Check.equal(g.w.bullets, 1, "at once");
+        Check.run(g, 5, 0.05);
+        Check.equal(g.w.bullets, 2, "after 0.25 s");
+        input.released(WatchUi.KEY_ESC, 250);
+        Check.run(g, 5, 0.05);
+        Check.equal(g.w.bullets, 2, "let go");
+        return true;
+    }
+
+}

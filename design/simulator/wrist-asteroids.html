@@ -1127,6 +1127,7 @@ function update(dt) {
       if (tau > 0) {
         const f = Math.exp(-dt / tau);
         G.vx *= f; G.vy *= f;
+        if (G.pendingKick) { G.pendingKick.dvx *= f; G.pendingKick.dvy *= f; } // what is left to undo decays too
         if (G.vx * G.vx + G.vy * G.vy < 1.6e-5) { G.vx = 0; G.vy = 0; }
       }
       G.sx += G.vx * dt; G.sy += G.vy * dt;

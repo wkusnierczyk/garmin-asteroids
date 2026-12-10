@@ -16,4 +16,37 @@ module Edition {
         return "LITE";
     }
 
+    // Whether the settings that read the wrist are offered. Lite only shows them.
+    function hasAccelerometer() as Boolean {
+        return true;
+    }
+
+    function config() as Config {
+        return new Config();
+    }
+
+    function shield() as NoShield {
+        return new NoShield();
+    }
+
+    function autopilot() as NoAutopilot {
+        return new NoAutopilot();
+    }
+
+    function rockPhysics() as NoRockPhysics {
+        return new NoRockPhysics();
+    }
+
+    function selfHit() as NoSelfHit {
+        return new NoSelfHit();
+    }
+
+    function motion() as NoMotion {
+        return new NoMotion();
+    }
+
+    function probe() as NoProbe {
+        return new NoProbe();
+    }
+
 }
