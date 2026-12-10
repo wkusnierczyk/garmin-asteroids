@@ -1,0 +1,120 @@
+# Build and test (design/DESIGN.md, 17.4), adapted from the sibling faces' build.yml, whose comments
+# have the evidence behind each step (wkusnierczyk/garmin-heartrate-time). Every push to main or a
+# dev-* branch, and every pull request.
+#
+# GitHub-hosted runners only: this repository is public, and on a self-hosted one anyone's pull
+# request could run code on the machine.
+#
+# The image is our private one, pinned by digest: the SDK and the device definitions, which cannot be
+# downloaded without a Garmin account. The repository needs read access on the package ("Manage
+# Actions access"), and a pull request from a fork cannot pull it, so it runs the checks alone. Every build is signed with a key made for the run; the real one is never here.
+name: build
+
+on:
+  push:
+    branches: [main, 'dev-*']
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: consistency checks
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          lfs: true
+      - name: Consistency checks
+        run: make check
+      - name: Make help, without an SDK
+        run: make help
+
+  build:
+    name: build (${{ matrix.edition }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [lite, premium, dev]
+    container:
+      image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:43c0f915cf5dbb721c87dabf36bcb0109ce33d42414e05c9472b53bc0b14914e  # 9.3.0-2026-11-16
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    # The device definitions are in root's home, and a container job runs with another HOME.
+    env:
+      HOME: /root
+    steps:
+      - name: Install the build's tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends make git git-lfs python3
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          lfs: true
+      - name: Make a throwaway signing key
+        run: |
+          openssl genrsa -out /tmp/ci_key.pem 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/ci_key.pem -out /tmp/ci_key -nocrypt
+      # The list goes into a variable first, so that failing to make it fails the step, and an empty
+      # one is an error rather than a green run that built nothing.
+      - name: Build for one product per device family
+        shell: bash
+        run: |
+          devices=$(python3 tools/ci-devices.py)
+          test -n "$devices" || { echo "::error::no device families resolved"; exit 1; }
+          echo "$devices"
+          status=0
+          while read -r family device; do
+            make build EDITION=${{ matrix.edition }} DEVICE="$device" SDK_BIN=/connectiq/bin \
+              DEV_KEY=/tmp/ci_key </dev/null || { echo "::error::$device ($family) failed"; status=1; }
+          done <<< "$devices"
+          exit $status
+      - name: Check the MIP palette's mapping
+        run: make check-mip
+      - name: Check that the store editions are free of the other builds
+        if: matrix.edition == 'lite'
+        run: make check-lite check-store SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+
+  test:
+    name: unit tests (${{ matrix.edition }})
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    # A job for each: a second run against one simulator hangs.
+    strategy:
+      fail-fast: false
+      matrix:
+        edition: [lite, premium, dev]
+    container:
+      image: ghcr.io/wkusnierczyk/connectiq-tester@sha256:43c0f915cf5dbb721c87dabf36bcb0109ce33d42414e05c9472b53bc0b14914e  # 9.3.0-2026-11-16
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    env:
+      HOME: /root
+    steps:
+      - name: Install the tests' tools
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends make git git-lfs python3 netcat-openbsd procps xvfb xauth
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          lfs: true
+      - name: Make a throwaway signing key
+        run: |
+          openssl genrsa -out /tmp/ci_key.pem 4096
+          openssl pkcs8 -topk8 -inform PEM -outform DER -in /tmp/ci_key.pem -out /tmp/ci_key -nocrypt
+      - name: Unit tests
+        timeout-minutes: 15
+        run: |
+          xvfb-run -a make test EDITION=${{ matrix.edition }} DEVICE=epix2pro47mm \
+            SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
