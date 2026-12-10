@@ -753,7 +753,7 @@ The three ids live in one place that `make check`, `make export` and CI check ev
 
 CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` copied from the siblings as `copy-kit.md` says, and runs on the owner's **self-hosted runner** on the always-on Linux workstation, so the private repository spends no Actions minutes.
 
-- **Runner.** `runs-on: [self-hosted, linux, x64]`, registered to this private repository only, never to the public one: on a public repository, anyone's pull request could run code on the workstation. Container jobs need Docker on the workstation. Until the runner is registered, jobs wait in the queue, and GitHub drops one left queued for 24 hours.
+- **Runner.** `runs-on: [self-hosted, linux, x64]`, registered to this private repository only. The owner's rule: self-hosted runners are for private repositories only; a public one (the Lite cut, any sibling) uses GitHub-hosted runners, which are free there, and on which no one else's pull request can reach the workstation. Container jobs need Docker on the workstation. Until the runner is registered, jobs wait in the queue, and GitHub drops one left queued for 24 hours.
 - **Image.** Our tester image, `ghcr.io/wkusnierczyk/connectiq-tester`, pinned by digest with the release tag in a trailing comment, as the playbook's *Shared infrastructure* table gives it. It is private: the jobs need `credentials` and `permissions: packages: read`, and the owner grants this repository read access on the package once, in the package's settings (*Manage Actions access*).
 - **Triggers.** Pushes to `main` and `dev-*`, and every pull request (`release.md`, *The release branch*).
 - **Jobs.** A checks job (`check-help`, `check-manifests`, `check-settings`, `check-dev-leak`); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py`, and `make export` for the store editions; unit tests per edition in the container, one job each (two simulator sessions in one job hang); `make check-lite` and the export dry run, `tools/export-lite.sh --dry-run` (§17.7), on the Lite leg.
@@ -769,7 +769,7 @@ CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` 
 | Contents | Everything: all three builds, tests, tools, CI, store texts, this document | The Lite build's source, as exported by §17.7 |
 | History | Full development history | One commit per release, for example "Lite 1.2.0" |
 | Licence | All rights reserved | Open source, with the product name and artwork reserved (licence choice open, §19) |
-| CI | Yes (§17.4) | None at first |
+| CI | Yes, on the self-hosted runner (§17.4) | None at first; if added, GitHub-hosted runners only |
 | Tracking | Issues, labels, milestones, the board (§20) | Issues only, re-filed by hand in the source repository |
 
 Rules:

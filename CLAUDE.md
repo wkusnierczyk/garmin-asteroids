@@ -35,8 +35,9 @@ design. Do not invent a product name, a default `DEVICE` or a display-type polic
 - **A new file that belongs in the public cut** is added to `tools/public-paths.txt` in the same change.
 - **`make build` builds the development build.** Lite and Premium only with an explicit
   `EDITION=lite` or `EDITION=premium`.
-- **CI runs on the owner's self-hosted runner** (§17.4). Never point a workflow at a GitHub-hosted
-  runner, and never register the runner to the public repository.
+- **CI runs on the owner's self-hosted runner, because this repository is private** (§17.4).
+  Self-hosted runners are for private repositories only: if this repository is ever made public, or
+  for the public Lite repository, CI moves to GitHub-hosted runners.
 - **The simulator is the behavioural reference.** `design/simulator/wrist-asteroids.html` (published at
   https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752). Goldens come from it via `make golden` (§18.2).
   When the design changes a behaviour, change the simulator in the same PR and regenerate the goldens.
