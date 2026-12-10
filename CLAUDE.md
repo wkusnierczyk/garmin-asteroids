@@ -15,7 +15,7 @@ This file holds only what is specific to this repository. The family rules are i
    app is built, tested, run in CI, tracked and released. Start from `new-face.md` and follow its
    pointers into `reference/` as each step comes up. Its watch-face-only material (always-on scenes,
    burn-in, the font scaler, frozen-clock captures, `garmin-<name>-time` naming) does not apply.
-3. Where the two conflict, `design/DESIGN.md` §17.9 lists the deliberate departures. Anything else
+3. Where the two conflict, `design/DESIGN.md` §17.7 lists the deliberate departures. Anything else
    that conflicts: ask the owner, do not pick.
 
 ## Before the first commit
@@ -25,19 +25,15 @@ design. Do not invent a product name, a default `DEVICE` or a display-type polic
 
 ## Rules specific to this repository
 
-- **This repository is private and is the only source of truth.** A Lite-only cut is published to a
-  separate public repository by `tools/export-lite.sh` after each release (§17.5 to §17.7). Never push,
-  mirror or subtree-split this history anywhere public, and never develop in the public repository.
-- **The one-file rule (§17.6).** Premium code lives only under `premium/`, development code only under
-  `dev/`. Shared files (`source/`, `resources*/`, `Makefile`, `monkey.jungle`, `lite.jungle`) carry no
-  `(:premium)` or `(:dev)` member and no Premium or development application id. Every edition-specific
-  choice goes through the `Edition` module (§17.2). This is stricter than the playbook, on purpose.
-- **A new file that belongs in the public cut** is added to `tools/public-paths.txt` in the same change.
+- **This repository is public and holds every edition** (§17.5), Premium included. No secret goes
+  into it: the developer key lives only in the `release` environment.
+- **Editions (§17.1, §17.2).** Premium code lives under `premium/`, development code under `dev/`.
+  Every edition-specific choice goes through the `Edition` module, so the development build's switch
+  reaches it; no `(:premium)` or `(:dev)` member in shared files.
 - **`make build` builds the development build.** Lite and Premium only with an explicit
   `EDITION=lite` or `EDITION=premium`.
-- **CI runs on the owner's self-hosted runner, because this repository is private** (§17.4).
-  Self-hosted runners are for private repositories only: if this repository is ever made public, or
-  for the public Lite repository, CI moves to GitHub-hosted runners.
+- **CI runs on GitHub-hosted runners** (§17.4). Self-hosted runners are for private repositories
+  only; never point a workflow of this public repository at one.
 - **The simulator is the behavioural reference.** `design/simulator/wrist-asteroids.html` (published at
   https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752). Goldens come from it via `make golden` (§18.2).
   When the design changes a behaviour, change the simulator in the same PR and regenerate the goldens.

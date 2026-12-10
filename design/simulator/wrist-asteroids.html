@@ -185,7 +185,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
       <div class="sensor-row">
         <button type="button" class="tool" id="btn-shake">Shake watch <kbd>X</kbd></button>
         <button type="button" class="tool" id="btn-flick">Wrist flick</button>
-        <p class="hint">Emulated accelerometer. A shake needs 3 direction reversals above 1.5&nbsp;g within 0.8&nbsp;s. A single flick has one, so it is rejected.</p>
+        <p class="hint">Emulated accelerometer. A shake needs 3 alternating peaks above 1.5&nbsp;g within 0.8&nbsp;s. A single flick has one, so it is rejected.</p>
       </div>
       <div class="tiltbox" id="tiltbox" hidden>
         <div class="tiltpad" id="tiltpad" role="slider" aria-label="Wrist tilt" tabindex="-1">
@@ -764,7 +764,7 @@ function autopilot(dt, turn) {
     } else { G.autoRotAcc = 0; G.lastThreat = null; }
   }
 
-  if (S.autoShoot === 'on' && G.t - G.lastAutoShot >= AUTOFIRE && G.bul.length < MAX_BULLETS) {
+  if (S.autoShoot === 'on' && !manualTurn && G.t - G.lastAutoShot >= AUTOFIRE && G.bul.length < MAX_BULLETS) {
     const a0 = heading(), dx = Math.sin(a0), dy = -Math.cos(a0);
     const bx = G.sx + dx * SHIP_R * 1.2, by = G.sy + dy * SHIP_R * 1.2;
     const bvx = dx * BULLET_V + G.vx, bvy = dy * BULLET_V + G.vy, life = +S.range / BULLET_V;
@@ -776,7 +776,7 @@ function autopilot(dt, turn) {
     }
   }
 
-  if (S.autoThrust === 'on' && moving() && G.shield.st !== 'active' && G.t - G.lastAutoKick > ESCAPE_INTERVAL) {
+  if (S.autoThrust === 'on' && !manualTurn && moving() && G.shield.st !== 'active' && G.t - G.lastAutoKick > ESCAPE_INTERVAL) {
     const th = threat(ESCAPE_HORIZON, 0.02);
     if (th) {
       // the ship can only kick forward, so kick only if that widens the closest approach
@@ -838,7 +838,7 @@ function restartWave() {
 
 // ---------- shake detection (models an accelerometer listener at 25 Hz) ----------
 const SHAKE = { RATE: 25, THRESH: 1.5, PEAKS: 3, WINDOW: 0.8, REFRACTORY: 2.0 };
-// samples: lateral acceleration in g with gravity removed. Counts sign reversals among samples above threshold.
+// samples: lateral acceleration in g with gravity removed. Counts alternating peaks: above-threshold samples whose sign differs from the previous one.
 function detectShake(samples) {
   let peaks = 0, lastSign = 0, first = -1;
   for (let i = 0; i < samples.length; i++) {
@@ -867,11 +867,11 @@ function simulateShake(kind) {
   watchEl.classList.add(kind === 'shake' ? 'buzz-hit' : 'buzz-kick');
   const res = detectShake(samples), peak = Math.max(...samples.map(Math.abs));
   setTimeout(() => {
-    if (!res.ok) { log('sensor', '', 'peak ' + peak.toFixed(1) + ' g, ' + res.peaks + ' reversal → no shake', 'fw'); return; }
+    if (!res.ok) { log('sensor', '', 'peak ' + peak.toFixed(1) + ' g, ' + res.peaks + ' alternating peak(s) → no shake', 'fw'); return; }
     const now = performance.now() / 1000;
     if (now - lastShakeAt < SHAKE.REFRACTORY) { log('sensor', '', 'shake inside 2 s refractory → ignored', 'fw'); return; }
     lastShakeAt = now;
-    log('sensor', '', res.peaks + ' reversals > ' + SHAKE.THRESH + ' g in ' + res.dur.toFixed(2) + ' s → shake', 'fw');
+    log('sensor', '', res.peaks + ' alternating peaks > ' + SHAKE.THRESH + ' g in ' + res.dur.toFixed(2) + ' s → shake', 'fw');
     deliver('onShake', '');
   }, n * 1000 / SHAKE.RATE);
 }

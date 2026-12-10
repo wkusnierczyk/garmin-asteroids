@@ -1,7 +1,7 @@
 # Wrist Asteroids. Design
 
 Status: Ready to build  
-Version: 1.4 (aligned with the garmin-playbook)  
+Version: 1.4 (aligned with the garmin-playbook; one public repository)  
 Date: 2026-12-10  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -10,7 +10,7 @@ Reference simulator: [`design/simulator/wrist-asteroids.html`](simulator/wrist-a
 
 "Wrist Asteroids" is a working title. See [Risks and open questions](#19-risks-and-open-questions) before naming the store listing.
 
-**What governs what.** This document governs the game: its behaviour, constants, editions and the repository split. The garmin-playbook governs how it is built, tested, run in CI, tracked and released; the family rules are in `~/dev/garmin/CLAUDE.md`. Where this document departs from the playbook, it says so and why (§17.9). The playbook's watch-face-only parts (always-on scenes, burn-in, the font scaler, frozen-clock captures, `garmin-<name>-time` naming) do not apply to a device app.
+**What governs what.** This document governs the game: its behaviour, constants, editions and the repository. The garmin-playbook governs how it is built, tested, run in CI, tracked and released; the family rules are in `~/dev/garmin/CLAUDE.md`. Where this document departs from the playbook, it says so and why (§17.7). The playbook's watch-face-only parts (always-on scenes, burn-in, the font scaler, frozen-clock captures, `garmin-<name>-time` naming) do not apply to a device app.
 
 ## Contents
 
@@ -47,7 +47,7 @@ The design was developed and tuned in a browser simulator (`design/simulator/wri
 
 - A playable, fair game on the wrist at 20 fps, driven by the 50 ms Connect IQ timer.
 - Controls that work on 5-button watches without a touchscreen. Touch and tilt are additions, not requirements.
-- Two store listings from one **private** source repository: a free **Lite** build and a paid **Premium** build, separated at compile time, plus a **development build** with a Lite/Premium switch and instruments, never published (§17.1). A lite-only cut of the source is published to a separate **public** repository at each release (§17.5).
+- Two store listings from one **public** repository: a free **Lite** build and a paid **Premium** build, separated at compile time, plus a **development build** with a Lite/Premium switch and instruments, never published to the store (§17.1, §17.5).
 - Every mechanic stays inside an explicit tunnelling budget, so collisions are reliable at the worst frame time.
 
 ### 1.2 Non-goals for v1
@@ -129,7 +129,7 @@ Keep the backlight on while playing by calling `Attention.backlight()` from the 
 
 ### 4.3 Source layout
 
-The layout of the private source repository, in the playbook's shape (`reference/editions.md`, `copy-kit.md`). The public repository receives only the Lite subset (§17.6). Tools marked *copy* come from the sibling repositories as `copy-kit.md` says; the rest are this project's own.
+The layout of the repository, in the playbook's shape (`reference/editions.md`, `copy-kit.md`). Tools marked *copy* come from the sibling repositories as `copy-kit.md` says; the rest are this project's own.
 
 ```
 monkey.jungle            shared, names NO manifest: project.typecheck = 3, base.sourcePath = source,
@@ -171,11 +171,10 @@ dev/
 tools/                   copy: ci-devices.py, check-manifests.py (with pinned ids), check-lite-invariant.sh,
                          check-dev-leak.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
                          make-golden.py, mip-jungle.py
-                         own: export-lite.sh, public-paths.txt (§17.7)
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
 docs/                    devices.md, development.md, performance.md
-public/                  README.md, LICENSE, NOTICE for the public repository
-.github/workflows/       build.yml, release.yml (§17.4, §17.8); ISSUE_TEMPLATE/ copy
+README.md, LICENSE, NOTICE   the front page; the licence and the reservation of name and artwork (§19)
+.github/workflows/       build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
 .gitattributes           *.png in Git LFS from the first commit
 CHANGELOG.md             headings "## X.Y.Z -- YYYY-MM-DD"
 CLAUDE.md                what is specific to this project
@@ -492,12 +491,12 @@ Premium only. Shaking the watch restarts the current wave with a new random layo
 Input: lateral acceleration at 25 Hz with gravity removed (high-pass, for example the sample minus a low-pass with τ ≈ 0.5 s).
 
 ```
-Count sign reversals among samples with |a| ≥ 1.5 g.
-Shake = 3 reversals within 0.8 s.
+Count alternating peaks: samples with |a| ≥ 1.5 g whose sign differs from the previous such sample.
+Shake = 3 alternating peaks (2 reversals) within 0.8 s.
 After a shake, ignore further shakes for 2 s.
 ```
 
-Counting reversals, not peak force, is what separates a shake from a hard flick: a flick can peak at 2.4 g but has one reversal.
+Counting alternating peaks, not peak force, is what separates a shake from a hard flick: a flick can peak at 2.4 g but gives one peak above the threshold.
 
 ### 12.2 Restart semantics
 
@@ -696,7 +695,7 @@ One codebase, three apps, in the playbook's shape (`reference/editions.md`, *The
 | Premium | `make build EDITION=premium` | `premium.jungle`: adds `premium/source`, `premium/resources-base`; excludes `lite`, `dev` | `manifest-premium.xml` | paid store listing |
 | Development | `make build`, `EDITION=dev` | `dev.jungle`: adds `premium/source`, `dev/source`, `dev/resources-base`; excludes `lite`, `premium` | `manifest-dev.xml` | sideloaded only |
 
-`EDITION ?= dev` when `dev.jungle` exists and `lite` otherwise (`$(if $(wildcard dev.jungle),dev,lite)`), so a slip never builds Premium, and the same `Makefile` works in the public cut, which has no `dev/` (§17.6).
+`EDITION ?= dev`, so a slip never builds Premium.
 
 The development build carries both editions with a Lite/Premium switch in its own menu, and the instruments: frame-time distribution and fps, the input-event log (as in the simulator's *Firmware events* panel), the accelerometer sample logger, memory. M0's probe app (§18.3) is its first version. `tools/check-dev-leak.py` proves no development string reaches a store bundle.
 
@@ -710,7 +709,7 @@ Edition-specific behaviour sits behind seams, chosen in one place: the `Edition`
 | `premium/source/EditionPremium.mc` | `(:premium)` | Premium, dev; excluded by dev | the Premium implementations |
 | `dev/source/EditionDev.mc` | `(:dev)` | dev only | either set, by the switch, at run time |
 
-The Lite implementations live in `source/seams/`, unannotated, because the development build needs them too; Premium's live in `premium/source/`. The shared code calls `Edition`, never an annotation, as the playbook recommends (`Edition.isPremium()` reaches the development build's switch).
+The Lite implementations live in `source/seams/`, unannotated, because the development build needs them too; Premium's live in `premium/source/`. The shared code calls `Edition`, never an annotation, as the playbook recommends: `Edition.isPremium()` and the seams then reach the development build's switch (§17.7).
 
 | Seam | Lite (`source/seams/`) | Premium (`premium/source/`) |
 |---|---|---|
@@ -751,86 +750,39 @@ The three ids live in one place that `make check`, `make export` and CI check ev
 
 ### 17.4 CI
 
-CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` copied from the siblings as `copy-kit.md` says, and runs on the owner's **self-hosted runner** on the always-on Linux workstation, so the private repository spends no Actions minutes.
+CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` copied from the siblings as `copy-kit.md` says, on **GitHub-hosted runners**, which cost nothing on a public repository.
 
-- **Runner.** `runs-on: [self-hosted, linux, x64]`, registered to this private repository only. The owner's rule: self-hosted runners are for private repositories only; a public one (the Lite cut, any sibling) uses GitHub-hosted runners, which are free there, and on which no one else's pull request can reach the workstation. Container jobs need Docker on the workstation. Until the runner is registered, jobs wait in the queue, and GitHub drops one left queued for 24 hours.
-- **Image.** Our tester image, `ghcr.io/wkusnierczyk/connectiq-tester`, pinned by digest with the release tag in a trailing comment, as the playbook's *Shared infrastructure* table gives it. It is private: the jobs need `credentials` and `permissions: packages: read`, and the owner grants this repository read access on the package once, in the package's settings (*Manage Actions access*).
+- **Runner.** `runs-on: ubuntu-latest`. The owner's rule: self-hosted runners are for private repositories only. On a public one, anyone's pull request could run code on the machine.
+- **Image.** Our tester image, `ghcr.io/wkusnierczyk/connectiq-tester`, pinned by digest with the release tag in a trailing comment, as the playbook's *Shared infrastructure* table gives it. It is private: the jobs need `credentials` and `permissions: packages: read`, and the owner grants this repository read access on the package once, in the package's settings (*Manage Actions access*). A pull request from a fork cannot pull the image, so it runs only the jobs on a bare runner.
 - **Triggers.** Pushes to `main` and `dev-*`, and every pull request (`release.md`, *The release branch*).
-- **Jobs.** A checks job (`check-help`, `check-manifests`, `check-settings`, `check-dev-leak`); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py`, and `make export` for the store editions; unit tests per edition in the container, one job each (two simulator sessions in one job hang); `make check-lite` and the export dry run, `tools/export-lite.sh --dry-run` (§17.7), on the Lite leg.
+- **Jobs.** A checks job (`check-help`, `check-manifests`, `check-settings`, `check-dev-leak`); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py`, and `make export` for the store editions; unit tests per edition in the container, one job each (two simulator sessions in one job hang); `make check-lite` on the Lite leg.
 - **The three traps** (`reference/ci.md`): `actions/checkout` with `lfs: true` and `git-lfs` in the container; `HOME: /root` on the steps; no process substitution, and a guard against an empty device list. Read the log of a green run once before trusting the badge.
 - **Before pushing:** `make check` and `make test` on the owner's watch only; other products are CI's.
 
-### 17.5 Repositories
+### 17.5 Repository
 
-| | Source repository | Public lite repository |
-|---|---|---|
-| Name | `garmin-asteroids` (private) | the product's final name (§19) |
-| Role | Single source of truth. All development happens here. | Output only. Never developed in, never merged back. |
-| Contents | Everything: all three builds, tests, tools, CI, store texts, this document | The Lite build's source, as exported by §17.7 |
-| History | Full development history | One commit per release, for example "Lite 1.2.0" |
-| Licence | All rights reserved | Open source, with the product name and artwork reserved (licence choice open, §19) |
-| CI | Yes, on the self-hosted runner (§17.4) | None at first; if added, GitHub-hosted runners only |
-| Tracking | Issues, labels, milestones, the board (§20) | Issues only, re-filed by hand in the source repository |
+One **public** repository, `garmin-asteroids`, holds everything: all three builds, tests, tools, CI, store texts, this document and the simulator. This is the playbook's default shape, as in Matrix Time (`reference/editions.md`, *One repo, per-edition jungles*).
 
-Rules:
+- **The Premium source is public.** Anyone with the SDK and a developer key could build and sideload Premium. Accepted: few store users would, and the store keys on the application id, so a copy cannot take over the listing. What a copy may not use is the product name and artwork, which the licence leaves reserved (§19).
+- **Outside contributions** may arrive as pull requests. Before code from someone else ships in Premium, get their agreement to that, for example through a short contributor licence agreement. Until that exists, do not merge outside code.
+- **No secret goes into the repository.** The developer key lives only in the `release` environment (§17.6), never as a repository secret, and never in a file.
 
-- **Never push, mirror or subtree-split the private history into the public repository.** Every past commit can contain Premium code. The public repository is built from an export, never from git operations on the private one.
-- **The public repository can go stale between releases.** That is accepted.
-- **Outside contributions** are re-applied by hand in the private repository. Before code from someone else ships in Premium, get their agreement to that, for example through a short contributor licence agreement. Until that exists, do not merge outside code.
+### 17.6 Releases
 
-### 17.6 The one-file rule
-
-Premium and development code live only in their own trees. This turns the export into a file filter instead of an editing job.
-
-Never published:
-
-- `premium/`, `dev/`
-- `manifest-premium.xml`, `manifest-dev.xml`, `premium.jungle`, `dev.jungle`
-- `store/premium/`, `design/`, `CLAUDE.md`, `CHANGELOG.md`, `.github/`, `.dev/`
-- the tools the Lite build does not need, and the pinned-id file
-
-Shared files (`source/`, `resources*/`, the `Makefile`, `monkey.jungle`, `lite.jungle`) contain no `(:premium)` or `(:dev)` member and no Premium or development application id. **This departs from the playbook**, which allows `(:premium)` members inside shared files and a `(:lite)`/`(:premium)` pair of `getInitialView` in `App`: here every such choice goes through `Edition` (§17.2), because a `(:premium)` member in a shared file would publish Premium code.
-
-The export uses an **allowlist** (`tools/public-paths.txt`), not a denylist. A new file is not published until it is added to the allowlist, so a forgotten Premium file cannot leak by default. The list above is checked as well, as a second guard.
-
-### 17.7 Export procedure
-
-`tools/export-lite.sh <version>` (or `--dry-run`, run by CI on every push):
-
-1. Refuse to run unless the working tree is clean and `HEAD` carries the tag `v<version>`, with `manifest.xml` at a version no later than it (skipped in dry run).
-2. Copy the allowlisted paths into a fresh temporary directory. Copy `public/README.md`, `public/LICENSE` and `public/NOTICE` to its root.
-3. Run the checks below. Any failure aborts the export.
-4. Without `--dry-run`: clone the public repository, replace its whole tree with the export, commit as "Lite `<lite version>`", tag, and push, with a deploy key that can write to the public repository only.
-
-| Check | Catches |
-|---|---|
-| No `(:premium)` or `(:dev)` anywhere in the export | Premium or development code left in a shared file |
-| No Premium or development application id | A shared file carrying another build's identity |
-| No denylisted path present | An allowlist entry added by mistake |
-| Lite's **release** PRG built in the export is byte-identical to the one built in the full tree, per family | The public tree is not self-contained, or differs from what the store ships (the `check-lite` method) |
-| `source/tests/` passes in the export, Lite build | A Lite implementation that only worked with Premium code present |
-
-Run the export after each release tag, once the bundles are uploaded (§17.8).
-
-### 17.8 Releases
-
-As the playbook's `release.md` says, with nothing specific to this app beyond the export at the end:
+As the playbook's `release.md` says, with nothing specific to this app:
 
 - Every release goes through `dev-<version>`: issues labelled `release:<version>`, one PR per issue, each squash-merged after its independent review and CI; the owner fast-forwards `main`; the tag `v<version>` goes on `main`'s head.
 - A `v*` tag is a code release of the repository. Each edition's version is its own manifest's; no manifest is ever ahead of the tag. `CHANGELOG.md` headings read `## X.Y.Z -- YYYY-MM-DD`; `store/<edition>/description.txt` exists for each edition, and `whats-new-<version>.txt` for each edition at the tag's version. `tools/release-notes.py` refuses a tag without them.
 - `release.yml` builds both bundles in the `release` environment, which holds the developer key and admits only `v*` tags (three API calls, made when the environment is created), and drafts the GitHub release. The owner uploads to the store.
-- After the upload: `tools/export-lite.sh <version>` (§17.7).
 - **Lite frozen once Premium exists:** Lite takes defect fixes only; features go to Premium (`reference/editions.md`, *Freezing Lite*).
 
-### 17.9 Departures from the playbook
+### 17.7 Departures from the playbook
 
 | Playbook | Here | Why |
 |---|---|---|
-| Repository public | Private source, public Lite cut (§17.5) | The owner's rule for new projects with a paid edition |
-| `(:premium)` members in shared files allowed | Forbidden; choices go through `Edition` (§17.6) | They would be published in the Lite cut |
-| CI on GitHub-hosted runners | Self-hosted runner (§17.4) | A private repository's hosted minutes cost money |
 | Watch-face material: always-on, burn-in, font scaler, frozen-clock captures, `garmin-<name>-time` | Not applicable | A device app with system fonts and no always-on scene |
 | Edition manifests differ only in id and version | Permissions may differ too (§17.3) | Lite does not read the accelerometer |
+| Edition choices by annotation or at run time, case by case | Always through the `Edition` module (§17.2) | One place to read, and the development build's switch reaches every choice |
 
 ## 18. Testing and validation
 
@@ -889,17 +841,15 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 
 | Item | Status | Notes |
 |---|---|---|
-| Name and trademark | Open | "Asteroids" is a trademark held by Atari. Do not use it as the store name or the public repository's name, and replace the on-screen "ASTEROIDS" title with the final product name. Get advice if in doubt; this is not legal advice. |
+| Name and trademark | Open | "Asteroids" is a trademark held by Atari. Do not use it as the store name, and rename the repository once the product has its name, and replace the on-screen "ASTEROIDS" title with the final product name. Get advice if in doubt; this is not legal advice. |
 | Visual similarity to the original | Open | The placeholder ship is close to the original's. Replace it and pass the §15.5 review gate before M2. |
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
 | Two-button chords | M0 | Needed for the shield chord and for rotating while firing. |
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
 | Accelerometer axes and thresholds | M0 | Tilt control law and shake detector assume a gravity-vector model. |
-| Self-hosted runner | M1 | CI needs it registered to this repository, with Docker on the workstation (§17.4). Until then jobs queue and expire. |
-| Self-hosted runner billing | Watch | Unbilled as of the last check; GitHub announced a per-minute fee in December 2025 and postponed it. Check the billing page. |
 | VAT on sales | Open | Check the first sales report. |
-| Public repository licence | Open | Apache 2.0 is suggested: open source, and it states explicitly that it grants no trademark rights. GPLv3 if modified public builds should stay open. Either way, the name and artwork are reserved in `NOTICE`. |
-| Premium code in a shared file | Guarded | Caught by the export dry run on every push (§17.4) and by the export checks (§17.7). |
+| Repository licence | Open | Everything is public, Premium included. Apache 2.0 grants no trademark rights, so the name and artwork stay reserved (`NOTICE`), but it lets anyone republish a Premium build under another name. PolyForm Strict forbids redistribution and changes, so it would stop that; it is not open source. GPLv3 sits between: copies must stay open. |
+| Premium source public | Accepted | Anyone can build and sideload Premium from the repository (§17.5). |
 | Lite's teaser menu length | M3 | Nineteen locked rows may be too many; submenus if so (§16.3). |
 | Instinct (monochrome, small) | Later | May need its own palette and HUD layout. |
 
@@ -910,8 +860,8 @@ Tracking follows the playbook (`reference/tracking.md`): the label taxonomy, a r
 | Milestone | Scope | Done when |
 |---|---|---|
 | M0. Settle and probe | The questions in §20.1. The development build's first instruments (§18.3) | Answers recorded; event sequences, timer jitter, frame cost and sensor axes recorded for each of the owner's watches |
-| M1. Lite core | The repository in the §4.3 layout from the first commit, all three jungles and manifests (Premium empty), the `Makefile`, tracking, `build.yml` on the self-hosted runner; loop, ship (rotate, fire, kick), asteroids, splitting, waves and speed ramp, collisions, lives, score, pause menu, Settings menu with locked rows and About, high score; `make golden` | Playable on the watch at 18 fps or better; unit tests and goldens pass; CI green with its log read once |
-| M2. Lite release | MIP palette and the display-type verdict, the product list, final name, original ship silhouette and title, launcher icons, store texts and imagery, `release.yml` and the `release` environment, the export script and allowlist, the public licence | §15.5 review gate passed; Lite published; first export pushed to the public repository; `docs/performance.md` |
+| M1. Lite core | The repository in the §4.3 layout from the first commit, all three jungles and manifests (Premium empty), the `Makefile`, tracking, `build.yml` on GitHub-hosted runners; loop, ship (rotate, fire, kick), asteroids, splitting, waves and speed ramp, collisions, lives, score, pause menu, Settings menu with locked rows and About, high score; `make golden` | Playable on the watch at 18 fps or better; unit tests and goldens pass; CI green with its log read once |
+| M2. Lite release | MIP palette and the display-type verdict, the product list, final name, original ship silhouette and title, launcher icons, store texts and imagery, `release.yml` and the `release` environment, the licence | §15.5 review gate passed; Lite published; `docs/performance.md` |
 | M3. Premium subsystems | In order of risk: settings infrastructure (§16), shield, asteroid physics, tilt, shake, autopilot, self-hit. Lite frozen | Each subsystem passes its tests, its goldens and its device checklist items |
 | M4. Premium release | Premium's icon with its mark, cover, store texts and imagery; priced at its first upload | Premium published |
 
@@ -919,12 +869,11 @@ Tracking follows the playbook (`reference/tracking.md`): the label taxonomy, a r
 
 Before M1, in one round (playbook `new-face.md`, step 0, adapted):
 
-1. **The product name**, and with it the Premium `AppName` (`<Name> Premium`) and the public repository's name.
+1. **The product name**, and with it the Premium `AppName` (`<Name> Premium`) and the repository's new name.
 2. **The watch the owner wears** for on-wrist checks: the `Makefile`'s default `DEVICE` and the test reference.
 3. **The display-type policy**, after building for one AMOLED and one MIP product and looking at both.
 4. **Tracking**: the milestones, and whether the game gets an entry in `garmin-watch-faces`.
-5. **Whether the self-hosted runner is live**, and its labels.
-6. **The public repository's licence.**
+5. **The repository's licence** (§19).
 
 ## 21. Appendix A. Constants
 
@@ -1005,7 +954,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 | Auto-shoot hit radius | 0.85·r + `BULLET_R` |
 | Auto-thrust horizon, margin, interval, minimum gain | 0.9, 0.02, 0.35, 0.01 |
 | Miss-distance horizon | 2.0 |
-| Shake | 25 Hz, 1.5 g, 3 reversals, 0.8 s window, 2 s refractory |
+| Shake | 25 Hz, 1.5 g, 3 alternating peaks (2 reversals), 0.8 s window, 2 s refractory |
 
 ### A.8 Tilt
 
