@@ -18,7 +18,7 @@ definitions of the products in `manifest.xml`; the developer key beside the repo
 | Command | Checks |
 |:--|:--|
 | `make test` | the unit tests, in the simulator; one run for each `EDITION` |
-| `make check` | manifests, tools and help; needs no SDK |
+| `make check` | manifests, settings, tools and help; needs no SDK |
 | `make check-lite` | Lite's release binary is the same without the other builds' files |
 | `make check-golden` | the golden values are what the browser simulator gives; needs Chrome |
 | `make check-mip`, `make check-icons` | what is generated into `monkey.jungle` is current |

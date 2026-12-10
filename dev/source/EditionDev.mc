@@ -27,27 +27,27 @@ module Edition {
     }
 
     function config() as Config {
-        return new Config();
+        return isPremium() ? new PremiumConfig() : new Config();
     }
 
     function shield() as NoShield {
-        return new NoShield();
+        return isPremium() ? new Shield() : new NoShield();
     }
 
     function autopilot() as NoAutopilot {
-        return new NoAutopilot();
+        return isPremium() ? new Autopilot() : new NoAutopilot();
     }
 
     function rockPhysics() as NoRockPhysics {
-        return new NoRockPhysics();
+        return isPremium() ? new RockPhysics() : new NoRockPhysics();
     }
 
     function selfHit() as NoSelfHit {
-        return new NoSelfHit();
+        return isPremium() ? new SelfHit() : new NoSelfHit();
     }
 
     function motion() as NoMotion {
-        return new NoMotion();
+        return isPremium() ? new Motion() : new NoMotion();
     }
 
     function probe() as NoProbe {
