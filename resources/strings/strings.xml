@@ -1,6 +1,6 @@
 <strings>
-    <!-- No name is settled yet (design/DESIGN.md, 19), and make export refuses this one. It must not
-         contain the name of the 1979 arcade game, which is a trademark (15.5). -->
+    <!-- The name (design/DESIGN.md, 19). Nothing here may contain the name of the 1979 arcade game,
+         which is a trademark (15.5). -->
     <string id="AppName">Rockits</string>
     <!-- The title screen's. -->
     <string id="Title">ROCKITS</string>

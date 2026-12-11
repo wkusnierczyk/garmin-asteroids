@@ -41,7 +41,7 @@ The name is **Rockits**, a rocket among rocks (owner, 2026-12-11; it was "Wrist 
 
 A vector-style rock-shooting game for round Garmin watches. The ship sits at the centre, rotates in fixed heading steps, fires bullets and moves by impulse "kicks". Asteroids drift in from the rim, split when shot, and wrap around the round screen antipodally.
 
-The design was developed and tuned in a browser simulator (`design/simulator/rockits.html`, a copy of the published version 8). That simulator models the Connect IQ timer loop, the firmware input events and every mechanic in this document. **The constants in this document are authoritative.** The simulator is the behavioural reference: when this document is silent, match the simulator.
+The design was developed and tuned in a browser simulator (`design/simulator/rockits.html`, which began as a copy of the published version 8 and has since moved on: the name, the ship and its flame, and the fixes of the first build; the repository's copy is the reference). That simulator models the Connect IQ timer loop, the firmware input events and every mechanic in this document. **The constants in this document are authoritative.** The simulator is the behavioural reference: when this document is silent, match the simulator.
 
 ### 1.1 Goals
 
@@ -868,7 +868,7 @@ Tracking follows the playbook (`reference/tracking.md`): the label taxonomy, a r
 |---|---|---|
 | M0. Settle and probe | The questions in §20.1. The development build's first instruments (§18.3) | Answers recorded; event sequences, timer jitter, frame cost and sensor axes recorded for each of the owner's watches |
 | M1. Lite core | The repository in the §4.3 layout from the first commit, all three jungles and manifests (Premium empty), the `Makefile`, tracking, `build.yml` on GitHub-hosted runners; loop, ship (rotate, fire, kick), asteroids, splitting, waves and speed ramp, collisions, lives, score, pause menu, Settings menu with locked rows and About, high score; `make golden` | Playable on the watch at 18 fps or better; unit tests and goldens pass; CI green with its log read once |
-| M2. Lite release | MIP palette and the display-type verdict, the product list, final name, original ship silhouette and title, launcher icons, store texts and imagery, `release.yml` and the `release` environment, the licence | §15.5 review gate passed; Lite published; `docs/performance.md` |
+| M2. Lite release | MIP palette and the display-type verdict, the product list, the title, launcher icons, store texts and imagery, `release.yml` and the `release` environment, the licence | §15.5 review gate passed; Lite published; `docs/performance.md` |
 | M3. Premium subsystems | In order of risk: settings infrastructure (§16), shield, asteroid physics, tilt, shake, autopilot, self-hit. Lite frozen | Each subsystem passes its tests, its goldens and its device checklist items |
 | M4. Premium release | Premium's icon with its mark, cover, store texts and imagery; priced at its first upload | Premium published |
 
