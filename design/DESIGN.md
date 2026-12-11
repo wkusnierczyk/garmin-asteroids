@@ -1,8 +1,8 @@
 # Wrist Asteroids. Design
 
 Status: Ready to build  
-Version: 1.4 (aligned with the garmin-playbook; one public repository)  
-Date: 2026-12-10  
+Version: 1.8 (the ship and its flame settled)  
+Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
 Process: [garmin-playbook](https://github.com/wkusnierczyk/garmin-playbook), locally `~/dev/garmin/playbook`  
@@ -125,7 +125,7 @@ onUpdate: renderer.draw(dc, game)
 onHide:   timer.stop(); stop sensor listener
 ```
 
-Keep the backlight on while playing by calling `Attention.backlight()` from the tick at a low rate (for example once per second). On API 3.2.1 and later it accepts a brightness level.
+Keep the backlight on while playing by calling `Attention.backlight()` from the tick at a low rate (for example once per second). On API 3.2.1 and later it accepts a brightness level. **On a screen with burn-in protection the call throws once the display has been held on for about a minute** (the SDK's `Attention.backlight` page), so it is caught, and from then on the watch's own timeout applies, which every button press restarts. Whether that keeps an AMOLED screen lit through normal play is a question for M0 (§18.3, item 5).
 
 ### 4.3 Source layout
 
@@ -161,7 +161,7 @@ resources/               shared strings (incl. Premium setting names for Lite's 
                          properties/properties.xml with the settingsSchema marker only
 resources-mip/           the MIP palette (§15.1)
 premium/
-  source/                Shield, Autopilot, AsteroidPhysics, SelfHit, Motion (tilt, shake), Config,
+  source/                Shield, Autopilot, RockPhysics, SelfHit, Motion (tilt, shake), PremiumConfig,
                          EditionPremium.mc (:premium)
   source/tests/          (:test) Premium subsystem tests, EditionTest (:test :premium)
   resources-base/        AppName, properties/properties.xml, settings/settings.xml
@@ -169,7 +169,7 @@ dev/
   source/                EditionDev.mc (:dev, the Lite/Premium switch), instruments (§17.1)
   resources-base/        AppName of the development build
 tools/                   copy: ci-devices.py, check-manifests.py (with pinned ids), check-lite-invariant.sh,
-                         check-dev-leak.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
+                         check-store.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
                          make-golden.py, mip-jungle.py
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
 docs/                    devices.md, development.md, performance.md
@@ -211,7 +211,9 @@ One consequence: every straight line through the centre is a closed loop of leng
 | Bullets | 4 | x, y, px, py (previous position), vx, vy, life, age, wrapped flag |
 | Particles | 48 | x, y, vx, vy, life, max life |
 
-32 asteroids is a hard bound: a wave has at most 8 large asteroids, and each large one can produce at most 4 small ones. Splits conserve that bound in every collision mode.
+The asteroid arrays have 48 slots. A frame's fragments sit past the live asteroids until the end of the frame, while the asteroids they came from still hold their slots.
+
+32 live asteroids is a hard bound: a wave has at most 8 large asteroids, and each large one can produce at most 4 small ones. Splits conserve that bound in every collision mode.
 
 ## 6. Input
 
@@ -223,7 +225,8 @@ The game listens to raw events rather than BehaviorDelegate's semantic callbacks
 |---|---|
 | `onKeyPressed(key)` | Sets held state, fires the first rotation step or shot, starts kick timing |
 | `onKeyReleased(key)` | Clears held state, completes a short-tap kick |
-| `onKey(key)` | Returns `true` for every bound key. This is what stops BACK from falling through to `onBack` and closing the app. |
+| `onKey(key)` | Returns `true` for every bound key. |
+| `onBack()` | Returns `true` during play, which is what stops BACK, and a swipe, from closing the app. The system asks `onBack` first, and calls `onKey` for BACK only if it returns `false` (the SDK's `BehaviorDelegate` page); in the simulator it comes while the button is still down. A BACK pressed during play is the game's even if the game ends before `onBack` comes. |
 | `onMenu()` | Long-press UP, about 1 s. Opens the pause menu. |
 | `onTap(click)` | Premium tilt mode: fire. Title and game-over screens: start. |
 
@@ -263,7 +266,7 @@ UP does two things: a short tap kicks, and a long press opens the menu. They hav
 | Mode | Behaviour | Cost |
 |---|---|---|
 | On short release (default, Lite) | Store the press time. On release, kick if the press lasted less than `SHORT_TAP` = 400 ms. | Input lag equal to the tap length, about 100 ms |
-| On press, undo on menu (premium option) | Kick on press and remember the velocity change. If `onMenu` arrives before release, subtract it. | The ship drifts for up to 1 s before the menu opens. The game pauses, so this is tolerable. |
+| On press, undo on menu (premium option) | Kick on press and remember the velocity change, worn down by drag as the velocity is. If `onMenu` arrives before release, subtract what is left of it. | The ship drifts for up to 1 s before the menu opens. The game pauses, so this is tolerable. |
 
 If the firmware turns out to withhold the UP press until release, both modes become "kick on release" automatically, and a plain `onKey(KEY_UP)` is a clean tap signal.
 
@@ -472,13 +475,14 @@ pitch up    = band(pitch, 5°, 22°) < 0 → |v| ← max(0, |v| − 0.9 · |p| �
 - Roll sets a turn rate, not a heading. The heading stays on the step table, so aiming matches button mode, and the deadzone stops sensor noise from making the ship creep.
 - Pitch-up brakes towards zero and stops there, so the ship can come to a full stop. This solves the inexact-stop problem of quantized kicks.
 - Sensor values pass a low-pass filter with τ = 0.12 s.
-- The flame length scales with thrust.
+- The flame's width scales with thrust (§15.2).
 - In tilt mode the rotate buttons stay active, and tap fires.
 - The autopilot treats tilt roll outside the deadzone as manual steering (§13).
 
 ### 11.2 Sensor on the device
 
 - Register the accelerometer listener when a game starts and unregister it on pause, game over and exit.
+- **The listener is too slow to steer by.** Its `:period` is in whole seconds, 1 at least, so it hands over a second of samples at a time (the SDK's `Sensor.registerSensorDataListener`). Shake detection uses it; tilt polls `Sensor.getInfo().accel` in every frame. The listener stays registered for tilt too, since some devices leave the accelerometer off without one. How often `getInfo()` has a new sample is a question for M0: if it is much below 20 Hz, tilt steering needs rethinking.
 - Derive roll and pitch from the gravity vector: roll = atan2(a_y, a_z), pitch = atan2(−a_x, √(a_y² + a_z²)). **Axis signs and orientation are device-specific; confirm them in M0.**
 - Viewing angle limits useful tilt. Full effect at 22° keeps the screen readable.
 
@@ -505,12 +509,13 @@ Counting alternating peaks, not peak force, is what separates a shake from a har
 - Lives lost during the wave stay lost.
 - Respawn the same wave number at the same speedMul with new random spawn points.
 - 1.5 s of invulnerability.
-- Ignored on the title screen, in menus and while the ship is exploding.
+- Ignored on the title screen, in menus and while the ship is exploding. The listener tells of a shake up to a second late (§11.2), so one that arrives within a second of the respawn is ignored too.
 
 ### 12.3 Device notes
 
 - The listener must run in button mode too while shake is enabled, and stop on pause.
-- In tilt mode the shake jolts the tilt reading. Freeze tilt input from the first above-threshold sample until the detector decides.
+- In tilt mode the shake jolts the tilt reading. Freeze tilt input from the first jolt (a sample more than 0.8 g away from 1 g) until 0.4 s after the last: the detector itself decides up to a second late, when its batch arrives.
+- The shake is looked for along both axes of the watch's face, with one refractory period for the two.
 - Check that shaking does not also trigger firmware wrist gestures, and log real shake and play samples in M0 to tune the thresholds.
 
 ## 13. Autopilot
@@ -538,7 +543,7 @@ Only when the ship can move, the shield is not active, and at least 0.35 s have 
 
 1. Find the asteroid with the earliest hull contact within 0.9 s (margin 0.02).
 2. Compare the closest-approach gap over the next 2 s with the current velocity and with one forward kick added ([missDistance](#b5-missdistance)).
-3. Kick only if the gap widens by more than 0.01 R. The ship can only kick forward, so this is the whole decision.
+3. Kick only if the gap widens by more than 0.01 R. The ship can only kick forward, so this is the whole decision. The kick's flame is orange instead of red (§15.2).
 
 ## 14. Game states and flow
 
@@ -562,7 +567,7 @@ Only when the ship can move, the shield is not active, and at least 0.35 s have 
 
 - A new game: score 0, 3 lives, wave 0, ship at the centre heading up, 1.5 s invulnerability.
 - Scoring: 20, 50 and 100 points for large, medium and small asteroids shot by the player. Collision splits score nothing.
-- High score: stored with `Application.Storage` under its own key, per app. Lite, Premium and the development build are separate apps, so each keeps its own.
+- High score: stored with `Application.Storage` under its own key, per app. A game counts however it ends: the last life lost, Restart, or the app left. Lite, Premium and the development build are separate apps, so each keeps its own.
 - Quit pops the root view, which exits the app.
 
 ## 15. Rendering
@@ -575,7 +580,8 @@ Vector lines on black. Line width W/190 on AMOLED (about 2.4 px at 454) and 2 px
 |---|---|---|
 | Asteroids | #E6EFFF | white |
 | Ship | white | cyan |
-| Flame | #FFB24A | orange (#FFAA00) |
+| Flame, the player's kick or tilt | #FF5A4A | red (#FF0000) |
+| Flame, the autopilot's kick | #FFB24A | orange (#FFAA00) |
 | Bullets | white | yellow |
 | HUD text | #C9D4E0 | white |
 | Dim text, lives, recharge arc | #7D8A99 | grey (#AAAAAA) |
@@ -585,8 +591,8 @@ The palette is a `jsonData` resource: the AMOLED one in `resources/`, the MIP on
 
 ### 15.2 Shapes
 
-- **Ship:** the simulator's polygon (0, −1.25), (−0.82, 0.9), (0, 0.5), (0.82, 0.9) is a **placeholder**. It is close to the 1979 original's notched triangle and must be replaced before M2 with an original silhouette (§15.5). Whatever the shape, keep it within the hull circle `SHIP_R` and keep the nose at 1.2·`SHIP_R`, so collisions and bullet spawning are unaffected. The spare-lives icons use the same shape.
-- **Flame:** (−0.38, 0.62), (0, L), (0.38, 0.62) with L = uniform(1.35, 1.75), times (0.75 + 0.45·thrust) when driven by tilt.
+- **Ship:** a space shuttle seen from above, in outline only (owner, 2026-12-11): a slim body and swept wings, ending with the tail on one flat line, the polygon in [Appendix A.2](#a2-ship). The body is no slimmer because the hull is only some 25 pixels wide, 17 on the smaller MIP screens, and its two sides would run together. Whatever the shape, keep it within the hull circle `SHIP_R` and keep the nose at 1.2·`SHIP_R`, so collisions and bullet spawning are unaffected. The spare-lives icons use the same shape.
+- **Flame:** a line behind the back and parallel to it, from (−F, 0.9) to (F, 0.9), with F flickering from 0.4 to 0.5, times (0.75 + 0.45·thrust) when driven by tilt, so always narrower than the wings. Red when the player kicks or thrusts, orange when the autopilot kicks (§13.3), so that the assist shows (owner, 2026-12-11).
 - **Bullets:** filled circles of radius max(1.5 px, `BULLET_R`·s).
 - **Particles:** small squares fading over 0.3 to 1.0 s. Bursts: 5 + 2·size per asteroid destroyed, 18 for the ship, 3 for each shield or bullet impact.
 
@@ -676,7 +682,7 @@ The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*)
 - `source/SettingsMenu.mc` is shared. It is a `Menu2` with one `MenuItem` per row of §16.1, the current value as the sub-label, and select stepping to the next value. The value and label lists sit next to each other, in `settings.xml`'s order.
 - In Lite, every row is locked: a plain `MenuItem` whose value line reads, for example, `2 s · Premium`, showing the default. Select does nothing. Not an `IconMenuItem` with a star and not a `CustomMenu`: both were tried in Heartrate Time and failed on the watch (`reference/settings.md`, *Lite's menu with Premium's settings*).
 - Rows are made by one function of (key, current settings, premium), so one test suite checks Lite's locked rows and Premium's live ones in any build. A test asserts that select on a locked row never writes a property.
-- Rows that need the accelerometer are left out on products without it (§3.1).
+- Rows that need the accelerometer are left out on products without it (§3.1). A row whose *Depends on* is not met stays live and has no effect until it is: `Menu2` cannot dim a row, and rows that come and go would move the others.
 - Many rows: group them under submenus that match §10 to §13 (Controls, Weapons, Assists, Shield, World) if the flat list is too long on the watch. Decide at the first sideload.
 
 ### 16.4 About
@@ -697,7 +703,7 @@ One codebase, three apps, in the playbook's shape (`reference/editions.md`, *The
 
 `EDITION ?= dev`, so a slip never builds Premium.
 
-The development build carries both editions with a Lite/Premium switch in its own menu, and the instruments: frame-time distribution and fps, the input-event log (as in the simulator's *Firmware events* panel), the accelerometer sample logger, memory. M0's probe app (§18.3) is its first version. `tools/check-dev-leak.py` proves no development string reaches a store bundle.
+The development build carries both editions with a Lite/Premium switch in its own menu, and the instruments: frame-time distribution and fps, the input-event log (as in the simulator's *Firmware events* panel), the accelerometer sample logger, memory. M0's probe app (§18.3) is its first version. `tools/check-store.py` proves no development string reaches a store bundle.
 
 ### 17.2 Seams
 
@@ -714,10 +720,10 @@ The Lite implementations live in `source/seams/`, unannotated, because the devel
 | Seam | Lite (`source/seams/`) | Premium (`premium/source/`) |
 |---|---|---|
 | `Edition.isPremium()` | `false` | `true` |
-| Config | constants from Appendix A.9 | reads `Application.Properties` (§16.1) |
+| Config | constants from Appendix A.9 | `PremiumConfig`, which reads `Application.Properties` (§16.1) |
 | Shield | `update` no-op, `isActive` false, `onChord` false | §10 |
 | Autopilot | `step` no-op | §13 |
-| AsteroidPhysics | `collide` no-op (pass through) | §9.4 |
+| RockPhysics | `collide` no-op (pass through) | §9.4 |
 | SelfHit | `check` no-op | §9.5 |
 | Motion | no sensor listener; roll and pitch 0; no shake | §11, §12 |
 | Settings rows | locked (§16.3) | live |
@@ -755,7 +761,7 @@ CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` 
 - **Runner.** `runs-on: ubuntu-latest`. The owner's rule: self-hosted runners are for private repositories only. On a public one, anyone's pull request could run code on the machine.
 - **Image.** Our tester image, `ghcr.io/wkusnierczyk/connectiq-tester`, pinned by digest with the release tag in a trailing comment, as the playbook's *Shared infrastructure* table gives it. It is private: the jobs need `credentials` and `permissions: packages: read`, and the owner grants this repository read access on the package once, in the package's settings (*Manage Actions access*). A pull request from a fork cannot pull the image, so it runs only the jobs on a bare runner.
 - **Triggers.** Pushes to `main` and `dev-*`, and every pull request (`release.md`, *The release branch*).
-- **Jobs.** A checks job (`check-help`, `check-manifests`, `check-settings`, `check-dev-leak`); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py`, and `make export` for the store editions; unit tests per edition in the container, one job each (two simulator sessions in one job hang); `make check-lite` on the Lite leg.
+- **Jobs.** A checks job (`check-help`, `check-manifests`, `check-settings`, `check-store`); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py`, and `make export` for the store editions once the product has a name, which `make export` insists on; unit tests per edition in the container, one job each (two simulator sessions in one job hang); `make check-lite` on the Lite leg.
 - **The three traps** (`reference/ci.md`): `actions/checkout` with `lfs: true` and `git-lfs` in the container; `HOME: /root` on the steps; no process substitution, and a guard against an empty device list. Read the log of a green run once before trusting the badge.
 - **Before pushing:** `make check` and `make test` on the owner's watch only; other products are CI's.
 
@@ -842,7 +848,8 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Item | Status | Notes |
 |---|---|---|
 | Name and trademark | Open | "Asteroids" is a trademark held by Atari. Do not use it as the store name, and rename the repository once the product has its name, and replace the on-screen "ASTEROIDS" title with the final product name. Get advice if in doubt; this is not legal advice. |
-| Visual similarity to the original | Open | The placeholder ship is close to the original's. Replace it and pass the §15.5 review gate before M2. |
+| Visual similarity to the original | Open | The ship is a space shuttle in outline since 1.6 (§15.2). The §15.5 review gate, before M2, is still to pass. |
+| Two- and three-button touch watches | Open | §3.1 admits them, but nothing in §6 lets them kick or turn both ways. Left out until there are touch controls. |
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
 | Two-button chords | M0 | Needed for the shield chord and for rotating while firing. |
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
@@ -895,6 +902,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 | `VMAX` | 0.6 |
 | Stop threshold | \|v\| < 0.004 |
 | Flame after kick | 0.15 |
+| Silhouette (§15.2) | (0, −1.2), (0.27, −0.75), (0.3, −0.05), (0.74, 0.67), and the last three mirrored, in units of `SHIP_R`, the nose up |
 | `ROT_DELAY` | 0.15 |
 | Rotation rate | N/2 steps per second |
 

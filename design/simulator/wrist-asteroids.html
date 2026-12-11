@@ -783,7 +783,7 @@ function autopilot(dt, turn) {
       const h = heading(), kx = KICK * Math.sin(h), ky = -KICK * Math.cos(h);
       const before = missDistance(th.a, G.vx, G.vy), after = missDistance(th.a, G.vx + kx, G.vy + ky);
       if (after > before + 0.01) {
-        const k = applyKick(); G.lastAutoKick = G.t;
+        const k = applyKick(); G.autoKick = true; G.lastAutoKick = G.t;
         log('autopilot', '', 'escape ' + k.note + ', gap ' + before.toFixed(2) + ' → ' + after.toFixed(2) + ' R');
       }
     }
@@ -941,7 +941,7 @@ function applyKick() {
   const sp = Math.hypot(G.vx, G.vy);
   if (sp > VMAX) { G.vx *= VMAX / sp; G.vy *= VMAX / sp; note = 'kick, capped at VMAX'; }
   if (S.drag === 'none' && Math.hypot(G.vx, G.vy) < KICK / 2) { G.vx = 0; G.vy = 0; note = 'kick, deadband → stopped'; }
-  G.flameT = 0.15;
+  G.flameT = 0.15; G.autoKick = false;
   buzz('kick');
   return { note, dvx: G.vx - bx, dvy: G.vy - by };
 }
@@ -1127,6 +1127,7 @@ function update(dt) {
       if (tau > 0) {
         const f = Math.exp(-dt / tau);
         G.vx *= f; G.vy *= f;
+        if (G.pendingKick) { G.pendingKick.dvx *= f; G.pendingKick.dvy *= f; } // what is left to undo decays too
         if (G.vx * G.vx + G.vy * G.vy < 1.6e-5) { G.vx = 0; G.vy = 0; }
       }
       G.sx += G.vx * dt; G.sy += G.vy * dt;
@@ -1248,13 +1249,13 @@ function resizeCanvas() {
   ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, W);
 }
 const PAL = {
-  amoled: { line: '#e6efff', ship: '#ffffff', flame: '#ffb24a', bullet: '#ffffff', hud: '#c9d4e0', dim: '#7d8a99', accent: '#79e2ee', glow: 'rgba(150,210,255,0.55)', part: '#ffd28a' },
-  mip:    { line: '#ffffff', ship: '#00ffff', flame: '#ffaa00', bullet: '#ffff00', hud: '#ffffff', dim: '#aaaaaa', accent: '#00ffff', glow: null, part: '#ffaa00' },
+  amoled: { line: '#e6efff', ship: '#ffffff', flame: '#ff5a4a', autoFlame: '#ffb24a', bullet: '#ffffff', hud: '#c9d4e0', dim: '#7d8a99', accent: '#79e2ee', glow: 'rgba(150,210,255,0.55)', part: '#ffd28a' },
+  mip:    { line: '#ffffff', ship: '#00ffff', flame: '#ff0000', autoFlame: '#ffaa00', bullet: '#ffff00', hud: '#ffffff', dim: '#aaaaaa', accent: '#00ffff', glow: null, part: '#ffaa00' },
 };
 const FONT = '"Barlow Semi Condensed", "Arial Narrow", sans-serif';
 
 function shipPath(cx, cy, sz, ang) {
-  const pts = [[0, -1.25], [-0.82, 0.9], [0, 0.5], [0.82, 0.9]];
+  const pts = [[0, -1.2], [0.27, -0.75], [0.3, -0.05], [0.74, 0.67], [-0.74, 0.67], [-0.3, -0.05], [-0.27, -0.75]];
   const c = Math.cos(ang), s = Math.sin(ang);
   ctx.beginPath();
   pts.forEach(([x, y], i) => {
@@ -1326,14 +1327,14 @@ function render() {
     const ang = heading(), sz = SHIP_R * s;
     if (G.flameT > 0 || G.thrust > 0) {
       const c2 = Math.cos(ang), s2 = Math.sin(ang);
-      const L = rnd(1.35, 1.75) * (G.flameT > 0 ? 1 : 0.75 + 0.45 * G.thrust);
-      const pts = [[-0.38, 0.62], [0, L], [0.38, 0.62]];
+      const F = rnd(0.4, 0.5) * (G.flameT > 0 ? 1 : 0.75 + 0.45 * G.thrust);
+      const pts = [[-F, 0.9], [F, 0.9]];
       ctx.beginPath();
       pts.forEach(([x, y], i) => {
         const px = X(G.sx) + (x * c2 - y * s2) * sz, py = Y(G.sy) + (x * s2 + y * c2) * sz;
         i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
       });
-      ctx.strokeStyle = P.flame; ctx.lineWidth = lw; ctx.stroke();
+      ctx.strokeStyle = G.flameT > 0 && G.autoKick ? P.autoFlame : P.flame; ctx.lineWidth = lw; ctx.stroke();
     }
     shipPath(X(G.sx), Y(G.sy), sz, ang);
     ctx.strokeStyle = P.ship; ctx.lineWidth = lw * 1.1; ctx.stroke();

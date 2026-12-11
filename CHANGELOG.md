@@ -7,4 +7,8 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 
 ## Unreleased
 
+- The game: a ship that turns in steps, fires and moves by kicks; rocks that drift in from the rim,
+  split when shot and come back on the far side; waves that grow and get faster; three lives, a score
+  and a best score.
+- Lite shows Premium's settings in its menu, locked.
 - A development build with both editions and a switch between them.
