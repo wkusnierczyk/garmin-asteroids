@@ -52,6 +52,6 @@ def render(size):
 
     shape(rock(7, 1), 0.28, 0.25, 0.16, 0, ROCK)
     shape(rock(41, 1), 0.85, 0.66, 0.09, 0, ROCK)
-    shape([(-0.2, 1.1), (0, 1.5), (0.2, 1.1)], 0.52, 0.55, 0.31, 0.6, FLAME, closed=False)
+    shape([(-0.45, 1.06), (0.45, 1.06)], 0.52, 0.55, 0.31, 0.6, FLAME, closed=False)
     shape(hull(), 0.52, 0.55, 0.31, 0.6, SHIP)
     return image.resize((size, size), Image.LANCZOS)
