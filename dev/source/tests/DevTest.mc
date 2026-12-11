@@ -52,4 +52,29 @@ class DevTest {
         return true;
     }
 
+    // The load is held, frame after frame, whatever the shots destroy, and a restart ends it.
+    (:test)
+    static function theWorstCaseIsHeld(logger as Test.Logger) as Boolean {
+        var g = new Game(1);
+        g.newGame();
+        var probe = new Probe();
+        probe.worstCase(g);
+        var shot = 0;
+        for (var i = 0; i < 200; i++) {
+            var before = g.score;
+            g.update(0.05);
+            if (g.score != before) {
+                shot++;
+            }
+            probe.hold(g);
+            Check.equal(g.w.rocks, 32, "rocks after frame " + i);
+            Check.equal(g.w.bullets, World.BULLETS, "bullets after frame " + i);
+        }
+        Test.assertMessage(shot > 0, "the shots hit nothing, so nothing was put back");
+        g.newGame();
+        probe.hold(g);
+        Check.equal(g.w.rocks, 0, "rocks after a restart");
+        return true;
+    }
+
 }
