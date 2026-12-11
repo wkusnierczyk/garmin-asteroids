@@ -85,13 +85,6 @@
             <listEntry value="2">@Strings.Recharge8S</listEntry>
         </settingConfig>
     </setting>
-    <setting propertyKey="@Properties.shieldTrigger" title="@Strings.SettingShieldTrigger">
-        <settingConfig type="list">
-            <listEntry value="0">@Strings.ShieldTriggerAuto</listEntry>
-            <listEntry value="1">@Strings.ShieldTriggerChord</listEntry>
-            <listEntry value="2">@Strings.ShieldTriggerBoth</listEntry>
-        </settingConfig>
-    </setting>
     <setting propertyKey="@Properties.bounce" title="@Strings.SettingBounce">
         <settingConfig type="list">
             <listEntry value="0">@Strings.BounceRigidShip</listEntry>

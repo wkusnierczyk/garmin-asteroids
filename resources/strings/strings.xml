@@ -68,10 +68,6 @@
     <string id="Recharge2S">2 s</string>
     <string id="Recharge4S">4 s</string>
     <string id="Recharge8S">8 s</string>
-    <string id="SettingShieldTrigger">Shield trigger</string>
-    <string id="ShieldTriggerAuto">Auto</string>
-    <string id="ShieldTriggerChord">Chord</string>
-    <string id="ShieldTriggerBoth">Both</string>
     <string id="SettingBounce">Shield bounce</string>
     <string id="BounceRigidShip">Rigid ship</string>
     <string id="BounceByMass">By mass</string>

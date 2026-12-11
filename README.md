@@ -15,6 +15,11 @@ Whatever leaves the screen comes back on the opposite side, your bullets include
 | BACK | fires; hold to keep firing |
 | UP | a short tap kicks the ship forward; hold for the menu |
 
+The watch's own hot keys come before the game, and a game cannot turn them off. If holding DOWN or
+START, or pressing two buttons together, does something else on your watch (Do Not Disturb, the
+lock, the touch screen), turn that hot key off in the watch's settings while you play. The touch
+screen is off during a game, except with Premium's tilt steering, which fires by a tap.
+
 ## Editions
 
 **Lite** is the game. **Premium** adds a shield, rocks that bounce off each other, steering by tilt,

@@ -14,7 +14,6 @@
     <property id="autoThrust" type="number">0</property>
     <property id="shield" type="number">2</property>
     <property id="recharge" type="number">1</property>
-    <property id="shieldTrigger" type="number">0</property>
     <property id="bounce" type="number">1</property>
     <property id="asteroids" type="number">0</property>
     <property id="astHits" type="number">1</property>

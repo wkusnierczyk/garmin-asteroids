@@ -14,19 +14,14 @@ class Input {
     static const FIRE = 3;
     static const KICK = 4;
 
-    // Milliseconds: a press on UP shorter than this kicks, and two rotate presses closer than
-    // this are one chord.
+    // Milliseconds: a press on UP shorter than this kicks.
     static const SHORT_TAP = 400;
-    static const CHORD = 150;
 
     private var _g as Game;
     // When UP went down, while a release may still kick.
     private var _upAt as Number? = null;
     // UP is down and has kicked, and the menu would undo it.
     private var _kicked as Boolean = false;
-    // The last rotate press and its direction, which a chord takes back.
-    private var _turnedAt as Number = 0;
-    private var _turned as Number = 0;
     // BACK went down during play, so it is the game's even if the game ended before the system
     // asks what to do with it.
     private var _backInPlay as Boolean = false;
@@ -93,15 +88,6 @@ class Input {
         if (!alive) {
             return true;
         }
-        if (_g.heldLeft && _g.heldRight && _g.shield.onChord(_g)) {
-            // The first of the two presses has turned the ship already.
-            if (now - _turnedAt < CHORD) {
-                _g.rotate(-_turned);
-            }
-            return true;
-        }
-        _turnedAt = now;
-        _turned = step;
         _g.rotate(step);
         return true;
     }

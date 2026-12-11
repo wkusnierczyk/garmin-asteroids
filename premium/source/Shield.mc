@@ -45,7 +45,7 @@ class Shield extends NoShield {
                 }
             }
         }
-        if (phase == READY && cfg.shieldAuto && imminent(g, count)) {
+        if (phase == READY && imminent(g, count)) {
             raise(g);
         }
     }
@@ -83,16 +83,6 @@ class Shield extends NoShield {
             }
         }
         return false;
-    }
-
-    function onChord(g as Game) as Boolean {
-        if (!g.cfg.timedShield() || !g.cfg.shieldChord) {
-            return false;
-        }
-        if (phase == READY) {
-            raise(g);
-        }
-        return true;
     }
 
     // An elastic bounce along the line between the centres, then the overlap undone, each in

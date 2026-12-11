@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.11 (the release workflow)  
+Version: 1.12 (the watch's hot keys; no shield chord)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -63,7 +63,7 @@ Two separate store listings with separate app IDs. Garmin's monetization has no 
 
 | Area | Lite | Premium |
 |---|---|---|
-| Controls | Layout B fixed, buttons only | Layout A or B, tilt and tap, shield chord |
+| Controls | Layout B fixed, buttons only | Layout A or B, tilt and tap |
 | Thrust | Kick on tap, arcade drag | Kick timing, all three drag modes, thrust can be turned off |
 | Weapons | Range 1.5 R | Range ½, 1, 1.5 or 2 R, optional self-hit |
 | Waves | More asteroids and faster | Same, plus shake to restart the wave |
@@ -145,7 +145,7 @@ source/
   App.mc                 AppBase: lifecycle, initial view from Edition, onSettingsChanged
   GameView.mc            View: timer, onUpdate → Render
   GameDelegate.mc        BehaviorDelegate: raw key, tap and menu events → Input (§6.1)
-  Input.mc               bindings, held state, kick timing, chord detection call-out
+  Input.mc               bindings, held state, kick timing
   Game.mc                state machine, update(dt), waves, scoring, lives
   World.mc               pools for asteroids, bullets, particles
   Render.mc              vector drawing, HUD, overlays
@@ -232,6 +232,16 @@ The game listens to raw events rather than BehaviorDelegate's semantic callbacks
 
 LIGHT is handled by the firmware and never reaches the app.
 
+**The watch's hot keys** come first, whatever the app does with the keys, and the SDK gives an app no way to turn them off (9.3.0: `System.DeviceSettings` reads Do Not Disturb, and the setting-changed notification reports it and the touch toggle, but nothing blocks them). They are each player's own settings, so the game cannot know them all. Measured on the owner's `epix2pro47mm`, SDK 9.3.0, 2026-12-11 *(proved)*, with the owner's hot keys:
+
+| Hot key | Does | Collides with |
+|---|---|---|
+| DOWN + START | locks or unlocks the watch | both rotate buttons of layout B together, which is why there is no shield chord (§10.3) |
+| Long DOWN, about 1 s | Do Not Disturb on or off; the game still gets the key and the ship goes on turning | holding DOWN to rotate ↺ (§6.3) |
+| LIGHT + BACK | touch screen on or off | firing with BACK (layout B) while LIGHT is pressed |
+
+Holding a rotate button keeps turning, in both layouts, and leaving the game is through the pause menu, never a long BACK (owner, 2026-12-11, #22). The store text names the hot keys a player may want to turn off.
+
 **Validate on hardware (M0):** whether `onKeyPressed` and `onKeyReleased` are delivered for all five buttons, the exact event sequence for a long UP press (some firmware may withhold the UP press until release), and whether two buttons pressed together arrive as two independent presses.
 
 ### 6.2 Bindings
@@ -252,7 +262,7 @@ Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`. A new act
 
 - A press rotates one step immediately, so taps give precise single steps.
 - After the button has been held for `ROT_DELAY` = 0.15 s, rotation continues at N/2 steps per second, which is one full turn every 2 s at any step count.
-- Holding both rotate buttons gives turn = 0. That otherwise dead chord is the premium [shield chord](#103-triggers).
+- Holding both rotate buttons gives turn = 0. There is no shield chord: DOWN and START together lock the watch (§6.1).
 
 ### 6.4 Fire
 
@@ -273,6 +283,8 @@ If the firmware turns out to withhold the UP press until release, both modes bec
 ### 6.6 Touch
 
 Premium tilt mode uses a screen tap to fire. On the title and game-over screens a tap starts a game in both builds. In the pause menu, Menu2 handles touch natively.
+
+Touch is off while a game is played, unless tilt steering is on, whose fire is a tap (#22): `WatchUi.configureTouchEvents({:enabled => false})`, for watch apps in the foreground (the epix Pro among the supported devices). It is on again on the title and game-over screens, in the menus and when the app leaves. A stray touch or swipe then does nothing in play.
 
 ## 7. Ship physics
 
@@ -413,10 +425,9 @@ Premium only. In Lite there is no shield and contact kills.
 |---|---|---|
 | Duration | Off, 1 s, 2 s, Permanent | 2 s |
 | Recharge | 2, 4, 8 s | 4 s |
-| Trigger | Auto, Chord, Both | Auto |
 | Bounce | Rigid ship, By mass | By mass |
 
-Recharge and Trigger apply only to timed shields. Bounce applies whenever the shield exists.
+Recharge applies only to timed shields. Bounce applies whenever the shield exists.
 
 ### 10.2 States
 
@@ -429,9 +440,9 @@ A collision while recharging kills. Respawn and a new game reset the shield to r
 
 ### 10.3 Triggers
 
-**Auto.** Each frame, for every asteroid not shot in that frame, solve the time t at which the relative motion first reaches the shield contact distance `SHIELD_R` + 0.9·r ([contactTime](#b2-contacttime)). If any t < `SHIELD_LOOKAHEAD` = 0.2 s, activate. The lookahead must be longer than `DT_CLAMP`, or a fast contact can land between two frames before the shield is up. Because the test uses relative velocity, rocks that will pass wide or are moving away do not waste the shield. With self-hit on, armed own bullets are included.
+The shield triggers itself. Each frame, for every asteroid not shot in that frame, solve the time t at which the relative motion first reaches the shield contact distance `SHIELD_R` + 0.9·r ([contactTime](#b2-contacttime)). If any t < `SHIELD_LOOKAHEAD` = 0.2 s, activate. The lookahead must be longer than `DT_CLAMP`, or a fast contact can land between two frames before the shield is up. Because the test uses relative velocity, rocks that will pass wide or are moving away do not waste the shield. With self-hit on, armed own bullets are included.
 
-**Chord.** Pressing both rotate buttons activates the shield. The first of the two presses has already rotated one step, so if the second arrives within `CHORD_MS` = 150 ms, that step is undone. Validate on hardware that two simultaneous presses are delivered (§6.1).
+There was a second trigger, both rotate buttons pressed together, until 1.12. In layout B those are DOWN and START, which lock the watch (§6.1), so it was dropped with its setting (#22).
 
 ### 10.4 Bounce
 
@@ -661,7 +672,6 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 | autoThrust | off, on | off | ship can move |
 | shield | off, 1 s, 2 s, permanent | 2 s | |
 | recharge | 2, 4, 8 s | 4 s | timed shield |
-| shieldTrigger | auto, chord, both | auto | timed shield |
 | bounce | rigid, mass | mass | shield not off |
 | asteroids | on, off | on | |
 | astHits | pass, bounce, split | bounce | asteroids on |
@@ -721,7 +731,7 @@ The Lite implementations live in `source/seams/`, unannotated, because the devel
 |---|---|---|
 | `Edition.isPremium()` | `false` | `true` |
 | Config | constants from Appendix A.9 | `PremiumConfig`, which reads `Application.Properties` (§16.1) |
-| Shield | `update` no-op, `isActive` false, `onChord` false | §10 |
+| Shield | `update` no-op, `isActive` false | §10 |
 | Autopilot | `step` no-op | §13 |
 | RockPhysics | `collide` no-op (pass through) | §9.4 |
 | SelfHit | `check` no-op | §9.5 |
@@ -851,13 +861,13 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Visual similarity to the original | Open | The ship is a space shuttle in outline since 1.6 (§15.2). The §15.5 review gate, before M2, is still to pass. |
 | Two- and three-button touch watches | Open | §3.1 admits them, but nothing in §6 lets them kick or turn both ways. Left out until there are touch controls. |
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
-| Two-button chords | M0 | Needed for the shield chord and for rotating while firing. |
+| Two-button chords | Settled | DOWN + START locks the watch, so the shield chord is gone (§6.1, §10.3). Rotating while firing is still to be measured. |
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
 | Accelerometer axes and thresholds | M0 | Tilt control law and shake detector assume a gravity-vector model. |
 | VAT on sales | Open | Check the first sales report. |
 | Repository licence | Settled | MIT, as in every other Garmin repository (owner, 2026-12-11). Everything is public, Premium included, so anyone may republish a Premium build under another name; accepted with the public Premium source (§17.5). |
 | Premium source public | Accepted | Anyone can build and sideload Premium from the repository (§17.5). |
-| Lite's teaser menu length | M3 | Nineteen locked rows may be too many; submenus if so (§16.3). |
+| Lite's teaser menu length | M3 | Eighteen locked rows may be too many; submenus if so (§16.3). |
 | Instinct (monochrome, small) | Later | May need its own palette and HUD layout. |
 
 ## 20. Milestones
@@ -925,7 +935,6 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 |---|---|
 | `SHORT_TAP` | 400 ms |
 | Menu long press | about 1 s (firmware) |
-| `CHORD_MS` | 150 ms |
 
 ### A.5 Asteroids and waves
 

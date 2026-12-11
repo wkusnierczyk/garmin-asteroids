@@ -14,4 +14,5 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - Premium: a shield, rocks that bounce or split off each other, tilt steering, shaking the watch to
   restart a wave, three assists, and a setting for each, on the watch and on the phone.
 - Lite shows Premium's settings in its menu, locked.
+- The touch screen is off during a game, except with tilt steering; the shield goes up by itself.
 - A development build with both editions, a switch between them, and instruments.

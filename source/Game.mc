@@ -120,8 +120,7 @@ class Game {
             vx = 0.0;
             vy = 0.0;
         }
-        if (next.shield != was.shield || next.recharge != was.recharge
-                || next.shieldAuto != was.shieldAuto || next.shieldChord != was.shieldChord) {
+        if (next.shield != was.shield || next.recharge != was.recharge) {
             shield.reset();
         }
         if (next.tilt && !was.tilt) {
