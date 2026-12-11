@@ -367,6 +367,46 @@ class PremiumTest {
         return true;
     }
 
+    // A shake found while only tilt runs the listener is dropped, and does not restart a wave once
+    // shake is turned on.
+    (:test)
+    static function aShakeBeforeTheSettingIsDropped(logger as Test.Logger) as Boolean {
+        var cfg = config();
+        cfg.tilt = true;
+        var motion = new Motion();
+        motion.run(true, cfg);
+        var x = new [25] as Array<Number>;
+        for (var i = 0; i < 25; i++) {
+            x[i] = (2600 * Math.sin(2 * Math.PI * 5 * i / 25.0 + 0.3)).toNumber() + 300;
+        }
+        motion.findShake(x, World.numbers(25));
+        cfg.shake = true;
+        motion.run(true, cfg);
+        Test.assert(!motion.takeShake());
+        motion.run(false, cfg);
+        // The same samples with shake on from the start are a shake: the control.
+        var control = new Motion();
+        control.run(true, cfg);
+        control.findShake(x, World.numbers(25));
+        Test.assert(control.takeShake());
+        control.run(false, cfg);
+        return true;
+    }
+
+    // A rock shot in this frame is no threat: it does not raise the shield.
+    (:test)
+    static function aShotRockRaisesNoShield(logger as Test.Logger) as Boolean {
+        var g = game(config());
+        var i = Check.rock(g, 2, 0.0, -0.15, 0.0, 0.52);
+        g.w.adead[i] = true;
+        g.shield.update(g, 0.05, g.w.rocks);
+        Check.equal(g.shield.phase, NoShield.READY, "a dead rock");
+        g.w.adead[i] = false;
+        g.shield.update(g, 0.05, g.w.rocks);
+        Test.assert(g.shield.isActive());
+        return true;
+    }
+
     // A shake is told up to a second late, so one made during the explosion arrives after it.
     (:test)
     static function aShakeDuringTheExplosionIsIgnored(logger as Test.Logger) as Boolean {
