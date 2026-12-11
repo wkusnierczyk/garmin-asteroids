@@ -311,6 +311,10 @@ check-store:
 # bundle's name must be a store edition's and its id that edition's manifest's.
 ## The bundle check-bundle opens: export/Rockits-<version>.iq or export/RockitsPremium-<version>.iq
 BUNDLE ?=
+# From the command line only, as EDITION: a value exported in the shell is not a choice made here.
+ifneq ($(findstring environment,$(origin BUNDLE)),)
+  override BUNDLE :=
+endif
 ## Check a store bundle's name and id, and that it holds nothing of the development build, nor Lite of Premium [BUNDLE DEVICE DEV_KEY]
 check-bundle:
 	@test -n "$(BUNDLE)" || { echo "Name the bundle:  make check-bundle BUNDLE=export/Rockits-x.y.z.iq"; exit 1; }
@@ -326,6 +330,9 @@ check-bundle:
 # both bundles. Pure Python, no SDK.
 ## The release check-release checks: x.y.z, without the tag's v
 VERSION ?=
+ifneq ($(findstring environment,$(origin VERSION)),)
+  override VERSION :=
+endif
 ## Check that a release could be tagged: the manifests, CHANGELOG.md and the store texts [VERSION]
 check-release:
 	@test -n "$(VERSION)" || { echo "Name the release:  make check-release VERSION=x.y.z"; exit 1; }

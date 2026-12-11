@@ -15,7 +15,8 @@ what is searched for, so that a short one cannot match by chance.
 With --bundle, the store edition searched is the bundle's instead: every .prg in the signed .iq that
 make export wrote, the very file that goes to the store (release.yml, #8). The three .prg files are
 still needed, as the controls. The bundle's name must be one make export gives a store edition,
-<app>-<version>.iq, and the application id inside it that edition's manifest's: the name is what the
+<app>-<version>.iq, the version the one inside it, and the application id inside it that edition's
+manifest's: the name is what the
 owner picks the file to upload by, and an upload publishes at once. An .iq is a 7-zip archive, which
 Python cannot read: libarchive's tar can, which is macOS's tar and bsdtar on Linux (apt-get install
 libarchive-tools); GNU tar cannot.
@@ -69,7 +70,13 @@ def bundle(path):
         manifest = Path(directory) / 'manifest.xml'
         if done.returncode != 0 or not manifest.is_file():
             sys.exit(f'  FAIL  cannot open {path} as a bundle (bsdtar, not GNU tar): {done.stderr.strip()}')
-        carried = application_id(manifest.read_text(encoding='utf-8'))
+        text = manifest.read_text(encoding='utf-8')
+        carried = application_id(text)
+        version = re.search(r'<iq:application\b[^>]*\bversion="([^"]+)"', text)
+        named = '.'.join(found.group(2, 3, 4))
+        if not version or version.group(1) != named:
+            sys.exit(f'  FAIL  {name} is named as version {named} but holds '
+                     f'{version.group(1) if version else "no version"}')
         own = application_id((REPO / BUNDLES[edition][1]).read_text(encoding='utf-8'))
         if not carried or normal(carried) != normal(own):
             sys.exit(f'  FAIL  {name} is named as {edition}\'s bundle but carries id {carried}, '
