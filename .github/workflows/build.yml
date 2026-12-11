@@ -51,10 +51,11 @@ jobs:
     env:
       HOME: /root
     steps:
+      # libarchive-tools for bsdtar, which opens a bundle (a 7-zip archive) where GNU tar cannot.
       - name: Install the build's tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends make git git-lfs python3
+          apt-get install -y --no-install-recommends make git git-lfs python3 libarchive-tools
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           lfs: true
@@ -81,6 +82,17 @@ jobs:
       - name: Check that the store editions are free of the other builds
         if: matrix.edition == 'lite'
         run: make check-lite check-store SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+      # The store bundle as release.yml exports it, opened and searched as it does there, so that a
+      # tag is never the first time either runs. Signed with the run's key, so it is no release.
+      - name: Export the store bundle and check it
+        if: matrix.edition != 'dev'
+        shell: bash
+        run: |
+          make export EDITION=${{ matrix.edition }} SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+          bundles=(export/*.iq)
+          test "${#bundles[@]}" -eq 1 && test -f "${bundles[0]}" || {
+            echo "::error::make export should write one bundle, not: ${bundles[*]}"; exit 1; }
+          make check-bundle BUNDLE="${bundles[0]}" SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
 
   test:
     name: unit tests (${{ matrix.edition }})

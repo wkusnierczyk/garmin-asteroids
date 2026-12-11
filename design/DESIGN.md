@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.10 (the MIT licence)  
+Version: 1.11 (the release workflow)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -170,7 +170,7 @@ dev/
   resources-base/        AppName of the development build
 tools/                   copy: ci-devices.py, check-manifests.py (with pinned ids), check-lite-invariant.sh,
                          check-store.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
-                         make-golden.py, mip-jungle.py
+                         test-release-notes.py, make-golden.py, mip-jungle.py
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
 docs/                    devices.md, development.md, performance.md
 README.md, LICENSE      the front page; the MIT licence, as in the other Garmin repositories (§19)
@@ -703,7 +703,7 @@ One codebase, three apps, in the playbook's shape (`reference/editions.md`, *The
 
 `EDITION ?= dev`, so a slip never builds Premium.
 
-The development build carries both editions with a Lite/Premium switch in its own menu, and the instruments: frame-time distribution and fps, the input-event log (as in the simulator's *Firmware events* panel), the accelerometer sample logger, memory. M0's probe app (§18.3) is its first version. `tools/check-store.py` proves no development string reaches a store bundle.
+The development build carries both editions with a Lite/Premium switch in its own menu, and the instruments: frame-time distribution and fps, the input-event log (as in the simulator's *Firmware events* panel), the accelerometer sample logger, memory. M0's probe app (§18.3) is its first version. `tools/check-store.py` proves no development string reaches a store build, on the release `.prg` files (`make check-store`) and in the signed bundle itself (`make check-bundle`), and no Premium string reaches Lite's.
 
 ### 17.2 Seams
 
@@ -761,7 +761,7 @@ CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` 
 - **Runner.** `runs-on: ubuntu-latest`. The owner's rule: self-hosted runners are for private repositories only. On a public one, anyone's pull request could run code on the machine.
 - **Image.** Our tester image, `ghcr.io/wkusnierczyk/connectiq-tester`, pinned by digest with the release tag in a trailing comment, as the playbook's *Shared infrastructure* table gives it. It is private: the jobs need `credentials` and `permissions: packages: read`, and the owner grants this repository read access on the package once, in the package's settings (*Manage Actions access*). A pull request from a fork cannot pull the image, so it runs only the jobs on a bare runner.
 - **Triggers.** Pushes to `main` and `dev-*`, and every pull request (`release.md`, *The release branch*).
-- **Jobs.** A checks job (`check-help`, `check-manifests`, `check-settings`, `check-store`); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py`, and `make export` for the store editions once the product has a name, which `make export` insists on; unit tests per edition in the container, one job each (two simulator sessions in one job hang); `make check-lite` on the Lite leg.
+- **Jobs.** A checks job (`make check`: the manifests, the settings, the tools' tests, the release check's refusals, the help); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py`, and for the store editions `make export` and `make check-bundle` on the bundle, as `release.yml` runs them; unit tests per edition in the container, one job each (two simulator sessions in one job hang); `make check-lite` and `make check-store` on the Lite leg.
 - **The three traps** (`reference/ci.md`): `actions/checkout` with `lfs: true` and `git-lfs` in the container; `HOME: /root` on the steps; no process substitution, and a guard against an empty device list. Read the log of a green run once before trusting the badge.
 - **Before pushing:** `make check` and `make test` on the owner's watch only; other products are CI's.
 
@@ -779,7 +779,7 @@ As the playbook's `release.md` says, with nothing specific to this app:
 
 - Every release goes through `dev-<version>`: issues labelled `release:<version>`, one PR per issue, each squash-merged after its independent review and CI; the owner fast-forwards `main`; the tag `v<version>` goes on `main`'s head.
 - A `v*` tag is a code release of the repository. Each edition's version is its own manifest's; no manifest is ever ahead of the tag. `CHANGELOG.md` headings read `## X.Y.Z -- YYYY-MM-DD`; `store/<edition>/description.txt` exists for each edition, and `whats-new-<version>.txt` for each edition at the tag's version. `tools/release-notes.py` refuses a tag without them.
-- `release.yml` builds both bundles in the `release` environment, which holds the developer key and admits only `v*` tags (three API calls, made when the environment is created), and drafts the GitHub release. The owner uploads to the store.
+- `release.yml` refuses a tag that is not on `main` or that `tools/release-notes.py` refuses (`make check-release VERSION=x.y.z` runs the same check before the tag), builds both bundles in the `release` environment, which holds the developer key and admits only `v*` tags (three API calls, made when the environment is created; `docs/development.md`, *Releases*), checks each bundle's name, build stamp and contents (`make check-bundle`), and drafts the GitHub release. The owner uploads to the store.
 - **Lite frozen once Premium exists:** Lite takes defect fixes only; features go to Premium (`reference/editions.md`, *Freezing Lite*).
 
 ### 17.7 Departures from the playbook

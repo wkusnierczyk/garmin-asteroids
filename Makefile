@@ -115,7 +115,8 @@ TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export mip check-mip golden check-golden icons check-icons \
-        check check-manifests check-settings check-lite check-store test-sideload clean help check-help
+        check check-manifests check-settings check-lite check-store check-bundle check-release test-release \
+        test-sideload clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -293,13 +294,49 @@ check-lite:
 	@SDK_BIN="$(SDK_BIN)" DEV_KEY="$(DEV_KEY)" tools/check-lite-invariant.sh $(DEVICE)
 
 # The three builds under their own names, as releases, since those are what ship.
+define store_builds
+@mkdir -p bin
+@for e in lite premium dev; do \
+  $(SUBMAKE) --no-print-directory build EDITION=$$e RELEASE=1 OUTPUT=bin/store-$$e.prg >/dev/null || exit 1; done
+endef
+
 ## Check that no store build holds anything of the development build, nor Lite of Premium [DEVICE DEV_KEY]
 check-store:
-	@mkdir -p bin
-	@for e in lite premium dev; do \
-	  $(SUBMAKE) --no-print-directory build EDITION=$$e RELEASE=1 OUTPUT=bin/store-$$e.prg >/dev/null || exit 1; done
+	$(store_builds)
 	@echo "Checking the store builds..."
 	@python3 tools/check-store.py bin/store-lite.prg bin/store-premium.prg bin/store-dev.prg
+
+# The same search on the signed bundle make export wrote, the very file that goes to the store, with
+# the three release builds as its controls: release.yml runs it before it attaches a bundle. The
+# bundle's name must be a store edition's and its id that edition's manifest's.
+## The bundle check-bundle opens: export/Rockits-<version>.iq or export/RockitsPremium-<version>.iq
+BUNDLE ?=
+## Check a store bundle's name and id, and that it holds nothing of the development build, nor Lite of Premium [BUNDLE DEVICE DEV_KEY]
+check-bundle:
+	@test -n "$(BUNDLE)" || { echo "Name the bundle:  make check-bundle BUNDLE=export/Rockits-x.y.z.iq"; exit 1; }
+	@test -f "$(BUNDLE)" || { echo "No bundle at \"$(BUNDLE)\": make export EDITION=lite or EDITION=premium first."; exit 1; }
+	$(store_builds)
+	@echo "Checking $(BUNDLE)..."
+	@python3 tools/check-store.py --bundle "$(BUNDLE)" bin/store-lite.prg bin/store-premium.prg bin/store-dev.prg
+
+# What release.yml checks before it builds anything, run here before the tag exists: no released
+# edition's manifest (manifest.xml, manifest-premium.xml) is ahead of the version, CHANGELOG.md has
+# a dated section for it, and store/<edition>/ has each edition's description and, for an edition at
+# that version, its What's New. On success it prints the notes the draft release would get, naming
+# both bundles. Pure Python, no SDK.
+## The release check-release checks: x.y.z, without the tag's v
+VERSION ?=
+## Check that a release could be tagged: the manifests, CHANGELOG.md and the store texts [VERSION]
+check-release:
+	@test -n "$(VERSION)" || { echo "Name the release:  make check-release VERSION=x.y.z"; exit 1; }
+	@python3 tools/release-notes.py "v$(VERSION)"
+
+# tools/release-notes.py is the gate in front of the signed release, and release.yml runs on v* tags
+# alone, so no pull request would otherwise run it: its refusals are tested here, in made-up trees.
+## Test the refusals of the release check, tools/release-notes.py
+test-release:
+	@echo "Testing the release check..."
+	@python3 tools/test-release-notes.py
 
 ## Test the device log step of tools/sideload.sh against a made-up watch
 test-sideload:
@@ -308,7 +345,7 @@ test-sideload:
 
 # Every check that needs no SDK, so it runs on a bare clone.
 ## Run the consistency checks: the manifests, the settings, the tests of the tools, and the help
-check: check-manifests check-settings test-sideload check-help
+check: check-manifests check-settings test-sideload test-release check-help
 
 ## Remove build output
 clean:
