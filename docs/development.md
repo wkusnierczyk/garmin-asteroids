@@ -11,7 +11,7 @@ definitions of the products in `manifest.xml`; the developer key beside the repo
 | `make build` | the development build; `EDITION=lite` or `EDITION=premium` for a store one |
 | `make run` | builds it and loads it into the simulator |
 | `make sideload` | builds it for the watch on the USB cable and installs it (`brew install libmtp`) |
-| `make export EDITION=lite` | the store bundle; refused while the product has no name |
+| `make export EDITION=lite` | the store bundle |
 
 ## Test
 
@@ -50,7 +50,7 @@ The development build's pause menu has four more rows:
 | Worst case | 32 rocks and 4 bullets, held there after every frame (rocks shot away come back, spent shots fire again) for nine minutes, the ship safe for ten |
 | Clear figures | starts the figures again; until then they are kept across restarts |
 
-The same goes to the log, `GARMIN/Apps/LOGS/WristGameDev.TXT` (and `.BAK`, what came before it), which `make sideload` creates.
+The same goes to the log, `GARMIN/Apps/LOGS/RockitsDev.TXT` (and `.BAK`, what came before it), which `make sideload` creates.
 
 ### What to find out on the watch
 

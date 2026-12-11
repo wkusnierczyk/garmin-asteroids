@@ -1,5 +1,5 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
-<title>Wrist Asteroids</title>
+<title>Rockits</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
@@ -166,7 +166,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
 
 <div class="page">
   <header>
-    <h1>Wrist Asteroids</h1>
+    <h1>Rockits</h1>
     <p>A browser model of the Connect IQ prototype: a 50&nbsp;ms timer loop, circle collisions, antipodal wrap, impulse thrust and an optional tilt control. Play with <kbd>←</kbd> <kbd>→</kbd> to turn, <kbd>↑</kbd> to thrust and <kbd>Space</kbd> to shoot. Each key presses whichever bezel button holds that action in the current layout. <kbd>Q</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>O</kbd> <kbd>L</kbd> press the physical buttons directly, and holding up for one second opens the menu.</p>
   </header>
 
@@ -244,7 +244,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
 const DEFAULTS = { layout: 'B', steer: 'buttons', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', shieldTrigger: 'auto', bounce: 'mass',
   range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
 const S = Object.assign({}, DEFAULTS);
-const STORE_KEY = 'wrist-asteroids-settings-v1';
+const STORE_KEY = 'rockits-settings-v1';
 try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
 // Lite build: fixed values, no settings. Keys not listed here are simulator knobs, not game settings.
 const LITE = {
@@ -253,7 +253,7 @@ const LITE = {
   shield: 'off', recharge: '4', shieldTrigger: 'auto', bounce: 'mass',
   asteroids: 'on', astHits: 'pass', difficulty: 'speed', drag: 'arcade',
 };
-const TIER_KEY = 'wrist-asteroids-tier-v1';
+const TIER_KEY = 'rockits-tier-v1';
 let tier = 'premium', P = null; // P holds the premium choices while the lite values are applied
 function saveSettings() {
   const out = Object.assign({}, S);
@@ -1384,7 +1384,7 @@ function render() {
 
   if (G.state === 'title') {
     ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, W);
-    text('ASTEROIDS', c, c - W * 0.08, W * 0.11, P.accent, 700, W * 0.012);
+    text('ROCKITS', c, c - W * 0.08, W * 0.11, P.accent, 700, W * 0.012);
     text(tier === 'lite' ? 'LITE' : 'PREMIUM', c, c - W * 0.18, W * 0.04, P.dim, 600, W * 0.008);
     text('START to play', c, c + W * 0.05, W * 0.06, P.hud, 600);
     text('Layout ' + S.layout + ' · hold UP for menu', c, c + W * 0.15, W * 0.045, P.dim, 500);

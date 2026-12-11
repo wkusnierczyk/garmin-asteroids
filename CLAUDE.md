@@ -1,8 +1,8 @@
-# garmin-asteroids
+# garmin-rockits
 
 An arcade game for round Garmin watches: a Connect IQ **device app** in Monkey C, with a free Lite
-edition, a paid Premium edition and a development build. Working title "Wrist Asteroids"; the product
-name is still open and must not contain "Asteroids" (Atari trademark).
+edition, a paid Premium edition and a development build. Its name is **Rockits** (owner,
+2026-12-11), a rocket among rocks; nothing may say "Asteroids" (Atari trademark).
 
 This file holds only what is specific to this repository. The family rules are in
 `~/dev/garmin/CLAUDE.md`.
@@ -34,7 +34,7 @@ design. Do not invent a product name, a default `DEVICE` or a display-type polic
   `EDITION=lite` or `EDITION=premium`.
 - **CI runs on GitHub-hosted runners** (§17.4). Self-hosted runners are for private repositories
   only; never point a workflow of this public repository at one.
-- **The simulator is the behavioural reference.** `design/simulator/wrist-asteroids.html` (published at
+- **The simulator is the behavioural reference.** `design/simulator/rockits.html` (published at
   https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752). Goldens come from it via `make golden` (§18.2).
   When the design changes a behaviour, change the simulator in the same PR and regenerate the goldens.
 - **Originality (§15.5) is a requirement.** No "Asteroids" in any name, string, icon or store text; the

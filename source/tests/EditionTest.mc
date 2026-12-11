@@ -7,7 +7,7 @@ import Toybox.Test;
 // jungle with its exclusions swapped compiles; this is what fails.
 (:test :lite)
 function editionIsLite(logger as Test.Logger) as Boolean {
-    Test.assertEqual(Application.loadResource(Rez.Strings.AppName) as String, "Working Title");
+    Test.assertEqual(Application.loadResource(Rez.Strings.AppName) as String, "Rockits");
     Test.assert(!Edition.isPremium());
     // Lite's fixed values (design/DESIGN.md, A.9).
     var cfg = Edition.config();

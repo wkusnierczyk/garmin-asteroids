@@ -5,7 +5,7 @@ import Toybox.Test;
 
 (:test :premium)
 function editionIsPremium(logger as Test.Logger) as Boolean {
-    Test.assertEqual(Application.loadResource(Rez.Strings.AppName) as String, "Working Title Premium");
+    Test.assertEqual(Application.loadResource(Rez.Strings.AppName) as String, "Rockits Premium");
     Test.assert(Edition.isPremium());
     return true;
 }

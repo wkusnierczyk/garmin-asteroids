@@ -5,7 +5,7 @@
     python3 tools/make-golden.py --check    (make check-golden: exit 1 if they are not current)
 
 The watch is tested against the simulator's output, never against its own. This copies
-design/simulator/wrist-asteroids.html, appends a probe inside the page's script (its functions live in
+design/simulator/rockits.html, appends a probe inside the page's script (its functions live in
 a closure), runs headless Chrome on it, and reads the results back from a data- attribute, as Climber
 Time's tool does. Both sides get the same random numbers: the watch's Rng, rewritten here in
 JavaScript, in place of Math.random. What only shows (the bursts of particles) is left out of that
@@ -24,7 +24,7 @@ import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
-PAGE = REPO / 'design/simulator/wrist-asteroids.html'
+PAGE = REPO / 'design/simulator/rockits.html'
 CHROMES = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'google-chrome', 'chromium', 'chrome']
 
 # The actions of a script, as (frame, action, a, b): before that frame, ...
