@@ -19,8 +19,8 @@ module ShipShape {
         -0.27, -0.75
     ] as Array<Float>;
 
-    // A line behind the back and parallel to it, as wide to each side as given; the array is made once.
-    var _flame as Array<Float> = [-0.4, 1.0, 0.4, 1.0] as Array<Float>;
+    // A line close behind the back and parallel to it, as wide to each side as given; the array is made once.
+    var _flame as Array<Float> = [-0.4, 0.9, 0.4, 0.9] as Array<Float>;
 
     function flame(half as Float) as Array<Float> {
         _flame[0] = -half;
