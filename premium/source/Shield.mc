@@ -56,10 +56,14 @@ class Shield extends NoShield {
         span = left;
     }
 
-    // Whether a rock, or with self-hit on an armed bullet, is about to touch the shield.
+    // Whether a rock, or with self-hit on an armed bullet, is about to touch the shield. Not a rock
+    // shot in this frame, which stays in the arrays, marked dead, until w.compact().
     private function imminent(g as Game, count as Number) as Boolean {
         var w = g.w;
         for (var i = 0; i < count; i++) {
+            if (w.adead[i]) {
+                continue;
+            }
             var t = Solver.contactTime(w.ax[i] - g.sx, w.ay[i] - g.sy, w.avx[i] - g.vx, w.avy[i] - g.vy,
                 Physics.SHIELD_R + Rocks.RADIUS[w.asize[i]] * Rocks.HULL);
             if (t >= 0.0 && t < LOOKAHEAD) {

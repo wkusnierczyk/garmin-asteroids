@@ -694,6 +694,7 @@ function contactTime(px, py, vx, vy, R) {
 }
 function imminent() {
   for (const a of G.ast) {
+    if (a.dead) continue; // shot this frame, still in the list until the frame ends
     const t = contactTime(a.x - G.sx, a.y - G.sy, a.vx - G.vx, a.vy - G.vy, SHIELD_R + a.r * 0.9);
     if (t !== null && t < SHIELD_LOOKAHEAD) return true;
   }
