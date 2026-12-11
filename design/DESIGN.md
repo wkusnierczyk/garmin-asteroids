@@ -769,7 +769,7 @@ CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` 
 
 One **public** repository, `garmin-rockits` (`garmin-asteroids` until 2026-12-11), holds everything: all three builds, tests, tools, CI, store texts, this document and the simulator. This is the playbook's default shape, as in Matrix Time (`reference/editions.md`, *One repo, per-edition jungles*).
 
-- **The Premium source is public.** Anyone with the SDK and a developer key could build and sideload Premium. Accepted: few store users would, and the store keys on the application id, so a copy cannot take over the listing. What a copy may not use is the product name and artwork, which the licence leaves reserved (§19).
+- **The Premium source is public.** Anyone with the SDK and a developer key could build and sideload Premium. Accepted: few store users would, and the store keys on the application id, so a copy cannot take over the listing. The MIT licence lets a copy be republished too, under another name (§19).
 - **Outside contributions** may arrive as pull requests. Before code from someone else ships in Premium, get their agreement to that, for example through a short contributor licence agreement. Until that exists, do not merge outside code.
 - **No secret goes into the repository.** The developer key lives only in the `release` environment (§17.6), never as a repository secret, and never in a file.
 
@@ -868,7 +868,7 @@ Tracking follows the playbook (`reference/tracking.md`): the label taxonomy, a r
 |---|---|---|
 | M0. Settle and probe | The questions in §20.1. The development build's first instruments (§18.3) | Answers recorded; event sequences, timer jitter, frame cost and sensor axes recorded for each of the owner's watches |
 | M1. Lite core | The repository in the §4.3 layout from the first commit, all three jungles and manifests (Premium empty), the `Makefile`, tracking, `build.yml` on GitHub-hosted runners; loop, ship (rotate, fire, kick), asteroids, splitting, waves and speed ramp, collisions, lives, score, pause menu, Settings menu with locked rows and About, high score; `make golden` | Playable on the watch at 18 fps or better; unit tests and goldens pass; CI green with its log read once |
-| M2. Lite release | MIP palette and the display-type verdict, the product list, the title, launcher icons, store texts and imagery, `release.yml` and the `release` environment, the licence | §15.5 review gate passed; Lite published; `docs/performance.md` |
+| M2. Lite release | MIP palette and the display-type verdict, the product list, the title, launcher icons, store texts and imagery, `release.yml` and the `release` environment | §15.5 review gate passed; Lite published; `docs/performance.md` |
 | M3. Premium subsystems | In order of risk: settings infrastructure (§16), shield, asteroid physics, tilt, shake, autopilot, self-hit. Lite frozen | Each subsystem passes its tests, its goldens and its device checklist items |
 | M4. Premium release | Premium's icon with its mark, cover, store texts and imagery; priced at its first upload | Premium published |
 
