@@ -42,6 +42,28 @@ SCENARIOS = {
         ('Shooting', 11, 300, {}, '', LITE_PLAY),
         ('Drifting and dying', 23, 400, {}, '', DRIFT),
     ]),
+    'premium/source/tests/PremiumGolden.mc': ('PremiumGolden', [
+        ('A shield by mass, rocks bouncing, light drag', 5, 350,
+         {'shield': '2', 'recharge': '2', 'astHits': 'bounce', 'drag': 'light'},
+         'cfg.shield = 2; cfg.recharge = 2; cfg.rockHits = Config.BOUNCE; cfg.tau = 4.0;', DRIFT),
+        ('A permanent rigid shield, rocks splitting, no drag', 8, 500,
+         {'shield': 'perm', 'bounce': 'rigid', 'astHits': 'split', 'drag': 'none'},
+         'cfg.shield = Config.PERMANENT; cfg.bounceByMass = false; cfg.rockHits = Config.SPLIT; cfg.tau = 0.0;', DRIFT),
+        ('Every assist, 64 headings', 31, 400,
+         {'autoShoot': 'on', 'autoRotate': 'on', 'autoThrust': 'on', 'headings': '64', 'shield': '1'},
+         'cfg.autoShoot = true; cfg.autoRotate = true; cfg.autoThrust = true; cfg.headings = 64; cfg.shield = 1;',
+         [(200, HOLD, 2, 0), (220, HOLD, 0, 0)]),
+        ('Tilt, own bullets, range 2 R, 16 headings', 17, 300,
+         {'steer': 'tilt', 'selfShoot': 'on', 'range': '2', 'headings': '16', 'shield': '2'},
+         'cfg.tilt = true; cfg.selfShoot = true; cfg.range = 2.0; cfg.headings = 16; cfg.shield = 2;',
+         [(10, TILT, 15, 0), (30, TILT, 0, 18), (45, FIRE, 0, 0), (60, TILT, -25, 10), (90, HOLD, 4, 0),
+          (140, TILT, 0, -20), (180, TILT, 8, 30)]),
+        ('A wave restarted, then waves of one speed', 40, 600, {'difficulty': 'count', 'shield': 'perm'},
+         'cfg.ramped = false; cfg.shield = Config.PERMANENT;',
+         LITE_PLAY[:5] + [(120, RESTART, 0, 0), (160, HOLD, 6, 0)]),
+        ('Auto-thrust without a shield', 12, 400, {'autoThrust': 'on', 'autoShoot': 'on'},
+         'cfg.autoThrust = true; cfg.autoShoot = true;', [(60, TURN, 11, 0), (200, TURN, 9, 0)]),
+    ]),
 }
 
 # Uneven, as the timer is, and not round: sums of round ones land exactly on the game's thresholds

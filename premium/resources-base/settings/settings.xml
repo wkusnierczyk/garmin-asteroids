@@ -1,0 +1,127 @@
+<settings>
+    <!-- The phone's settings screen, in the order of design/DESIGN.md 16.1, with the watch menu's
+         names and values (source/SettingRows.mc). -->
+    <setting propertyKey="@Properties.layout" title="@Strings.SettingLayout">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.LayoutA</listEntry>
+            <listEntry value="1">@Strings.LayoutB</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.steer" title="@Strings.SettingSteer">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.SteerButtons</listEntry>
+            <listEntry value="1">@Strings.SteerTiltAndTap</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.thrust" title="@Strings.SettingThrust">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ValueOff</listEntry>
+            <listEntry value="1">@Strings.ThrustKickOnTap</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.kickTiming" title="@Strings.SettingKickTiming">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.KickTimingOnShortRelease</listEntry>
+            <listEntry value="1">@Strings.KickTimingOnPress</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.headings" title="@Strings.SettingHeadings">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Headings16</listEntry>
+            <listEntry value="1">@Strings.Headings32</listEntry>
+            <listEntry value="2">@Strings.Headings64</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.shake" title="@Strings.SettingShake">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ValueOff</listEntry>
+            <listEntry value="1">@Strings.ValueOn</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.range" title="@Strings.SettingRange">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.RangeHalfR</listEntry>
+            <listEntry value="1">@Strings.Range1R</listEntry>
+            <listEntry value="2">@Strings.RangeOneandhalfR</listEntry>
+            <listEntry value="3">@Strings.Range2R</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.selfShoot" title="@Strings.SettingSelfShoot">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ValueOff</listEntry>
+            <listEntry value="1">@Strings.ValueOn</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.autoShoot" title="@Strings.SettingAutoShoot">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ValueOff</listEntry>
+            <listEntry value="1">@Strings.ValueOn</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.autoRotate" title="@Strings.SettingAutoRotate">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ValueOff</listEntry>
+            <listEntry value="1">@Strings.ValueOn</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.autoThrust" title="@Strings.SettingAutoThrust">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ValueOff</listEntry>
+            <listEntry value="1">@Strings.ValueOn</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.shield" title="@Strings.SettingShield">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ValueOff</listEntry>
+            <listEntry value="1">@Strings.Shield1S</listEntry>
+            <listEntry value="2">@Strings.Shield2S</listEntry>
+            <listEntry value="3">@Strings.ShieldPermanent</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.recharge" title="@Strings.SettingRecharge">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.Recharge2S</listEntry>
+            <listEntry value="1">@Strings.Recharge4S</listEntry>
+            <listEntry value="2">@Strings.Recharge8S</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.shieldTrigger" title="@Strings.SettingShieldTrigger">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ShieldTriggerAuto</listEntry>
+            <listEntry value="1">@Strings.ShieldTriggerChord</listEntry>
+            <listEntry value="2">@Strings.ShieldTriggerBoth</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.bounce" title="@Strings.SettingBounce">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.BounceRigidShip</listEntry>
+            <listEntry value="1">@Strings.BounceByMass</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.asteroids" title="@Strings.SettingAsteroids">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ValueOn</listEntry>
+            <listEntry value="1">@Strings.ValueOff</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.astHits" title="@Strings.SettingAstHits">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.AstHitsPassThrough</listEntry>
+            <listEntry value="1">@Strings.AstHitsBounce</listEntry>
+            <listEntry value="2">@Strings.AstHitsSplit</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.difficulty" title="@Strings.SettingDifficulty">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DifficultyMoreRocks</listEntry>
+            <listEntry value="1">@Strings.DifficultyMoreAndFaster</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.drag" title="@Strings.SettingDrag">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.DragNone</listEntry>
+            <listEntry value="1">@Strings.DragLight</listEntry>
+            <listEntry value="2">@Strings.DragArcade</listEntry>
+        </settingConfig>
+    </setting>
+</settings>

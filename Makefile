@@ -115,7 +115,7 @@ TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export mip check-mip golden check-golden icons check-icons \
-        check check-manifests check-lite test-sideload clean help check-help
+        check check-manifests check-settings check-lite test-sideload clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -283,6 +283,10 @@ check-manifests:
 	@echo "Checking the manifests..."
 	@python3 tools/check-manifests.py
 
+## Check the settings' properties, phone screen and menu rows against the design's table
+check-settings:
+	@python3 tools/check-settings.py
+
 # Lite's release build must not depend on any Premium-only or development-only file.
 ## Check that Lite's release .prg is the same without the Premium and development files [DEVICE DEV_KEY]
 check-lite:
@@ -296,8 +300,8 @@ test-sideload:
 	@python3 tools/test-sideload.py
 
 # Every check that needs no SDK, so it runs on a bare clone.
-## Run the consistency checks: the manifests, the tests of the tools, and the help
-check: check-manifests test-sideload check-help
+## Run the consistency checks: the manifests, the settings, the tests of the tools, and the help
+check: check-manifests check-settings test-sideload check-help
 
 ## Remove build output
 clean:

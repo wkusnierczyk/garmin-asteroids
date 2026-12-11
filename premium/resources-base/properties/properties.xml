@@ -1,0 +1,23 @@
+<properties>
+    <!-- The settings (design/DESIGN.md, 16.1), each an index into its values, in the table's order.
+         tools/check-settings.py holds this, the phone's screen and the watch's menu to the table. -->
+    <property id="layout" type="number">1</property>
+    <property id="steer" type="number">0</property>
+    <property id="thrust" type="number">1</property>
+    <property id="kickTiming" type="number">0</property>
+    <property id="headings" type="number">1</property>
+    <property id="shake" type="number">1</property>
+    <property id="range" type="number">2</property>
+    <property id="selfShoot" type="number">0</property>
+    <property id="autoShoot" type="number">0</property>
+    <property id="autoRotate" type="number">0</property>
+    <property id="autoThrust" type="number">0</property>
+    <property id="shield" type="number">2</property>
+    <property id="recharge" type="number">1</property>
+    <property id="shieldTrigger" type="number">0</property>
+    <property id="bounce" type="number">1</property>
+    <property id="asteroids" type="number">0</property>
+    <property id="astHits" type="number">1</property>
+    <property id="difficulty" type="number">1</property>
+    <property id="drag" type="number">2</property>
+</properties>
