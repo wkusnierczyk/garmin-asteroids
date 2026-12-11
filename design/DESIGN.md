@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.9 (the name: Rockits)  
+Version: 1.10 (the MIT licence)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -173,7 +173,7 @@ tools/                   copy: ci-devices.py, check-manifests.py (with pinned id
                          make-golden.py, mip-jungle.py
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
 docs/                    devices.md, development.md, performance.md
-README.md, LICENSE, NOTICE   the front page; the licence and the reservation of name and artwork (§19)
+README.md, LICENSE      the front page; the MIT licence, as in the other Garmin repositories (§19)
 .github/workflows/       build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
 .gitattributes           *.png in Git LFS from the first commit
 CHANGELOG.md             headings "## X.Y.Z -- YYYY-MM-DD"
@@ -855,7 +855,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
 | Accelerometer axes and thresholds | M0 | Tilt control law and shake detector assume a gravity-vector model. |
 | VAT on sales | Open | Check the first sales report. |
-| Repository licence | Open | Everything is public, Premium included. Apache 2.0 grants no trademark rights, so the name and artwork stay reserved (`NOTICE`), but it lets anyone republish a Premium build under another name. PolyForm Strict forbids redistribution and changes, so it would stop that; it is not open source. GPLv3 sits between: copies must stay open. |
+| Repository licence | Settled | MIT, as in every other Garmin repository (owner, 2026-12-11). Everything is public, Premium included, so anyone may republish a Premium build under another name; accepted with the public Premium source (§17.5). |
 | Premium source public | Accepted | Anyone can build and sideload Premium from the repository (§17.5). |
 | Lite's teaser menu length | M3 | Nineteen locked rows may be too many; submenus if so (§16.3). |
 | Instinct (monochrome, small) | Later | May need its own palette and HUD layout. |
@@ -880,7 +880,7 @@ Before M1, in one round (playbook `new-face.md`, step 0, adapted):
 2. **The watch the owner wears** for on-wrist checks: the `Makefile`'s default `DEVICE` and the test reference.
 3. **The display-type policy**, after building for one AMOLED and one MIP product and looking at both.
 4. **Tracking**: the milestones, and whether the game gets an entry in `garmin-watch-faces`.
-5. **The repository's licence** (§19).
+5. ~~**The repository's licence**~~ MIT (2026-12-11, §19).
 
 ## 21. Appendix A. Constants
 
