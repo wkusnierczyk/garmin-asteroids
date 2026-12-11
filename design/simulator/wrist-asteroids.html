@@ -1,0 +1,1558 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Wrist Asteroids</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: instrument bench. The device sits on the left with its button legend; settings and telemetry form a side rail; everything stacks on phones. */
+:root {
+  --bg: #e7eaec;
+  --panel: #f5f6f7;
+  --ink: #1a2025;
+  --muted: #59646d;
+  --line: #cdd4d9;
+  --accent: #0d7282;
+  --accent-ink: #ffffff;
+  --ok: #2f7d4a;
+  --hot: #b0521b;
+  --bezel-a: #444a50;
+  --bezel-b: #15181b;
+  --btn: #555c62;
+  --btn-hi: #9aa2a9;
+  --press: #4fc3d1;
+  --font-ui: "Barlow Semi Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1113; --panel: #161a1d; --ink: #e2e7eb; --muted: #8b96a0; --line: #283036;
+    --accent: #52c4d2; --accent-ink: #06141a; --ok: #63c486; --hot: #e48d55;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0e1113; --panel: #161a1d; --ink: #e2e7eb; --muted: #8b96a0; --line: #283036;
+  --accent: #52c4d2; --accent-ink: #06141a; --ok: #63c486; --hot: #e48d55;
+  color-scheme: dark;
+}
+
+body { background: var(--bg); color: var(--ink); font-family: var(--font-ui); font-size: 15px; line-height: 1.45; }
+.page { max-width: 1100px; margin: 0 auto; padding-inline: 16px; padding-block: 22px 36px; display: grid; gap: 18px; }
+
+header { display: grid; gap: 4px; }
+header h1 { margin: 0; font-size: 30px; font-weight: 700; letter-spacing: 0.01em; text-wrap: balance; }
+header p { margin: 0; color: var(--muted); max-width: 70ch; }
+kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; background: var(--panel); color: var(--ink); }
+
+.bench { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 18px; align-items: start; }
+@media (max-width: 880px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+
+.stage { min-width: 0; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding-inline: 16px; padding-block: 34px 18px; display: grid; justify-items: center; gap: 22px; }
+.device { position: relative; padding-inline: 118px; }
+@media (max-width: 640px) { .device { padding-inline: 0; } .blabel { display: none; } }
+
+.watch {
+  --size: min(330px, 72vw);
+  position: relative; width: var(--size); height: var(--size); border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, var(--bezel-a), var(--bezel-b) 72%);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.32), inset 0 0 0 2px rgba(255, 255, 255, 0.07);
+}
+.watch::after { /* bezel tick ring */
+  content: ""; position: absolute; inset: 3.5%; border-radius: 50%;
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,0.18) 0 0.6deg, transparent 0.6deg 6deg);
+  -webkit-mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%);
+          mask: radial-gradient(circle, transparent 66%, #000 67%, #000 70%, transparent 71%);
+  pointer-events: none;
+}
+.screen { position: absolute; inset: 9%; border-radius: 50%; overflow: hidden; background: #000; box-shadow: 0 0 0 3px #050607, 0 0 0 5px #2c3237; }
+.screen canvas { display: block; width: 100%; height: 100%; }
+.screen.mip canvas { image-rendering: pixelated; }
+
+.hw {
+  position: absolute; left: 50%; top: 50%; width: 58px; height: 36px; margin: -18px 0 0 -29px;
+  border: 0; padding: 0; background: transparent; cursor: pointer; touch-action: none; -webkit-tap-highlight-color: transparent;
+  transform: rotate(var(--a)) translateY(calc(var(--size) / -2 - 5px));
+}
+.hw::before {
+  content: ""; position: absolute; left: 9px; right: 9px; top: 12px; height: 12px; border-radius: 4px;
+  background: linear-gradient(var(--btn-hi), var(--btn)); box-shadow: 0 1px 2px rgba(0,0,0,0.5);
+  transition: transform 60ms, background 60ms;
+}
+.hw.down::before { background: var(--press); transform: translateY(4px); }
+.hw[data-btn="LIGHT"]::before { background: linear-gradient(#7c8389, #474d52); }
+.hw:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
+
+.blabel { position: absolute; width: 104px; font-size: 13px; line-height: 1.2; color: var(--muted); transform: translateY(-50%); pointer-events: none; }
+.blabel b { display: block; font-weight: 600; color: var(--ink); }
+.blabel.l { text-align: right; }
+.blabel.on b { color: var(--accent); }
+
+@keyframes shake-k { 0%,100% { transform: translate(0,0) } 33% { transform: translate(1.5px,-1px) } 66% { transform: translate(-1.5px,1px) } }
+@keyframes shake-h { 0%,100% { transform: translate(0,0) } 15% { transform: translate(5px,-3px) } 30% { transform: translate(-5px,3px) } 45% { transform: translate(4px,2px) } 60% { transform: translate(-3px,-2px) } 80% { transform: translate(2px,1px) } }
+.watch.buzz-kick { animation: shake-k 70ms linear; }
+.watch.buzz-hit { animation: shake-h 320ms linear; }
+@media (prefers-reduced-motion: reduce) {
+  .watch.buzz-kick, .watch.buzz-hit { animation: none; box-shadow: 0 0 0 3px var(--hot), 0 14px 34px rgba(0,0,0,0.32); }
+}
+
+.legend { width: 100%; max-width: 460px; border-collapse: collapse; font-size: 14px; }
+.legend th { text-align: left; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); padding: 0 8px 6px 0; border-bottom: 1px solid var(--line); }
+.legend td { padding: 5px 8px 5px 0; border-bottom: 1px solid var(--line); }
+.legend td:nth-child(2) { width: 96px; white-space: nowrap; }
+.legend kbd + kbd { margin-left: 4px; }
+.keyhint { width: 100%; max-width: 460px; }
+.sensor-row { width: 100%; max-width: 460px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sensor-row .hint { flex: 1 1 100%; }
+.tool { font: inherit; font-size: 14px; font-weight: 600; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.tool:hover { border-color: var(--accent); }
+.tool:active { transform: translateY(1px); }
+.tool:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tiltbox { width: 100%; max-width: 460px; display: grid; justify-items: center; gap: 8px; }
+.tiltpad { position: relative; width: 200px; height: 200px; max-width: 100%; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); touch-action: none; cursor: grab; user-select: none; }
+.tiltpad.drag { cursor: grabbing; }
+.tiltpad .ax { position: absolute; background: var(--line); }
+.tiltpad .ax-x { left: 0; right: 0; top: 50%; height: 1px; }
+.tiltpad .ax-y { top: 0; bottom: 0; left: 50%; width: 1px; }
+.tiltpad .dz { position: absolute; left: 50%; top: 50%; width: 30px; height: 30px; transform: translate(-50%, -50%); border: 1px dashed var(--muted); border-radius: 50%; }
+.tiltpad .tl { position: absolute; font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.tiltpad .t-top { top: 5px; left: 50%; transform: translateX(-50%); }
+.tiltpad .t-bot { bottom: 5px; left: 50%; transform: translateX(-50%); }
+.tiltpad .t-l { left: 6px; top: calc(50% + 6px); }
+.tiltpad .t-r { right: 6px; top: calc(50% + 6px); }
+.tiltpad .dot { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; border-radius: 50%; background: var(--accent); left: 50%; top: 50%; box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent); }
+.legend tr:last-child td { border-bottom: 0; }
+.legend .sys { color: var(--muted); }
+
+.rail { display: grid; gap: 14px; min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding-inline: 16px; padding-block: 14px 16px; display: grid; gap: 12px; min-width: 0; }
+.card h2 { margin: 0; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+.field { display: grid; gap: 5px; }
+.field > span { font-size: 14px; font-weight: 500; }
+.seg { display: flex; flex-wrap: wrap; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.seg label { flex: 1 1 auto; text-align: center; padding: 5px 9px; font-size: 13.5px; cursor: pointer; border-left: 1px solid var(--line); user-select: none; white-space: nowrap; }
+.seg label:first-of-type { border-left: 0; }
+.seg input:checked + label { background: var(--accent); color: var(--accent-ink); font-weight: 600; }
+.seg input:focus-visible + label { outline: 2px solid var(--accent); outline-offset: -3px; }
+.tier { padding-bottom: 12px; border-bottom: 1px solid var(--line); }
+.group { border-top: 1px solid var(--line); padding-top: 10px; }
+.group:first-child { border-top: 0; padding-top: 0; }
+.group summary { cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.07em; color: var(--ink); }
+.group summary::-webkit-details-marker { display: none; }
+.group summary::after { content: "−"; color: var(--muted); font-size: 16px; }
+.group:not([open]) summary::after { content: "+"; }
+.group summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 4px; }
+.group-body { display: grid; gap: 12px; padding-top: 10px; }
+.field.off { opacity: 0.45; }
+.field.off label { cursor: not-allowed; }
+.hint { font-size: 13px; color: var(--muted); margin: 0; }
+
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; margin: 0; }
+.stats div { min-width: 0; }
+.stats dt { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.stats dd { margin: 0; font-family: var(--font-mono); font-size: 14px; font-variant-numeric: tabular-nums; }
+.check { font-family: var(--font-mono); font-size: 12.5px; font-variant-numeric: tabular-nums; padding: 7px 9px; border-radius: 8px; border: 1px solid var(--line); overflow-wrap: anywhere; }
+.check .pill { font-family: var(--font-ui); font-weight: 600; font-size: 12px; padding: 1px 7px; border-radius: 99px; margin-right: 6px; color: var(--accent-ink); background: var(--ok); }
+.check.bad .pill { background: var(--hot); }
+
+.log { list-style: none; margin: 0; padding: 0; font-family: var(--font-mono); font-size: 12px; display: grid; gap: 3px; min-height: 12em; overflow-x: auto; }
+.log li { display: grid; grid-template-columns: 4.3em 9.6em 6.6em minmax(0, 1fr); gap: 6px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.log .t { color: var(--muted); }
+.log .ev { color: var(--accent); }
+.log .n { color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.log li.fw .ev { color: var(--hot); }
+</style>
+
+<div class="page">
+  <header>
+    <h1>Wrist Asteroids</h1>
+    <p>A browser model of the Connect IQ prototype: a 50&nbsp;ms timer loop, circle collisions, antipodal wrap, impulse thrust and an optional tilt control. Play with <kbd>←</kbd> <kbd>→</kbd> to turn, <kbd>↑</kbd> to thrust and <kbd>Space</kbd> to shoot. Each key presses whichever bezel button holds that action in the current layout. <kbd>Q</kbd> <kbd>W</kbd> <kbd>S</kbd> <kbd>O</kbd> <kbd>L</kbd> press the physical buttons directly, and holding up for one second opens the menu.</p>
+  </header>
+
+  <div class="bench">
+    <section class="stage" aria-label="Simulated watch">
+      <div class="device" id="device">
+        <div class="watch" id="watch">
+          <div class="screen" id="screen"><canvas id="cv" width="454" height="454" aria-label="Game screen"></canvas></div>
+        </div>
+      </div>
+      <table class="legend" id="legend" aria-label="Current button bindings">
+        <thead><tr><th>Button</th><th>Key</th><th>In game</th></tr></thead>
+        <tbody></tbody>
+      </table>
+      <p class="hint keyhint" id="keyhint"></p>
+      <div class="sensor-row">
+        <button type="button" class="tool" id="btn-shake">Shake watch <kbd>X</kbd></button>
+        <button type="button" class="tool" id="btn-flick">Wrist flick</button>
+        <p class="hint">Emulated accelerometer. A shake needs 3 alternating peaks above 1.5&nbsp;g within 0.8&nbsp;s. A single flick has one, so it is rejected.</p>
+      </div>
+      <div class="tiltbox" id="tiltbox" hidden>
+        <div class="tiltpad" id="tiltpad" role="slider" aria-label="Wrist tilt" tabindex="-1">
+          <div class="ax ax-x"></div><div class="ax ax-y"></div><div class="dz"></div>
+          <span class="tl t-top">pitch up · brake</span>
+          <span class="tl t-bot">pitch down · thrust</span>
+          <span class="tl t-l">roll ↺</span>
+          <span class="tl t-r">roll ↻</span>
+          <div class="dot" id="tiltdot"></div>
+        </div>
+        <p class="hint">Emulated wrist. Drag to tilt, release to level. The dashed circle is the deadzone. The dot shows the filtered attitude the game sees.</p>
+      </div>
+    </section>
+
+    <aside class="rail">
+      <section class="card" aria-labelledby="h-set">
+        <h2 id="h-set">Settings</h2>
+        <div class="field tier">
+          <span id="lbl-tier">Build</span>
+          <div class="seg" role="radiogroup" aria-labelledby="lbl-tier">
+            <input type="radio" name="tier" id="set-tier-lite" value="lite"><label for="set-tier-lite">Lite</label>
+            <input type="radio" name="tier" id="set-tier-premium" value="premium"><label for="set-tier-premium">Premium</label>
+          </div>
+          <p class="hint" id="tierhint"></p>
+        </div>
+        <div id="settings" style="display:grid;gap:12px"></div>
+      </section>
+      <section class="card" aria-labelledby="h-tel">
+        <h2 id="h-tel">Telemetry</h2>
+        <dl class="stats">
+          <div><dt>Frames</dt><dd id="st-fps">–</dd></div>
+          <div><dt>Wave · speed</dt><dd id="st-wave">–</dd></div>
+          <div><dt>Ship speed</dt><dd id="st-v">–</dd></div>
+          <div><dt>Glide per kick</dt><dd id="st-glide">–</dd></div>
+          <div><dt>Bullets · asteroids</dt><dd id="st-b">–</dd></div>
+          <div><dt>Shield</dt><dd id="st-sh">–</dd></div>
+          <div><dt>Heading step</dt><dd id="st-h">–</dd></div>
+          <div><dt>Wrist roll · pitch</dt><dd id="st-tilt">–</dd></div>
+        </dl>
+        <div class="check" id="st-tunnel"></div>
+        <p class="hint">Distances are in screen radii (R). The tunnelling check compares the worst closing distance per frame between ship and small asteroid with the sum of their radii.</p>
+      </section>
+      <section class="card" aria-labelledby="h-log">
+        <h2 id="h-log">Firmware events</h2>
+        <ol class="log" id="log"></ol>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(() => {
+'use strict';
+
+// ---------- settings ----------
+const DEFAULTS = { layout: 'B', steer: 'buttons', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', shieldTrigger: 'auto', bounce: 'mass',
+  range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
+const S = Object.assign({}, DEFAULTS);
+const STORE_KEY = 'wrist-asteroids-settings-v1';
+try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
+// Lite build: fixed values, no settings. Keys not listed here are simulator knobs, not game settings.
+const LITE = {
+  layout: 'B', steer: 'buttons', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
+  range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
+  shield: 'off', recharge: '4', shieldTrigger: 'auto', bounce: 'mass',
+  asteroids: 'on', astHits: 'pass', difficulty: 'speed', drag: 'arcade',
+};
+const TIER_KEY = 'wrist-asteroids-tier-v1';
+let tier = 'premium', P = null; // P holds the premium choices while the lite values are applied
+function saveSettings() {
+  const out = Object.assign({}, S);
+  if (tier === 'lite' && P) for (const k of Object.keys(LITE)) out[k] = P[k];
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(out)); localStorage.setItem(TIER_KEY, tier); } catch (e) {}
+}
+
+const SCHEMA = [
+  { group: 'Controls' },
+  { key: 'layout', label: 'Button layout', opts: [['A', 'A'], ['B', 'B']] },
+  { key: 'steer', label: 'Steering', opts: [['buttons', 'Buttons'], ['tilt', 'Tilt and tap']] },
+  { key: 'thrust', label: 'Thrust on UP', opts: [['off', 'Off'], ['kick', 'Kick on tap']] },
+  { key: 'kickTiming', label: 'Kick fires', opts: [['release', 'On short release'], ['press', 'On press, undo on menu']], needs: 'kick' },
+  { key: 'fwUp', label: 'Firmware UP events', opts: [['raw', 'Raw press'], ['held', 'Held until release']], sim: true },
+  { key: 'headings', label: 'Heading steps', opts: [['16', '16'], ['32', '32'], ['64', '64']] },
+  { key: 'shake', label: 'Shake the watch', opts: [['off', 'Off'], ['on', 'Restart wave, new layout']] },
+
+  { group: 'Weapons', hint: 'Range is measured from the ship. With antipodal wrap, a straight line through the centre closes after 2 R, so a 2 R shot fired from the centre comes back to the centre.' },
+  { key: 'range', label: 'Shot range', opts: [['0.5', '½ R'], ['1', 'R'], ['1.5', '1.5 R'], ['2', '2 R, diameter']] },
+  { key: 'selfShoot', label: 'Own bullets hit ship', opts: [['off', 'Off'], ['on', 'On']] },
+
+  { group: 'Autopilot', hint: 'Each assist steps aside while you steer yourself.' },
+  { key: 'autoShoot', label: 'Auto-shoot', opts: [['off', 'Off'], ['on', 'Fire when a shot will connect']] },
+  { key: 'autoRotate', label: 'Auto-rotate', opts: [['off', 'Off'], ['on', 'Aim at nearest threat']] },
+  { key: 'autoThrust', label: 'Auto-thrust', opts: [['off', 'Off'], ['on', 'Kick to escape']], needs: 'move' },
+
+  { group: 'Shield' },
+  { key: 'shield', label: 'Shield duration', opts: [['off', 'Off'], ['1', '1 s'], ['2', '2 s'], ['perm', 'Permanent']] },
+  { key: 'recharge', label: 'Shield recharge', opts: [['2', '2 s'], ['4', '4 s'], ['8', '8 s']], needs: 'timed' },
+  { key: 'shieldTrigger', label: 'Shield trigger', opts: [['auto', 'Auto'], ['chord', 'Chord ← →'], ['both', 'Both']], needs: 'timed' },
+  { key: 'bounce', label: 'Shield bounce', opts: [['rigid', 'Rigid ship'], ['mass', 'By mass']], needs: 'shield' },
+
+  { group: 'World' },
+  { key: 'asteroids', label: 'Asteroids', opts: [['on', 'On'], ['off', 'Off, empty space']] },
+  { key: 'astHits', label: 'Asteroid vs asteroid', opts: [['pass', 'Pass through'], ['bounce', 'Bounce'], ['split', 'Split, small bounce']], needs: 'ast' },
+  { key: 'difficulty', label: 'Later waves', opts: [['count', 'More asteroids'], ['speed', 'More and faster']] },
+  { key: 'drag', label: 'Drag', opts: [['none', 'Newtonian'], ['light', 'Light, τ 4 s'], ['arcade', 'Arcade, τ 1.5 s']], needs: 'move' },
+
+  { group: 'Device' },
+  { key: 'display', label: 'Display', opts: [['amoled', 'AMOLED 454 px'], ['mip', 'MIP 260 px']], sim: true },
+  { key: 'jitter', label: 'Timer', opts: [['off', 'Steady 50 ms'], ['on', 'Jitter and GC pauses']], sim: true },
+  { key: 'hitboxes', label: 'Hitboxes', opts: [['off', 'Hidden'], ['on', 'Shown']], sim: true },
+];
+
+// ---------- constants (units: screen radius R, seconds) ----------
+const KICK = 0.18, VMAX = 0.6, SHIP_R = 0.06;
+const BULLET_V = 1.3, BULLET_LIFE = 1.15, BULLET_R = 0.014, MAX_BULLETS = 4, AUTOFIRE = 0.22, MIN_SHOT = 0.08;
+const ROT_DELAY = 0.15, DT_CLAMP = 0.1, MENU_HOLD_MS = 1000, SHORT_TAP_MS = 400;
+const SIZES = [
+  { r: 0.17, v: [0.10, 0.17], pts: 20 },
+  { r: 0.10, v: [0.17, 0.27], pts: 50 },
+  { r: 0.055, v: [0.26, 0.38], pts: 100 },
+];
+const TAU = { none: 0, light: 4, arcade: 1.5 };
+
+// Shield: the auto trigger must look further ahead than the worst frame (DT_CLAMP),
+// or a fast contact can land between two frames before the shield is up.
+const SHIELD_R = 0.095, SHIELD_LOOKAHEAD = 0.2, CHORD_MS = 150;
+// Inverse masses relative to the ship (ship = 1): large is immovable, medium equals the ship, small is a quarter of it.
+const INV_MASS = [0, 1, 4], SHIP_INV_MASS = 1;
+// Own bullets start inside the hull and shield, so they arm only after travelling clear.
+const SELF_ARM = 0.12;
+// Wave speed ramp, capped so ship + fastest small asteroid still cannot tunnel in one clamped frame.
+const SPEED_STEP = 0.1;
+const SPEED_CAP = ((SHIP_R + SIZES[2].r) / DT_CLAMP - VMAX - 0.03) / SIZES[2].v[1];
+// Autopilot horizons
+const AIM_HORIZON = 2.5, ESCAPE_HORIZON = 0.9, ESCAPE_INTERVAL = 0.35;
+
+// Tilt control law (degrees, relative to the attitude captured when the game starts)
+const TILT = {
+  RANGE: 30,                      // pad edge
+  ROLL_DZ: 4, ROLL_FULL: 22,      // roll deadzone and angle for full turn rate
+  PITCH_DZ: 5, PITCH_FULL: 22,    // pitch deadzone and angle for full thrust or brake
+  TURN_PERIOD: 1.6,               // seconds per full turn at full roll
+  ACC: 0.55,                      // R/s² at full pitch down
+  BRAKE: 0.9,                     // R/s² removed from |v| at full pitch up
+  FILTER: 0.12,                   // low-pass time constant on the sensor, s
+  KEY_ANGLE: 25,                  // attitude a held arrow key produces
+};
+const T = { roll: 0, pitch: 0, pad: null, keys: { l: false, r: false, f: false, b: false } };
+const TILT_KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'f', ArrowDown: 'b' };
+function band(v, dz, full) {
+  const a = Math.abs(v);
+  return a <= dz ? 0 : Math.sign(v) * Math.min(1, (a - dz) / (full - dz));
+}
+function tiltTarget() {
+  if (T.pad) return T.pad;
+  const k = T.keys, A = TILT.KEY_ANGLE;
+  return { roll: (k.r ? A : 0) - (k.l ? A : 0), pitch: (k.f ? A : 0) - (k.b ? A : 0) };
+}
+
+const KEYMAP = { q: 'LIGHT', w: 'UP', s: 'DOWN', o: 'START', l: 'BACK' };
+const KEYCODE = { LIGHT: 'KEY_LIGHT', UP: 'KEY_UP', DOWN: 'KEY_DOWN', START: 'KEY_ENTER', BACK: 'KEY_ESC' };
+const BTN_ANGLE = { LIGHT: 305, UP: 262, DOWN: 222, START: 55, BACK: 125 };
+const BTN_KEY = { LIGHT: 'Q', UP: 'W', DOWN: 'S', START: 'O', BACK: 'L' };
+const LAYOUTS = {
+  A: { DOWN: 'ROT_L', BACK: 'ROT_R', START: 'FIRE' },
+  B: { DOWN: 'ROT_L', START: 'ROT_R', BACK: 'FIRE' },
+};
+const ACTION_TEXT = { ROT_L: 'Rotate ↺', ROT_R: 'Rotate ↻', FIRE: 'Fire, hold for autofire', KICK: 'Kick (tap)' };
+
+function bindingFor(btn) {
+  const a = LAYOUTS[S.layout][btn];
+  if (a) return a;
+  if (btn === 'UP' && S.thrust === 'kick') return 'KICK';
+  return null;
+}
+// Action keys stay bound to actions; the layout decides which button each one presses.
+const ACTION_KEYS = { ArrowLeft: 'ROT_L', ArrowRight: 'ROT_R', ArrowUp: 'KICK', ' ': 'FIRE' };
+const ACTION_KEY_GLYPH = { ROT_L: '←', ROT_R: '→', KICK: '↑', FIRE: 'Space' };
+function buttonForAction(act) {
+  if (act === 'KICK') return 'UP'; // UP stays UP even with thrust off, so ↑ still reaches the menu
+  for (const [btn, a] of Object.entries(LAYOUTS[S.layout])) if (a === act) return btn;
+  return null;
+}
+function actionKeyFor(btn) {
+  for (const act of Object.values(ACTION_KEYS)) if (buttonForAction(act) === btn) return ACTION_KEY_GLYPH[act];
+  return null;
+}
+const keyToBtn = Object.fromEntries(Object.entries(KEYCODE).map(([b, k]) => [k, b]));
+
+// ---------- DOM ----------
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const watchEl = document.getElementById('watch');
+const screenEl = document.getElementById('screen');
+const deviceEl = document.getElementById('device');
+const logEl = document.getElementById('log');
+
+// settings UI
+const settingsEl = document.getElementById('settings');
+const fieldEls = {}, groupBodies = {};
+let groupBody = settingsEl;
+for (const f of SCHEMA) {
+  if (f.group) {
+    const d = document.createElement('details');
+    d.className = 'group'; d.open = true;
+    const sm = document.createElement('summary'); sm.textContent = f.group;
+    const body = document.createElement('div'); body.className = 'group-body';
+    if (f.hint) { const p = document.createElement('p'); p.className = 'hint'; p.textContent = f.hint; body.append(p); }
+    d.append(sm, body); settingsEl.append(d);
+    groupBody = groupBodies[f.group] = body;
+    continue;
+  }
+  const wrap = document.createElement('div');
+  wrap.className = 'field';
+  const lab = document.createElement('span');
+  lab.id = 'lbl-' + f.key;
+  lab.textContent = f.label;
+  const seg = document.createElement('div');
+  seg.className = 'seg';
+  seg.setAttribute('role', 'radiogroup');
+  seg.setAttribute('aria-labelledby', lab.id);
+  for (const [val, text] of f.opts) {
+    const id = 'set-' + f.key + '-' + val;
+    const inp = document.createElement('input');
+    inp.type = 'radio'; inp.name = f.key; inp.id = id; inp.value = val;
+    inp.checked = S[f.key] === val;
+    inp.addEventListener('change', () => {
+      if (inp.checked) setSetting(f.key, val);
+      if (lastPointer) inp.blur(); // after a click, hand the arrow keys back to the game
+    });
+    const l = document.createElement('label');
+    l.htmlFor = id; l.textContent = text;
+    seg.append(inp, l);
+  }
+  wrap.append(lab, seg);
+  groupBody.append(wrap);
+  fieldEls[f.key] = wrap;
+}
+const layoutHint = document.createElement('p');
+layoutHint.className = 'hint';
+groupBodies.Controls.append(layoutHint);
+
+function moving() { return S.thrust === 'kick' || S.steer === 'tilt'; }
+
+function applyTier(next) {
+  if (next === tier) return;
+  if (next === 'lite') {
+    P = Object.assign({}, S);
+    tier = 'lite';
+    for (const [k, v] of Object.entries(LITE)) if (S[k] !== v) setSetting(k, v);
+    log('build', '', 'lite: settings fixed, premium code excluded');
+  } else {
+    tier = 'premium';
+    const back = P || {};
+    P = null;
+    for (const k of Object.keys(LITE)) if (back[k] !== undefined && S[k] !== back[k]) setSetting(k, back[k]);
+    log('build', '', 'premium: your settings restored');
+  }
+  saveSettings();
+  refreshSettingsUI();
+}
+for (const v of ['lite', 'premium']) {
+  const el = document.getElementById('set-tier-' + v);
+  el.addEventListener('change', () => { if (el.checked) applyTier(v); if (lastPointer) el.blur(); });
+}
+
+function refreshSettingsUI() {
+  document.getElementById('set-tier-' + tier).checked = true;
+  document.getElementById('tierhint').textContent = tier === 'lite'
+    ? 'Lite has no settings: layout B, kick thrust, arcade drag, faster waves, rocks pass through each other, no shield, assists, tilt or shake. Device knobs stay open for testing.'
+    : 'Premium unlocks every setting below. Your choices are kept while you try Lite.';
+  document.getElementById('tiltbox').hidden = S.steer !== 'tilt';
+  for (const f of SCHEMA) {
+    if (!f.key) continue;
+    const off = (tier === 'lite' && !f.sim) || (f.needs === 'kick' && S.thrust !== 'kick') || (f.needs === 'move' && !moving()) || (f.needs === 'timed' && !timedShield()) || (f.needs === 'shield' && S.shield === 'off') || (f.needs === 'ast' && S.asteroids === 'off');
+    fieldEls[f.key].classList.toggle('off', off);
+    fieldEls[f.key].querySelectorAll('input').forEach(i => { i.disabled = off; i.checked = S[f.key] === i.value; });
+  }
+  layoutHint.textContent = S.layout === 'A'
+    ? 'Layout A: DOWN rotates ↺, BACK rotates ↻, START fires. Both rotations sit on the lower buttons.'
+    : 'Layout B: DOWN rotates ↺, START rotates ↻, BACK fires.';
+  screenEl.classList.toggle('mip', S.display === 'mip');
+  renderBindings();
+}
+
+function setSetting(key, val) {
+  const old = S[key];
+  S[key] = val;
+  if (key === 'headings') {
+    const oldN = +old, newN = +val;
+    G.h = ((Math.round(G.h * newN / oldN) % newN) + newN) % newN;
+  }
+  if (key === 'display') resizeCanvas();
+  if (!moving()) { G.vx = 0; G.vy = 0; G.sx = 0; G.sy = 0; }
+  if (key === 'shield' || key === 'recharge' || key === 'shieldTrigger') G.shield = { st: 'ready', t: 0, max: 0 };
+  if (key === 'asteroids') {
+    if (val === 'off') G.ast = [];
+    else if (G.state === 'title') titleDemo();
+    G.waveT = 0.5;
+  }
+  if (key === 'steer') { T.keys = { l: false, r: false, f: false, b: false }; T.pad = null; }
+  clearHeld();
+  saveSettings();
+  refreshSettingsUI();
+}
+
+// bezel buttons + labels
+const btnEls = {}, labelEls = {};
+for (const btn of Object.keys(BTN_ANGLE)) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'hw';
+  b.dataset.btn = btn;
+  b.style.setProperty('--a', BTN_ANGLE[btn] + 'deg');
+  b.setAttribute('aria-label', btn + ' button, key ' + BTN_KEY[btn]);
+  b.addEventListener('pointerdown', e => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (_) {} physDown(btn); });
+  const up = e => { physUp(btn); };
+  b.addEventListener('pointerup', up);
+  b.addEventListener('pointercancel', up);
+  b.addEventListener('lostpointercapture', up);
+  b.addEventListener('contextmenu', e => e.preventDefault());
+  b.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); physDown(btn); } });
+  b.addEventListener('keyup', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); physUp(btn); } });
+  watchEl.append(b);
+  btnEls[btn] = b;
+
+  const l = document.createElement('div');
+  l.className = 'blabel';
+  deviceEl.append(l);
+  labelEls[btn] = l;
+}
+
+function buttonText(btn) {
+  if (btn === 'LIGHT') return ['Light', 'Backlight, system'];
+  const a = bindingFor(btn);
+  if (btn === 'UP') return ['Up', (a === 'KICK' ? 'Kick tap · ' : '') + 'hold 1 s: menu'];
+  const name = { DOWN: 'Down', START: 'Start', BACK: 'Back' }[btn];
+  return [name, a ? ACTION_TEXT[a] : '–'];
+}
+
+function placeLabels() {
+  const size = watchEl.getBoundingClientRect().width;
+  const pad = parseFloat(getComputedStyle(deviceEl).paddingLeft) || 0;
+  const cx = pad + size / 2, cy = size / 2, rr = size / 2 + 30;
+  for (const btn of Object.keys(BTN_ANGLE)) {
+    const a = BTN_ANGLE[btn] * Math.PI / 180;
+    const x = cx + Math.sin(a) * rr, y = cy - Math.cos(a) * rr;
+    const l = labelEls[btn];
+    const left = Math.sin(a) < 0;
+    l.classList.toggle('l', left);
+    l.style.top = y + 'px';
+    l.style.left = (left ? x - 104 : x) + 'px';
+  }
+}
+
+function renderBindings() {
+  const tb = document.querySelector('#legend tbody');
+  tb.innerHTML = '';
+  for (const btn of ['START', 'BACK', 'UP', 'DOWN', 'LIGHT']) {
+    const [name, act] = buttonText(btn);
+    const tr = document.createElement('tr');
+    if (btn === 'LIGHT') tr.className = 'sys';
+    tr.innerHTML = '<td></td><td></td><td></td>';
+    tr.children[0].textContent = name;
+    const ak = S.steer === 'tilt' ? null : actionKeyFor(btn);
+    for (const k of (ak ? [ak, BTN_KEY[btn]] : [BTN_KEY[btn]])) {
+      const kb = document.createElement('kbd'); kb.textContent = k; tr.children[1].append(kb);
+    }
+    tr.children[2].textContent = act;
+    tb.append(tr);
+    const l = labelEls[btn];
+    l.innerHTML = '<b></b><span></span>';
+    l.firstChild.textContent = name + ' · ' + (ak ? ak + ' ' : '') + BTN_KEY[btn];
+    l.lastChild.textContent = act;
+  }
+  document.getElementById('keyhint').textContent = S.steer === 'tilt'
+    ? 'Tilt mode, while playing: ← → roll the wrist, ↑ pitches down for thrust, ↓ pitches up to brake, Space or a click on the screen is a tap that fires. In menus and on the title screen the arrows press buttons again.'
+    : 'Arrow keys and Space are bound to actions. Switching the layout moves them to other buttons, as the key column shows.';
+  if (chordEnabled()) document.getElementById('keyhint').textContent += S.steer === 'tilt'
+    ? ' Shield chord: press both rotate buttons together (the arrows steer the tilt here, so use the button keys or click).'
+    : ' Shield chord: press both rotate buttons together, ← and → on the keyboard.';
+  placeLabels();
+}
+
+// ---------- event log ----------
+const LOG = [];
+let t0 = performance.now();
+function log(type, key, note, cls) {
+  LOG.unshift({ t: (performance.now() - t0) / 1000, type, key: key || '', note: note || '', cls });
+  if (LOG.length > 11) LOG.length = 11;
+  logEl.innerHTML = '';
+  for (const e of LOG) {
+    const li = document.createElement('li');
+    if (e.cls) li.className = e.cls;
+    li.innerHTML = '<span class="t"></span><span class="ev"></span><span></span><span class="n"></span>';
+    li.children[0].textContent = e.t.toFixed(2);
+    li.children[1].textContent = e.type;
+    li.children[2].textContent = e.key;
+    li.children[3].textContent = e.note;
+    li.title = e.type + ' ' + e.key + ' ' + e.note;
+    logEl.append(li);
+  }
+}
+
+// ---------- firmware model ----------
+// Converts physical presses into Connect IQ style input callbacks.
+const phys = {};
+function physDown(btn) {
+  if (phys[btn]) return;
+  const p = phys[btn] = { t: performance.now(), menuFired: false, timer: 0 };
+  btnEls[btn].classList.add('down');
+  labelEls[btn].classList.add('on');
+  if (btn === 'LIGHT') { log('system', 'LIGHT', 'backlight, never reaches the app', 'fw'); return; }
+  if (btn === 'UP') {
+    p.timer = setTimeout(() => { p.menuFired = true; deliver('onMenu', ''); }, MENU_HOLD_MS);
+    if (S.fwUp === 'held') return; // firmware withholds the press until it knows it is not a long press
+  }
+  deliver('onKeyPressed', KEYCODE[btn]);
+}
+function physUp(btn) {
+  const p = phys[btn];
+  if (!p) return;
+  delete phys[btn];
+  clearTimeout(p.timer);
+  btnEls[btn].classList.remove('down');
+  labelEls[btn].classList.remove('on');
+  if (btn === 'LIGHT') return;
+  if (btn === 'UP' && S.fwUp === 'held') {
+    if (p.menuFired) { log('firmware', 'KEY_UP', 'long press swallowed', 'fw'); return; }
+    deliver('onKeyPressed', 'KEY_UP');
+    deliver('onKeyReleased', 'KEY_UP');
+    deliver('onKey', 'KEY_UP');
+    return;
+  }
+  deliver('onKeyReleased', KEYCODE[btn]);
+  if (!p.menuFired) deliver('onKey', KEYCODE[btn]);
+}
+function releaseAllPhysical() { for (const b of Object.keys(phys)) physUp(b); }
+function deliver(type, key) {
+  const note = handleInput(type, key);
+  if (note !== null) log(type, key, note);
+}
+
+// ---------- game state ----------
+const G = {
+  state: 'title', prevState: 'play', score: 0, lives: 3, wave: 0,
+  h: 0, sx: 0, sy: 0, vx: 0, vy: 0,
+  ast: [], bul: [], par: [],
+  t: 0, lastShot: -9, flameT: 0, invT: 0, deadT: 0, waveT: 0.5, waveMsgT: 0,
+  held: { ROT_L: false, ROT_R: false, FIRE: false },
+  holdT: 0, rotAcc: 0, lastTurn: 0, tiltAcc: 0, thrust: 0,
+  shield: { st: 'ready', t: 0, max: 0 }, rotPressAt: 0, rotPressDir: 0,
+  speedMul: 1, lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, lastThreat: null,
+  upPressAt: null, pendingKick: null, menuIdx: 0,
+};
+const MENU = ['Resume', 'Restart', 'Quit'];
+
+function N() { return +S.headings; }
+function heading() { return 2 * Math.PI * G.h / N(); }
+function clearHeld() { G.held.ROT_L = G.held.ROT_R = G.held.FIRE = false; G.upPressAt = null; G.pendingKick = null; }
+function rnd(a, b) { return a + Math.random() * (b - a); }
+
+function makeAsteroid(size, x, y, vx, vy) {
+  const n = 11, shape = [];
+  for (let i = 0; i < n; i++) shape.push(rnd(0.72, 1.05));
+  return { size, r: SIZES[size].r, x, y, vx, vy, rot: rnd(0, 6.283), spin: rnd(-1, 1), shape };
+}
+function spawnFromRim() {
+  const s = SIZES[0], a = rnd(0, 2 * Math.PI);
+  const d = 1 + s.r * 0.95;
+  const x = Math.sin(a) * d, y = -Math.cos(a) * d;
+  const ta = rnd(0, 2 * Math.PI), tr = rnd(0.1, 0.6);
+  let dx = Math.sin(ta) * tr - x, dy = -Math.cos(ta) * tr - y;
+  const L = Math.hypot(dx, dy), v = rnd(s.v[0], s.v[1]) * G.speedMul;
+  return makeAsteroid(0, x, y, dx / L * v, dy / L * v);
+}
+function startWave() {
+  G.wave++;
+  G.waveScore = G.score; // a restarted wave rolls the score back here, so reshuffling cannot farm points
+  G.speedMul = S.difficulty === 'speed' ? Math.min(1 + SPEED_STEP * (G.wave - 1), SPEED_CAP) : 1;
+  const n = Math.min(2 + G.wave, 8);
+  for (let i = 0; i < n; i++) G.ast.push(spawnFromRim());
+  G.waveMsgT = 1.4;
+}
+function resetShip() { G.sx = 0; G.sy = 0; G.vx = 0; G.vy = 0; G.flameT = 0; G.tiltAcc = 0; G.thrust = 0; G.shield = { st: 'ready', t: 0, max: 0 }; }
+
+// ---------- shield ----------
+function timedShield() { return S.shield === '1' || S.shield === '2'; }
+function chordEnabled() { return timedShield() && S.shieldTrigger !== 'auto'; }
+function activateShield(src) {
+  const sh = G.shield;
+  if (!timedShield() || sh.st !== 'ready') return false;
+  sh.st = 'active'; sh.t = +S.shield; sh.max = +S.shield;
+  if (src === 'auto') log('app', '', 'contact predicted → shield on');
+  return true;
+}
+// Time until relative position p, moving at relative velocity v, first reaches distance R; null if never.
+function contactTime(px, py, vx, vy, R) {
+  const c = px * px + py * py - R * R;
+  if (c <= 0) return 0;
+  const b = px * vx + py * vy;
+  if (b >= 0) return null; // moving apart
+  const v2 = vx * vx + vy * vy, disc = b * b - v2 * c;
+  if (disc < 0) return null; // passes wide
+  return (-b - Math.sqrt(disc)) / v2;
+}
+function imminent() {
+  for (const a of G.ast) {
+    const t = contactTime(a.x - G.sx, a.y - G.sy, a.vx - G.vx, a.vy - G.vy, SHIELD_R + a.r * 0.9);
+    if (t !== null && t < SHIELD_LOOKAHEAD) return true;
+  }
+  if (S.selfShoot === 'on') for (const b of G.bul) {
+    if (b.life <= 0 || b.age < SELF_ARM) continue;
+    const t = contactTime(b.x - G.sx, b.y - G.sy, b.vx - G.vx, b.vy - G.vy, SHIELD_R + BULLET_R);
+    if (t !== null && t < SHIELD_LOOKAHEAD) return true;
+  }
+  return false;
+}
+
+// ---------- autopilot ----------
+function threat(horizon, margin) {
+  let best = null, bt = horizon;
+  for (const a of G.ast) {
+    if (a.dead) continue;
+    const t = contactTime(a.x - G.sx, a.y - G.sy, a.vx - G.vx, a.vy - G.vy, SHIP_R + a.r * 0.9 + margin);
+    if (t !== null && t < bt) { bt = t; best = a; }
+  }
+  return best ? { a: best, t: bt } : null;
+}
+// Does a bullet at (bx,by) with velocity (bvx,bvy) pass through asteroid a within its lifetime?
+// Closest approach of the relative motion, compared with a slightly shrunk hit radius.
+function predictHit(bx, by, bvx, bvy, life, a) {
+  const px = a.x - bx, py = a.y - by, vx = a.vx - bvx, vy = a.vy - bvy, v2 = vx * vx + vy * vy;
+  let t = v2 > 0 ? -(px * vx + py * vy) / v2 : 0;
+  t = Math.max(0, Math.min(life, t));
+  const qx = px + vx * t, qy = py + vy * t, rr = a.r * 0.85 + BULLET_R;
+  return qx * qx + qy * qy < rr * rr;
+}
+// Lead angle: solve |p + u t| = B t for the earliest t > 0 (ship frame; bullets inherit ship velocity).
+function aimSolution(a) {
+  const px = a.x - G.sx, py = a.y - G.sy, ux = a.vx - G.vx, uy = a.vy - G.vy, B = BULLET_V;
+  const qa = ux * ux + uy * uy - B * B, qb = 2 * (px * ux + py * uy), qc = px * px + py * py;
+  let t;
+  if (Math.abs(qa) < 1e-9) t = qb < 0 ? -qc / qb : NaN;
+  else {
+    const disc = qb * qb - 4 * qa * qc;
+    if (disc < 0) return null;
+    const s = Math.sqrt(disc), r = [(-qb - s) / (2 * qa), (-qb + s) / (2 * qa)].filter(x => x > 0);
+    t = r.length ? Math.min(...r) : NaN;
+  }
+  if (!(t > 0)) return null;
+  const ang = Math.atan2(px + ux * t, -(py + uy * t));
+  return { idx: ((Math.round(ang / (2 * Math.PI) * N()) % N()) + N()) % N(), t };
+}
+// Closest-approach gap (beyond contact radius) over the next 2 s if the ship keeps velocity (svx,svy).
+function missDistance(a, svx, svy) {
+  const px = a.x - G.sx, py = a.y - G.sy, vx = a.vx - svx, vy = a.vy - svy, v2 = vx * vx + vy * vy;
+  let t = v2 > 0 ? -(px * vx + py * vy) / v2 : 0;
+  t = Math.max(0, Math.min(2, t));
+  return Math.hypot(px + vx * t, py + vy * t) - SHIP_R - a.r * 0.9;
+}
+function autopilot(dt, turn) {
+  const manualTurn = turn !== 0 || (S.steer === 'tilt' && band(T.roll, TILT.ROLL_DZ, TILT.ROLL_FULL) !== 0);
+
+  if (S.autoRotate === 'on' && !manualTurn) {
+    const th = threat(AIM_HORIZON, 0.03);
+    const sol = th && aimSolution(th.a);
+    if (sol) {
+      if (th.a !== G.lastThreat) { G.lastThreat = th.a; log('autopilot', '', 'threat in ' + th.t.toFixed(1) + ' s, aiming at step ' + sol.idx); }
+      let diff = ((sol.idx - G.h) % N() + N()) % N();
+      if (diff > N() / 2) diff -= N();
+      if (diff !== 0) {
+        G.autoRotAcc += (N() / 2) * dt; // same rate as a held rotate button
+        while (G.autoRotAcc >= 1 && diff !== 0) { const st = Math.sign(diff); G.h = (G.h + st + N()) % N(); diff -= st; G.autoRotAcc -= 1; }
+      } else G.autoRotAcc = 0;
+    } else { G.autoRotAcc = 0; G.lastThreat = null; }
+  }
+
+  if (S.autoShoot === 'on' && !manualTurn && G.t - G.lastAutoShot >= AUTOFIRE && G.bul.length < MAX_BULLETS) {
+    const a0 = heading(), dx = Math.sin(a0), dy = -Math.cos(a0);
+    const bx = G.sx + dx * SHIP_R * 1.2, by = G.sy + dy * SHIP_R * 1.2;
+    const bvx = dx * BULLET_V + G.vx, bvy = dy * BULLET_V + G.vy, life = +S.range / BULLET_V;
+    for (const a of G.ast) {
+      if (a.dead || !predictHit(bx, by, bvx, bvy, life, a)) continue;
+      if (G.bul.some(b => b.life > 0 && predictHit(b.x, b.y, b.vx, b.vy, b.life, a))) continue; // already covered
+      if (tryFire(false)) { G.lastAutoShot = G.t; log('autopilot', '', 'auto-fire, ' + ['large', 'medium', 'small'][a.size] + ' in line'); }
+      break;
+    }
+  }
+
+  if (S.autoThrust === 'on' && !manualTurn && moving() && G.shield.st !== 'active' && G.t - G.lastAutoKick > ESCAPE_INTERVAL) {
+    const th = threat(ESCAPE_HORIZON, 0.02);
+    if (th) {
+      // the ship can only kick forward, so kick only if that widens the closest approach
+      const h = heading(), kx = KICK * Math.sin(h), ky = -KICK * Math.cos(h);
+      const before = missDistance(th.a, G.vx, G.vy), after = missDistance(th.a, G.vx + kx, G.vy + ky);
+      if (after > before + 0.01) {
+        const k = applyKick(); G.lastAutoKick = G.t;
+        log('autopilot', '', 'escape ' + k.note + ', gap ' + before.toFixed(2) + ' → ' + after.toFixed(2) + ' R');
+      }
+    }
+  }
+}
+
+// ---------- asteroid vs asteroid ----------
+function capAsteroid(a) {
+  const vmax = SIZES[a.size].v[1] * G.speedMul, s = Math.hypot(a.vx, a.vy);
+  if (s > vmax) { a.vx *= vmax / s; a.vy *= vmax / s; }
+}
+// Pairwise circle test at full radius. Mass ∝ r² (flat rocks), so a small asteroid is about 1/10 of a large one.
+function asteroidCollisions(born) {
+  if (S.astHits === 'pass') return;
+  const list = G.ast;
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i];
+    if (a.dead || a.ghost > 0) continue;
+    for (let j = i + 1; j < list.length; j++) {
+      const b = list[j];
+      if (b.dead || b.ghost > 0) continue;
+      const dx = b.x - a.x, dy = b.y - a.y, rr = a.r + b.r, d2 = dx * dx + dy * dy;
+      if (d2 >= rr * rr || d2 === 0) continue;
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+      const ia = 1 / (a.r * a.r), ib = 1 / (b.r * b.r), sum = ia + ib;
+      const vn = (b.vx - a.vx) * nx + (b.vy - a.vy) * ny;
+      if (vn < 0) {
+        const jj = -2 * vn / sum; // elastic impulse along the contact normal
+        a.vx -= jj * ia * nx; a.vy -= jj * ia * ny;
+        b.vx += jj * ib * nx; b.vy += jj * ib * ny;
+        capAsteroid(a); capAsteroid(b); // keeps the tunnelling budget; this is where energy is not conserved
+      }
+      const pen = rr - d; // separate in proportion to inverse mass
+      a.x -= nx * pen * ia / sum; a.y -= ny * pen * ia / sum;
+      b.x += nx * pen * ib / sum; b.y += ny * pen * ib / sum;
+      if (S.astHits === 'split' && vn < 0) {
+        // the impulse is applied first, so the fragments fly off along the post-bounce direction
+        for (const o of [a, b]) if (o.size < 2) { o.dead = true; splitAsteroid(o, born); }
+        if (a.dead) break;
+      }
+    }
+  }
+}
+
+function restartWave() {
+  G.bul = []; G.par = []; G.ast = [];
+  resetShip(); clearHeld();
+  G.score = G.waveScore || 0;
+  if (S.asteroids === 'on' && G.wave > 0) { G.wave--; startWave(); }
+  G.invT = 1.5; G.waveT = 1.2;
+}
+
+// ---------- shake detection (models an accelerometer listener at 25 Hz) ----------
+const SHAKE = { RATE: 25, THRESH: 1.5, PEAKS: 3, WINDOW: 0.8, REFRACTORY: 2.0 };
+// samples: lateral acceleration in g with gravity removed. Counts alternating peaks: above-threshold samples whose sign differs from the previous one.
+function detectShake(samples) {
+  let peaks = 0, lastSign = 0, first = -1;
+  for (let i = 0; i < samples.length; i++) {
+    const v = samples[i];
+    if (Math.abs(v) < SHAKE.THRESH) continue;
+    const sg = Math.sign(v);
+    if (sg === lastSign) continue;
+    if (peaks === 0) first = i;
+    peaks++; lastSign = sg;
+    const dur = (i - first) / SHAKE.RATE;
+    if (peaks >= SHAKE.PEAKS && dur <= SHAKE.WINDOW) return { ok: true, peaks, dur };
+  }
+  return { ok: false, peaks };
+}
+let lastShakeAt = -1e9;
+function simulateShake(kind) {
+  const samples = [], n = Math.round(0.6 * SHAKE.RATE);
+  if (kind === 'shake') {
+    const amp = rnd(2.2, 3.0);
+    for (let i = 0; i < n; i++) samples.push(amp * Math.sin(2 * Math.PI * 5 * i / SHAKE.RATE + 0.3)); // 5 Hz back and forth
+  } else {
+    samples.push(0.2, 0.9, 2.4, 1.1, -0.6, -0.3, 0.1, 0, 0, 0, 0, 0, 0, 0, 0); // one sharp flick, then settle
+  }
+  watchEl.classList.remove('buzz-kick', 'buzz-hit');
+  void watchEl.offsetWidth;
+  watchEl.classList.add(kind === 'shake' ? 'buzz-hit' : 'buzz-kick');
+  const res = detectShake(samples), peak = Math.max(...samples.map(Math.abs));
+  setTimeout(() => {
+    if (!res.ok) { log('sensor', '', 'peak ' + peak.toFixed(1) + ' g, ' + res.peaks + ' alternating peak(s) → no shake', 'fw'); return; }
+    const now = performance.now() / 1000;
+    if (now - lastShakeAt < SHAKE.REFRACTORY) { log('sensor', '', 'shake inside 2 s refractory → ignored', 'fw'); return; }
+    lastShakeAt = now;
+    log('sensor', '', res.peaks + ' alternating peaks > ' + SHAKE.THRESH + ' g in ' + res.dur.toFixed(2) + ' s → shake', 'fw');
+    deliver('onShake', '');
+  }, n * 1000 / SHAKE.RATE);
+}
+
+function killShip(cause) {
+  burst(G.sx, G.sy, 18, 0.45, 1.0);
+  G.lives--; G.state = 'dying'; G.deadT = 1.6; clearHeld();
+  buzz('hit');
+  log('app', '', cause + ', ' + G.lives + ' left');
+}
+function updateShield(dt) {
+  const sh = G.shield;
+  if (S.shield === 'perm') { sh.st = 'active'; return; }
+  if (S.shield === 'off') { sh.st = 'ready'; return; }
+  if (sh.st === 'active') {
+    sh.t -= dt;
+    if (sh.t <= 0) { sh.st = 'recharging'; sh.t = +S.recharge; sh.max = +S.recharge; log('app', '', 'shield down, recharging ' + S.recharge + ' s'); }
+  } else if (sh.st === 'recharging') {
+    sh.t -= dt;
+    if (sh.t <= 0) { sh.st = 'ready'; sh.t = 0; log('app', '', 'shield ready'); }
+  }
+  if (sh.st === 'ready' && S.shieldTrigger !== 'chord' && imminent()) activateShield('auto');
+}
+function newGame() {
+  G.score = 0; G.lives = 3; G.wave = 0; G.ast = []; G.bul = []; G.par = []; G.speedMul = 1;
+  G.h = 0; resetShip(); G.invT = 1.5; G.waveT = 0.5; G.state = 'play'; clearHeld();
+}
+function titleDemo() {
+  G.ast = []; G.bul = []; G.par = [];
+  if (S.asteroids === 'on') for (let i = 0; i < 4; i++) G.ast.push(spawnFromRim());
+}
+
+function burst(x, y, n, speed, life) {
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, 2 * Math.PI), v = rnd(0.2, 1) * speed;
+    G.par.push({ x, y, vx: Math.sin(a) * v, vy: -Math.cos(a) * v, life: rnd(life * 0.5, life), max: life });
+  }
+}
+function splitAsteroid(a, out) {
+  burst(a.x, a.y, 5 + a.size * 2, 0.35, 0.5);
+  if (a.size >= 2) return;
+  const ns = a.size + 1, S2 = SIZES[ns];
+  const base = Math.atan2(a.vx, -a.vy);
+  for (const sign of [-1, 1]) {
+    const ang = base + sign * rnd(0.4, 1.0), v = rnd(S2.v[0], S2.v[1]) * G.speedMul;
+    const child = makeAsteroid(ns, a.x, a.y, Math.sin(ang) * v, -Math.cos(ang) * v);
+    child.ghost = 0.4; // siblings start overlapping; without a grace period they would collide with each other at once
+    out.push(child);
+  }
+}
+
+function tryFire(isAuto) {
+  if (G.state !== 'play') return false;
+  if (G.bul.length >= MAX_BULLETS) return false;
+  if (G.t - G.lastShot < (isAuto ? AUTOFIRE : MIN_SHOT)) return false;
+  const a = heading(), dx = Math.sin(a), dy = -Math.cos(a);
+  G.bul.push({ x: G.sx + dx * SHIP_R * 1.2, y: G.sy + dy * SHIP_R * 1.2, vx: dx * BULLET_V + G.vx, vy: dy * BULLET_V + G.vy, life: +S.range / BULLET_V, age: 0 });
+  G.lastShot = G.t;
+  return true;
+}
+
+function applyKick() {
+  const a = heading();
+  const bx = G.vx, by = G.vy;
+  G.vx += KICK * Math.sin(a); G.vy -= KICK * Math.cos(a);
+  let note = 'kick';
+  const sp = Math.hypot(G.vx, G.vy);
+  if (sp > VMAX) { G.vx *= VMAX / sp; G.vy *= VMAX / sp; note = 'kick, capped at VMAX'; }
+  if (S.drag === 'none' && Math.hypot(G.vx, G.vy) < KICK / 2) { G.vx = 0; G.vy = 0; note = 'kick, deadband → stopped'; }
+  G.flameT = 0.15;
+  buzz('kick');
+  return { note, dvx: G.vx - bx, dvy: G.vy - by };
+}
+
+function buzz(kind) {
+  try { if (navigator.vibrate) navigator.vibrate(kind === 'hit' ? 160 : 20); } catch (e) {}
+  watchEl.classList.remove('buzz-kick', 'buzz-hit');
+  void watchEl.offsetWidth;
+  watchEl.classList.add('buzz-' + kind);
+}
+
+// ---------- app input delegate ----------
+// Returns the note to log, or null to skip logging.
+function handleInput(type, key) {
+  const btn = keyToBtn[key];
+  const st = G.state;
+
+  if (st === 'closed') {
+    if (type === 'onKeyPressed' && key === 'KEY_ENTER') { G.state = 'title'; titleDemo(); return 'app launched'; }
+    return type === 'onKeyPressed' || type === 'onTap' ? 'app not running' : null;
+  }
+
+  if (type === 'onShake') {
+    if (S.shake !== 'on') return 'shake setting is off';
+    if (st !== 'play') return st === 'dying' ? 'ignored, ship down' : 'ignored on this screen';
+    restartWave();
+    return 'wave ' + G.wave + ' restarted, new layout, score back to ' + G.score;
+  }
+
+  if (st === 'menu') {
+    if (type === 'onMenu') return 'already in menu';
+    if (type === 'onTap') return 'ignored, use buttons';
+    if (type !== 'onKeyPressed') return type === 'onKey' ? 'menu consumed' : null;
+    if (key === 'KEY_UP') { G.menuIdx = (G.menuIdx + MENU.length - 1) % MENU.length; return 'menu ▲'; }
+    if (key === 'KEY_DOWN') { G.menuIdx = (G.menuIdx + 1) % MENU.length; return 'menu ▼'; }
+    if (key === 'KEY_ESC') { G.state = G.prevState; clearHeld(); return 'menu closed, resume'; }
+    if (key === 'KEY_ENTER') {
+      const item = MENU[G.menuIdx];
+      if (item === 'Resume') { G.state = G.prevState; clearHeld(); return 'resume'; }
+      if (item === 'Restart') { newGame(); return 'restart'; }
+      G.state = 'closed'; G.ast = []; G.bul = []; G.par = []; return 'quit, app exits';
+    }
+    return null;
+  }
+
+  if (st === 'title' || st === 'over') {
+    if ((type === 'onKeyPressed' && key === 'KEY_ENTER') || type === 'onTap') {
+      newGame();
+      return S.steer === 'tilt' ? 'start game, tilt neutral captured' : 'start game';
+    }
+    if (type === 'onKey' && key === 'KEY_ESC') { G.state = 'closed'; G.ast = []; G.par = []; return 'not consumed → onBack → app exits'; }
+    if (type === 'onMenu') return 'ignored on this screen';
+    return type === 'onKeyPressed' ? 'ignored on this screen' : null;
+  }
+
+  // play or dying
+  if (type === 'onTap') {
+    if (S.steer !== 'tilt') return 'not bound in button mode';
+    if (st !== 'play') return 'ignored, ship down';
+    return tryFire(false) ? 'fire' : 'fire blocked (4 bullets max)';
+  }
+  if (type === 'onMenu') {
+    let note = 'menu opened';
+    if (G.pendingKick) {
+      G.vx -= G.pendingKick.dvx; G.vy -= G.pendingKick.dvy;
+      note = 'kick undone, menu opened';
+    }
+    G.prevState = st; G.state = 'menu'; G.menuIdx = 0; clearHeld();
+    return note;
+  }
+  const act = btn ? bindingFor(btn) : null;
+  if (type === 'onKey') return act ? 'consumed (returns true)' : 'not consumed';
+  if (!act) return type === 'onKeyPressed' ? 'no binding' : null;
+
+  if (type === 'onKeyPressed') {
+    if (act === 'KICK') {
+      if (st !== 'play') return 'ignored, ship down';
+      if (S.kickTiming === 'press') { const k = applyKick(); G.pendingKick = k; return k.note; }
+      G.upPressAt = performance.now();
+      return 'kick armed';
+    }
+    G.held[act] = true;
+    if (st !== 'play') return 'ignored, ship down';
+    if (act === 'ROT_L' || act === 'ROT_R') {
+      const other = act === 'ROT_L' ? 'ROT_R' : 'ROT_L';
+      if (G.held[other] && chordEnabled()) {
+        // both rotations held nets zero turn, so the chord is free for the shield;
+        // undo the step the first press made if the two presses were near-simultaneous
+        let note = '';
+        if (performance.now() - G.rotPressAt < CHORD_MS) { G.h = (G.h - G.rotPressDir + N()) % N(); note = ', first step undone'; }
+        return activateShield('chord') ? 'chord → shield on' + note : 'chord, shield ' + G.shield.st + note;
+      }
+      G.rotPressAt = performance.now(); G.rotPressDir = act === 'ROT_R' ? 1 : -1;
+      G.h = (G.h + G.rotPressDir + N()) % N();
+      return act === 'ROT_R' ? 'rotate ↻' : 'rotate ↺';
+    }
+    if (act === 'FIRE') return tryFire(false) ? 'fire' : 'fire blocked (4 bullets max)';
+  }
+  if (type === 'onKeyReleased') {
+    if (act === 'KICK') {
+      G.pendingKick = null;
+      if (S.kickTiming === 'release' && G.upPressAt !== null) {
+        const ms = performance.now() - G.upPressAt;
+        G.upPressAt = null;
+        if (st !== 'play') return null;
+        if (ms < SHORT_TAP_MS) return applyKick().note + ' (' + Math.round(ms) + ' ms tap)';
+        return 'too long for a tap (' + Math.round(ms) + ' ms)';
+      }
+      return null;
+    }
+    G.held[act] = false;
+    return null;
+  }
+  return null;
+}
+
+// ---------- simulation ----------
+function wrap(o, margin) {
+  const d2 = o.x * o.x + o.y * o.y, lim = 1 + margin;
+  if (d2 > lim * lim) {
+    const k = (lim * 0.995) / Math.sqrt(d2);
+    o.x = -o.x * k; o.y = -o.y * k;
+    return true;
+  }
+  return false;
+}
+function segHit(ax, ay, bx, by, cx, cy, rr) {
+  const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy;
+  let t = L2 > 0 ? ((cx - ax) * dx + (cy - ay) * dy) / L2 : 0;
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const px = ax + t * dx - cx, py = ay + t * dy - cy;
+  return px * px + py * py < rr * rr;
+}
+
+function update(dt) {
+  // the wrist is filtered even when paused, so the pad dot always shows what the sensor path would report
+  const tg = tiltTarget(), kf = 1 - Math.exp(-dt / TILT.FILTER);
+  T.roll += (tg.roll - T.roll) * kf; T.pitch += (tg.pitch - T.pitch) * kf;
+
+  const st = G.state;
+  if (st === 'menu' || st === 'closed') return;
+  G.t += dt;
+  const playing = st === 'play';
+
+  if (playing) {
+    // rotation: one step on press (handled in delegate), then continuous after a short hold
+    const turn = (G.held.ROT_R ? 1 : 0) - (G.held.ROT_L ? 1 : 0);
+    if (turn !== G.lastTurn) { G.holdT = 0; G.rotAcc = 0; }
+    G.lastTurn = turn;
+    if (turn !== 0) {
+      G.holdT += dt;
+      if (G.holdT > ROT_DELAY) {
+        G.rotAcc += (N() / 2) * dt; // one full turn every 2 s at any step count
+        while (G.rotAcc >= 1) { G.h = (G.h + turn + N()) % N(); G.rotAcc -= 1; }
+      }
+    }
+    if (G.held.FIRE) tryFire(true);
+    autopilot(dt, turn);
+
+    G.thrust = 0;
+    if (S.steer === 'tilt') {
+      // roll sets a turn rate; heading stays quantized to the step table
+      G.tiltAcc += band(T.roll, TILT.ROLL_DZ, TILT.ROLL_FULL) * (N() / TILT.TURN_PERIOD) * dt;
+      while (G.tiltAcc >= 1) { G.h = (G.h + 1) % N(); G.tiltAcc -= 1; }
+      while (G.tiltAcc <= -1) { G.h = (G.h - 1 + N()) % N(); G.tiltAcc += 1; }
+      const p = band(T.pitch, TILT.PITCH_DZ, TILT.PITCH_FULL);
+      if (p > 0) {
+        // pitch down: continuous thrust along the heading
+        const a = heading();
+        G.vx += TILT.ACC * p * Math.sin(a) * dt; G.vy -= TILT.ACC * p * Math.cos(a) * dt;
+        G.thrust = p;
+      } else if (p < 0) {
+        // pitch up: brake shrinks |v| towards zero and stops there, so the ship can come to a full stop
+        const sp = Math.hypot(G.vx, G.vy);
+        if (sp > 0) { const ns = Math.max(0, sp + TILT.BRAKE * p * dt); G.vx *= ns / sp; G.vy *= ns / sp; }
+      }
+      const sp = Math.hypot(G.vx, G.vy);
+      if (sp > VMAX) { G.vx *= VMAX / sp; G.vy *= VMAX / sp; }
+    }
+
+    if (moving()) {
+      const tau = TAU[S.drag];
+      if (tau > 0) {
+        const f = Math.exp(-dt / tau);
+        G.vx *= f; G.vy *= f;
+        if (G.vx * G.vx + G.vy * G.vy < 1.6e-5) { G.vx = 0; G.vy = 0; }
+      }
+      G.sx += G.vx * dt; G.sy += G.vy * dt;
+      const s = { x: G.sx, y: G.sy };
+      if (wrap(s, SHIP_R)) { G.sx = s.x; G.sy = s.y; }
+    }
+  }
+  G.flameT -= dt; G.invT -= dt; G.waveMsgT -= dt;
+
+  for (const a of G.ast) { a.x += a.vx * dt; a.y += a.vy * dt; a.rot += a.spin * dt; wrap(a, a.r); if (a.ghost > 0) a.ghost -= dt; }
+
+  for (const b of G.bul) {
+    b.px = b.x; b.py = b.y;
+    b.x += b.vx * dt; b.y += b.vy * dt; b.life -= dt; b.age += dt;
+    b.wrapped = wrap(b, 0);
+  }
+
+  // bullet vs asteroid: swept test, because a bullet moves further per frame than a small asteroid's radius
+  const born = [];
+  for (const b of G.bul) {
+    if (b.life <= 0) continue;
+    for (const a of G.ast) {
+      if (a.dead) continue;
+      const rr = a.r + BULLET_R;
+      const hit = b.wrapped
+        ? ((b.x - a.x) ** 2 + (b.y - a.y) ** 2 < rr * rr)
+        : segHit(b.px, b.py, b.x, b.y, a.x, a.y, rr);
+      if (hit) {
+        a.dead = true; b.life = 0;
+        if (st === 'play' || st === 'dying') G.score += SIZES[a.size].pts;
+        splitAsteroid(a, born);
+        break;
+      }
+    }
+  }
+
+  if (playing) updateShield(dt);
+  if (playing && G.shield.st === 'active') {
+    // shielded: elastic collision along the contact normal.
+    // Rigid: the ship has zero inverse mass. By mass: inverse masses from INV_MASS; a ship that cannot move is still rigid.
+    for (const a of G.ast) {
+      if (a.dead) continue;
+      const dx = a.x - G.sx, dy = a.y - G.sy, rr = SHIELD_R + a.r * 0.9, d2 = dx * dx + dy * dy;
+      if (d2 >= rr * rr || d2 === 0) continue;
+      const d = Math.sqrt(d2), nx = dx / d, ny = dy / d;
+      let invA = 1, invS = 0;
+      if (S.bounce === 'mass' && moving()) { invA = INV_MASS[a.size]; invS = SHIP_INV_MASS; }
+      const sum = invA + invS;
+      const vn = (a.vx - G.vx) * nx + (a.vy - G.vy) * ny;
+      if (vn < 0) {
+        const j = -2 * vn / sum; // impulse magnitude, restitution 1
+        a.vx += j * invA * nx; a.vy += j * invA * ny;
+        G.vx -= j * invS * nx; G.vy -= j * invS * ny;
+        // speed caps keep the tunnelling budget intact
+        const vmax = SIZES[a.size].v[1] * G.speedMul, sa = Math.hypot(a.vx, a.vy);
+        if (sa > vmax) { a.vx *= vmax / sa; a.vy *= vmax / sa; }
+        const ss = Math.hypot(G.vx, G.vy);
+        if (ss > VMAX) { G.vx *= VMAX / ss; G.vy *= VMAX / ss; }
+        burst(G.sx + nx * SHIELD_R, G.sy + ny * SHIELD_R, 3, 0.2, 0.3);
+      }
+      // separate the pair, each moving in proportion to its inverse mass
+      const pen = rr - d;
+      a.x += nx * pen * invA / sum; a.y += ny * pen * invA / sum;
+      G.sx -= nx * pen * invS / sum; G.sy -= ny * pen * invS / sum;
+    }
+  } else if (playing && G.invT <= 0) {
+    for (const a of G.ast) {
+      if (a.dead) continue;
+      const rr = SHIP_R + a.r * 0.9;
+      if ((a.x - G.sx) ** 2 + (a.y - G.sy) ** 2 < rr * rr) {
+        a.dead = true; splitAsteroid(a, born);
+        killShip('ship hit');
+        break;
+      }
+    }
+  }
+
+  asteroidCollisions(born);
+
+  if (G.state === 'play' && S.selfShoot === 'on') {
+    for (const b of G.bul) {
+      if (b.life <= 0 || b.age < SELF_ARM) continue;
+      const shielded = G.shield.st === 'active';
+      const rr = (shielded ? SHIELD_R : SHIP_R) + BULLET_R;
+      const hit = b.wrapped
+        ? ((b.x - G.sx) ** 2 + (b.y - G.sy) ** 2 < rr * rr)
+        : segHit(b.px, b.py, b.x, b.y, G.sx, G.sy, rr);
+      if (!hit) continue;
+      b.life = 0;
+      if (shielded) { burst(b.x, b.y, 3, 0.2, 0.3); log('app', '', 'own bullet absorbed by shield'); }
+      else if (G.invT <= 0) { killShip('hit by own bullet'); break; }
+    }
+  }
+
+  G.ast = G.ast.filter(a => !a.dead).concat(born);
+  G.bul = G.bul.filter(b => b.life > 0);
+  for (const p of G.par) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  G.par = G.par.filter(p => p.life > 0);
+
+  if (G.state === 'dying') {
+    G.deadT -= dt;
+    if (G.deadT <= 0) {
+      if (G.lives > 0) { resetShip(); G.invT = 2.5; G.state = 'play'; }
+      else { G.state = 'over'; log('app', '', 'game over, score ' + G.score); }
+    }
+  }
+
+  if (G.state === 'play' && S.asteroids === 'on') {
+    if (G.ast.length === 0) { G.waveT -= dt; if (G.waveT <= 0) { startWave(); G.waveT = 1.2; } }
+    else G.waveT = 1.2;
+  }
+}
+
+// ---------- rendering ----------
+let W = 454;
+function resizeCanvas() {
+  W = S.display === 'mip' ? 260 : 454;
+  cv.width = W; cv.height = W;
+  ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, W);
+}
+const PAL = {
+  amoled: { line: '#e6efff', ship: '#ffffff', flame: '#ffb24a', bullet: '#ffffff', hud: '#c9d4e0', dim: '#7d8a99', accent: '#79e2ee', glow: 'rgba(150,210,255,0.55)', part: '#ffd28a' },
+  mip:    { line: '#ffffff', ship: '#00ffff', flame: '#ffaa00', bullet: '#ffff00', hud: '#ffffff', dim: '#aaaaaa', accent: '#00ffff', glow: null, part: '#ffaa00' },
+};
+const FONT = '"Barlow Semi Condensed", "Arial Narrow", sans-serif';
+
+function shipPath(cx, cy, sz, ang) {
+  const pts = [[0, -1.25], [-0.82, 0.9], [0, 0.5], [0.82, 0.9]];
+  const c = Math.cos(ang), s = Math.sin(ang);
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => {
+    const X = cx + (x * c - y * s) * sz, Y = cy + (x * s + y * c) * sz;
+    i ? ctx.lineTo(X, Y) : ctx.moveTo(X, Y);
+  });
+  ctx.closePath();
+}
+function text(str, x, y, size, color, weight, spacing) {
+  ctx.font = (weight || 600) + ' ' + Math.round(size) + 'px ' + FONT;
+  ctx.fillStyle = color;
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  try { ctx.letterSpacing = (spacing || 0) + 'px'; } catch (e) {}
+  ctx.fillText(str, x, y);
+  try { ctx.letterSpacing = '0px'; } catch (e) {}
+}
+
+function render() {
+  const mip = S.display === 'mip';
+  const P = mip ? PAL.mip : PAL.amoled;
+  const c = W / 2, s = W / 2 - 1;
+  const X = x => c + x * s, Y = y => c + y * s;
+  const lw = mip ? 2 : W / 190;
+
+  // MIP pixels settle slowly, so the previous frame is only partly erased
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = mip ? 'rgba(0,0,0,0.5)' : '#000';
+  ctx.fillRect(0, 0, W, W);
+
+  if (G.state === 'closed') {
+    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, W);
+    text('App closed', c, c - W * 0.04, W * 0.07, P.dim, 600);
+    text('START to relaunch', c, c + W * 0.05, W * 0.05, P.dim, 500);
+    return;
+  }
+
+  ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  if (P.glow) { ctx.shadowColor = P.glow; ctx.shadowBlur = W / 110; }
+
+  // asteroids
+  ctx.strokeStyle = P.line; ctx.lineWidth = lw;
+  for (const a of G.ast) {
+    const n = a.shape.length;
+    ctx.beginPath();
+    for (let i = 0; i < n; i++) {
+      const ang = a.rot + i * 2 * Math.PI / n, r = a.r * a.shape[i];
+      const px = X(a.x + Math.sin(ang) * r), py = Y(a.y - Math.cos(ang) * r);
+      i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+    }
+    ctx.closePath(); ctx.stroke();
+  }
+
+  // bullets
+  ctx.fillStyle = P.bullet;
+  for (const b of G.bul) { ctx.beginPath(); ctx.arc(X(b.x), Y(b.y), Math.max(1.5, BULLET_R * s), 0, 2 * Math.PI); ctx.fill(); }
+
+  // particles
+  ctx.fillStyle = P.part;
+  for (const p of G.par) {
+    ctx.globalAlpha = Math.max(0, p.life / p.max);
+    ctx.fillRect(X(p.x) - lw * 0.6, Y(p.y) - lw * 0.6, lw * 1.2, lw * 1.2);
+  }
+  ctx.globalAlpha = 1;
+
+  // ship
+  const showShip = (G.state === 'play' || (G.state === 'menu' && G.prevState === 'play'));
+  const blink = G.invT > 0 && Math.floor(G.invT / 0.15) % 2 === 0;
+  if (showShip && !blink) {
+    const ang = heading(), sz = SHIP_R * s;
+    if (G.flameT > 0 || G.thrust > 0) {
+      const c2 = Math.cos(ang), s2 = Math.sin(ang);
+      const L = rnd(1.35, 1.75) * (G.flameT > 0 ? 1 : 0.75 + 0.45 * G.thrust);
+      const pts = [[-0.38, 0.62], [0, L], [0.38, 0.62]];
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => {
+        const px = X(G.sx) + (x * c2 - y * s2) * sz, py = Y(G.sy) + (x * s2 + y * c2) * sz;
+        i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
+      });
+      ctx.strokeStyle = P.flame; ctx.lineWidth = lw; ctx.stroke();
+    }
+    shipPath(X(G.sx), Y(G.sy), sz, ang);
+    ctx.strokeStyle = P.ship; ctx.lineWidth = lw * 1.1; ctx.stroke();
+  }
+  if (showShip) {
+    const sh = G.shield, X0 = X(G.sx), Y0 = Y(G.sy), rs = SHIELD_R * s;
+    if (sh.st === 'active') {
+      const warn = timedShield() && sh.t < 0.4 && Math.floor(sh.t / 0.08) % 2 === 0; // flicker before it drops
+      if (!warn) {
+        ctx.strokeStyle = P.accent; ctx.lineWidth = lw;
+        ctx.globalAlpha = 0.6 + 0.25 * Math.sin(G.t * 18);
+        ctx.beginPath(); ctx.arc(X0, Y0, rs, 0, 2 * Math.PI); ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+    } else if (sh.st === 'recharging' && sh.max > 0) {
+      const f = 1 - sh.t / sh.max;
+      ctx.strokeStyle = P.dim; ctx.lineWidth = Math.max(1, lw * 0.6);
+      ctx.beginPath(); ctx.arc(X0, Y0, rs, -Math.PI / 2, -Math.PI / 2 + f * 2 * Math.PI); ctx.stroke();
+    }
+  }
+  ctx.shadowBlur = 0;
+
+  if (S.hitboxes === 'on') {
+    ctx.save(); ctx.lineWidth = 1;
+    const ring = (x, y, r, color, dash) => { ctx.strokeStyle = color; ctx.setLineDash(dash); ctx.beginPath(); ctx.arc(X(x), Y(y), r * s, 0, 2 * Math.PI); ctx.stroke(); };
+    for (const a of G.ast) {
+      ring(a.x, a.y, a.r, '#ff5a5a', [3, 3]);        // bullet and asteroid-asteroid radius
+      ring(a.x, a.y, a.r * 0.9, '#ffb347', [1, 3]);  // ship and shield contact radius
+    }
+    if (showShip) {
+      ring(G.sx, G.sy, SHIP_R, '#5aff8a', [3, 3]);
+      if (G.shield.st === 'active') ring(G.sx, G.sy, SHIELD_R, '#79e2ee', [3, 3]);
+    }
+    ctx.restore();
+  }
+
+  // HUD
+  if (G.state !== 'title') {
+    text(String(G.score), c, W * 0.13, W * 0.085, P.hud, 600, 1);
+    const n = Math.max(0, G.lives - (G.state === 'play' || G.state === 'menu' ? 1 : 0));
+    const isz = W * 0.022, gap = W * 0.06, x0 = c - (n - 1) * gap / 2;
+    ctx.strokeStyle = P.dim; ctx.lineWidth = Math.max(1, lw * 0.7);
+    for (let i = 0; i < n; i++) { shipPath(x0 + i * gap, W * 0.88, isz, 0); ctx.stroke(); }
+  }
+  if (G.state === 'play' && G.waveMsgT > 0) text('WAVE ' + G.wave, c, c + W * 0.2, W * 0.06, P.accent, 600, 3);
+
+  if (G.state === 'title') {
+    ctx.fillStyle = 'rgba(0,0,0,0.45)'; ctx.fillRect(0, 0, W, W);
+    text('ASTEROIDS', c, c - W * 0.08, W * 0.11, P.accent, 700, W * 0.012);
+    text(tier === 'lite' ? 'LITE' : 'PREMIUM', c, c - W * 0.18, W * 0.04, P.dim, 600, W * 0.008);
+    text('START to play', c, c + W * 0.05, W * 0.06, P.hud, 600);
+    text('Layout ' + S.layout + ' · hold UP for menu', c, c + W * 0.15, W * 0.045, P.dim, 500);
+  }
+  if (G.state === 'over') {
+    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(0, 0, W, W);
+    text('GAME OVER', c, c - W * 0.05, W * 0.1, P.accent, 700, W * 0.008);
+    text('START to play again', c, c + W * 0.07, W * 0.055, P.hud, 600);
+    text('BACK to exit', c, c + W * 0.15, W * 0.045, P.dim, 500);
+  }
+  if (G.state === 'menu') {
+    ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, W);
+    text('Paused', c, c - W * 0.24, W * 0.06, P.dim, 600, 2);
+    MENU.forEach((m, i) => {
+      const y = c - W * 0.09 + i * W * 0.12, sel = i === G.menuIdx;
+      if (sel) {
+        ctx.fillStyle = P.accent;
+        const w = W * 0.42, h = W * 0.095;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(c - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(c - w / 2, y - h / 2, w, h);
+        ctx.fill();
+      }
+      text(m, c, y, W * 0.065, sel ? '#000' : P.hud, 600);
+    });
+    text('UP / DOWN · START selects', c, c + W * 0.3, W * 0.04, P.dim, 500);
+  }
+}
+
+// ---------- timer loop (models Timer.Timer at 50 ms) ----------
+let lastT = performance.now(), loopHandle = 0;
+const frames = [], dts = [];
+function tick() {
+  const now = performance.now();
+  const raw = (now - lastT) / 1000;
+  lastT = now;
+  frames.push(now); dts.push([now, raw]);
+  while (frames.length && now - frames[0] > 1000) frames.shift();
+  while (dts.length && now - dts[0][0] > 2000) dts.shift();
+  update(Math.min(raw, DT_CLAMP));
+  render();
+  schedule();
+}
+function schedule() {
+  let ms = 50;
+  if (S.jitter === 'on') { ms += Math.random() * 25; if (Math.random() < 0.04) ms += 90; }
+  loopHandle = setTimeout(tick, ms);
+}
+
+// ---------- telemetry ----------
+const $ = id => document.getElementById(id);
+function telemetry() {
+  const maxMs = dts.length ? Math.max(...dts.map(d => d[1])) * 1000 : 0;
+  $('st-fps').textContent = frames.length + ' fps · max ' + maxMs.toFixed(0) + ' ms';
+  $('st-wave').textContent = G.wave + ' · ×' + G.speedMul.toFixed(2) + (G.speedMul >= SPEED_CAP - 1e-9 ? ' cap' : '');
+  const kick = S.thrust === 'kick';
+  $('st-v').textContent = moving() ? Math.hypot(G.vx, G.vy).toFixed(2) + ' R/s' : 'fixed ship';
+  const tau = TAU[S.drag];
+  $('st-glide').textContent = !kick ? '–' : tau ? (KICK * tau).toFixed(2) + ' R' : 'unbounded';
+  $('st-b').textContent = G.bul.length + ' / ' + MAX_BULLETS + ' · ' + G.ast.length;
+  const sh = G.shield;
+  $('st-sh').textContent = S.shield === 'off' ? 'off' : S.shield === 'perm' ? 'permanent'
+    : sh.st === 'active' ? 'on · ' + sh.t.toFixed(1) + ' s'
+    : sh.st === 'recharging' ? 'recharging · ' + sh.t.toFixed(1) + ' s' : 'ready';
+  $('st-h').textContent = G.h + ' / ' + N() + ' · ' + (G.h * 360 / N()).toFixed(1) + '°';
+  const sgn = v => (v >= 0 ? '+' : '−') + Math.abs(v).toFixed(0);
+  $('st-tilt').textContent = S.steer === 'tilt' ? sgn(T.roll) + '° · ' + sgn(T.pitch) + '°' : 'buttons';
+  const dtMax = dts.length ? Math.min(Math.max(...dts.map(d => d[1])), DT_CLAMP) : 0.05;
+  const vShip = moving() ? VMAX : 0, vSmall = SIZES[2].v[1] * G.speedMul;
+  const closing = (vShip + vSmall) * dtMax, need = SHIP_R + SIZES[2].r;
+  const ok = closing < need;
+  const el = $('st-tunnel');
+  el.classList.toggle('bad', !ok);
+  el.innerHTML = '<span class="pill"></span><span></span>';
+  el.firstChild.textContent = ok ? 'No tunnelling' : 'Tunnelling risk';
+  el.lastChild.textContent = '(' + vShip.toFixed(2) + ' + ' + vSmall.toFixed(2) + ') × ' + dtMax.toFixed(3) + ' s = ' + closing.toFixed(3) + ' R ' + (ok ? '<' : '≥') + ' ' + need.toFixed(3) + ' R';
+}
+
+// ---------- keyboard ----------
+// Remember which button each held key pressed, so a layout change mid-hold releases the right one.
+const keyHeld = {};
+function keyToButton(e) {
+  if (ACTION_KEYS[e.key]) return buttonForAction(ACTION_KEYS[e.key]);
+  return KEYMAP[e.key.toLowerCase()] || null;
+}
+function tiltActive() { return S.steer === 'tilt' && (G.state === 'play' || G.state === 'dying'); }
+window.addEventListener('keydown', e => {
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.target && e.target.tagName === 'INPUT') return; // let keyboard users operate the settings
+  if (e.key.toLowerCase() === 'x') { e.preventDefault(); if (!e.repeat) simulateShake('shake'); return; }
+  if (tiltActive() && (TILT_KEYS[e.key] || e.key === ' ')) {
+    e.preventDefault();
+    if (e.repeat || keyHeld[e.key]) return;
+    if (e.key === ' ') { keyHeld[e.key] = 'tap'; deliver('onTap', ''); }
+    else { keyHeld[e.key] = 'tilt'; T.keys[TILT_KEYS[e.key]] = true; }
+    return;
+  }
+  const btn = keyToButton(e);
+  if (!btn) return;
+  e.preventDefault();
+  if (e.repeat || keyHeld[e.key]) return;
+  keyHeld[e.key] = btn;
+  physDown(btn);
+});
+window.addEventListener('keyup', e => {
+  const btn = keyHeld[e.key];
+  if (!btn) return;
+  e.preventDefault();
+  delete keyHeld[e.key];
+  if (btn === 'tap') return;
+  if (btn === 'tilt') { T.keys[TILT_KEYS[e.key]] = false; return; }
+  if (!Object.values(keyHeld).includes(btn)) physUp(btn);
+});
+function releaseKeys() {
+  for (const k of Object.keys(keyHeld)) delete keyHeld[k];
+  T.keys = { l: false, r: false, f: false, b: false };
+  T.pad = null;
+}
+window.addEventListener('blur', releaseKeys);
+
+document.getElementById('btn-shake').addEventListener('click', e => { simulateShake('shake'); e.currentTarget.blur(); });
+document.getElementById('btn-flick').addEventListener('click', e => { simulateShake('flick'); e.currentTarget.blur(); });
+
+// screen taps
+cv.addEventListener('pointerdown', e => { e.preventDefault(); deliver('onTap', ''); });
+
+// emulated wrist pad
+const pad = document.getElementById('tiltpad'), dot = document.getElementById('tiltdot');
+function padSet(e) {
+  const r = pad.getBoundingClientRect();
+  const nx = Math.max(-1, Math.min(1, (e.clientX - r.left) / r.width * 2 - 1));
+  const ny = Math.max(-1, Math.min(1, (e.clientY - r.top) / r.height * 2 - 1));
+  T.pad = { roll: nx * TILT.RANGE, pitch: ny * TILT.RANGE }; // dragging down = pitch down = thrust
+}
+pad.addEventListener('pointerdown', e => { e.preventDefault(); try { pad.setPointerCapture(e.pointerId); } catch (_) {} pad.classList.add('drag'); padSet(e); });
+pad.addEventListener('pointermove', e => { if (T.pad) padSet(e); });
+const padEnd = () => { T.pad = null; pad.classList.remove('drag'); };
+pad.addEventListener('pointerup', padEnd);
+pad.addEventListener('pointercancel', padEnd);
+function drawPad() {
+  if (S.steer === 'tilt') {
+    dot.style.left = (50 + T.roll / TILT.RANGE * 50) + '%';
+    dot.style.top = (50 + T.pitch / TILT.RANGE * 50) + '%';
+  }
+  requestAnimationFrame(drawPad);
+}
+requestAnimationFrame(drawPad);
+let lastPointer = false;
+document.addEventListener('pointerdown', () => { lastPointer = true; }, true);
+document.addEventListener('keydown', () => { lastPointer = false; }, true);
+window.addEventListener('blur', releaseAllPhysical);
+document.addEventListener('visibilitychange', () => { if (document.hidden) releaseAllPhysical(); });
+window.addEventListener('resize', placeLabels);
+
+// ---------- boot ----------
+function start(data) {
+  if (data && data.S) Object.assign(S, data.S);
+  resizeCanvas();
+  refreshSettingsUI();
+  try { if (localStorage.getItem(TIER_KEY) === 'lite') applyTier('lite'); } catch (e) {}
+  titleDemo();
+  log('app', '', 'onStart, timer started at 50 ms');
+  clearTimeout(loopHandle);
+  lastT = performance.now();
+  schedule();
+  setInterval(telemetry, 250);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeLabels);
+}
+try { window.claude?.hot?.snapshot?.(() => ({ S })); } catch (e) {}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+})();
+</script>
+
+</body></html>
