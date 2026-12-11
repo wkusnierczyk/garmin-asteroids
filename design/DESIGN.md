@@ -1,7 +1,7 @@
 # Wrist Asteroids. Design
 
 Status: Ready to build  
-Version: 1.6 (the ship is a space shuttle)  
+Version: 1.7 (a simpler shuttle, and a line for its flame)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -475,7 +475,7 @@ pitch up    = band(pitch, 5°, 22°) < 0 → |v| ← max(0, |v| − 0.9 · |p| �
 - Roll sets a turn rate, not a heading. The heading stays on the step table, so aiming matches button mode, and the deadzone stops sensor noise from making the ship creep.
 - Pitch-up brakes towards zero and stops there, so the ship can come to a full stop. This solves the inexact-stop problem of quantized kicks.
 - Sensor values pass a low-pass filter with τ = 0.12 s.
-- The flame length scales with thrust.
+- The flame's width scales with thrust (§15.2).
 - In tilt mode the rotate buttons stay active, and tap fires.
 - The autopilot treats tilt roll outside the deadzone as manual steering (§13).
 
@@ -590,8 +590,8 @@ The palette is a `jsonData` resource: the AMOLED one in `resources/`, the MIP on
 
 ### 15.2 Shapes
 
-- **Ship:** a space shuttle seen from above, in outline only (owner, 2026-12-11): a slim body, swept wings and the engines' block at the tail, the polygon in [Appendix A.2](#a2-ship). The body is no slimmer because the hull is only some 25 pixels wide, 17 on the smaller MIP screens, and its two sides would run together. The simulator still draws its placeholder, (0, −1.25), (−0.82, 0.9), (0, 0.5), (0.82, 0.9), which is close to the 1979 original's notched triangle (§15.5). Whatever the shape, keep it within the hull circle `SHIP_R` and keep the nose at 1.2·`SHIP_R`, so collisions and bullet spawning are unaffected. The spare-lives icons use the same shape.
-- **Flame:** two tongues from the tail, (−0.2, 1.0), (−0.12, L), (0, 1.1), (0.12, L), (0.2, 1.0), with L from 1.35 to 1.75, times (0.75 + 0.45·thrust) when driven by tilt.
+- **Ship:** a space shuttle seen from above, in outline only (owner, 2026-12-11): a slim body and swept wings, ending with the tail on one flat line, the polygon in [Appendix A.2](#a2-ship). The body is no slimmer because the hull is only some 25 pixels wide, 17 on the smaller MIP screens, and its two sides would run together. The simulator still draws its placeholder, (0, −1.25), (−0.82, 0.9), (0, 0.5), (0.82, 0.9), which is close to the 1979 original's notched triangle (§15.5). Whatever the shape, keep it within the hull circle `SHIP_R` and keep the nose at 1.2·`SHIP_R`, so collisions and bullet spawning are unaffected. The spare-lives icons use the same shape.
+- **Flame:** a line behind the back and parallel to it, from (−F, 1) to (F, 1), with F flickering from 0.4 to 0.5, times (0.75 + 0.45·thrust) when driven by tilt, so always narrower than the wings (owner, 2026-12-11).
 - **Bullets:** filled circles of radius max(1.5 px, `BULLET_R`·s).
 - **Particles:** small squares fading over 0.3 to 1.0 s. Bursts: 5 + 2·size per asteroid destroyed, 18 for the ship, 3 for each shield or bullet impact.
 
@@ -901,7 +901,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 | `VMAX` | 0.6 |
 | Stop threshold | \|v\| < 0.004 |
 | Flame after kick | 0.15 |
-| Silhouette (§15.2) | (0, −1.2), (0.27, −0.75), (0.3, −0.1), (0.52, 0.22), (0.82, 0.56), (0.34, 0.7), (0.38, 0.92), and the last six mirrored, in units of `SHIP_R`, the nose up |
+| Silhouette (§15.2) | (0, −1.2), (0.27, −0.75), (0.3, −0.05), (0.74, 0.67), and the last three mirrored, in units of `SHIP_R`, the nose up |
 | `ROT_DELAY` | 0.15 |
 | Rotation rate | N/2 steps per second |
 
