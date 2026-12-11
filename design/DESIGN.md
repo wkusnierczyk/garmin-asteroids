@@ -1,7 +1,7 @@
 # Wrist Asteroids. Design
 
 Status: Ready to build  
-Version: 1.5 (what the first build settled)  
+Version: 1.6 (the ship is a space shuttle)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -590,7 +590,7 @@ The palette is a `jsonData` resource: the AMOLED one in `resources/`, the MIP on
 
 ### 15.2 Shapes
 
-- **Ship:** our own silhouette, a long nose over two short wings and a flat tail: the polygon in [Appendix A.2](#a2-ship), proposed in the first build and the owner's to confirm. It has seven edges because the hull is only some 25 pixels wide. The simulator still draws its placeholder, (0, −1.25), (−0.82, 0.9), (0, 0.5), (0.82, 0.9), which is close to the 1979 original's notched triangle (§15.5). Whatever the shape, keep it within the hull circle `SHIP_R` and keep the nose at 1.2·`SHIP_R`, so collisions and bullet spawning are unaffected. The spare-lives icons use the same shape.
+- **Ship:** a space shuttle seen from above, in outline only (owner, 2026-12-11): a slim body, swept wings and the engines' block at the tail, the polygon in [Appendix A.2](#a2-ship). The body is no slimmer because the hull is only some 25 pixels wide, 17 on the smaller MIP screens, and its two sides would run together. The simulator still draws its placeholder, (0, −1.25), (−0.82, 0.9), (0, 0.5), (0.82, 0.9), which is close to the 1979 original's notched triangle (§15.5). Whatever the shape, keep it within the hull circle `SHIP_R` and keep the nose at 1.2·`SHIP_R`, so collisions and bullet spawning are unaffected. The spare-lives icons use the same shape.
 - **Flame:** two tongues from the tail, (−0.2, 1.0), (−0.12, L), (0, 1.1), (0.12, L), (0.2, 1.0), with L from 1.35 to 1.75, times (0.75 + 0.45·thrust) when driven by tilt.
 - **Bullets:** filled circles of radius max(1.5 px, `BULLET_R`·s).
 - **Particles:** small squares fading over 0.3 to 1.0 s. Bursts: 5 + 2·size per asteroid destroyed, 18 for the ship, 3 for each shield or bullet impact.
@@ -847,7 +847,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Item | Status | Notes |
 |---|---|---|
 | Name and trademark | Open | "Asteroids" is a trademark held by Atari. Do not use it as the store name, and rename the repository once the product has its name, and replace the on-screen "ASTEROIDS" title with the final product name. Get advice if in doubt; this is not legal advice. |
-| Visual similarity to the original | Open | The ship has a silhouette of its own since 1.5 (§15.2). The §15.5 review gate, before M2, is still to pass. |
+| Visual similarity to the original | Open | The ship is a space shuttle in outline since 1.6 (§15.2). The §15.5 review gate, before M2, is still to pass. |
 | Two- and three-button touch watches | Open | §3.1 admits them, but nothing in §6 lets them kick or turn both ways. Left out until there are touch controls. |
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
 | Two-button chords | M0 | Needed for the shield chord and for rotating while firing. |
@@ -901,7 +901,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 | `VMAX` | 0.6 |
 | Stop threshold | \|v\| < 0.004 |
 | Flame after kick | 0.15 |
-| Silhouette (§15.2) | (0, −1.2), (0.36, 0.1), (0.9, 0.42), (0.3, 0.9), (−0.3, 0.9), (−0.9, 0.42), (−0.36, 0.1), in units of `SHIP_R`, the nose up |
+| Silhouette (§15.2) | (0, −1.2), (0.27, −0.75), (0.3, −0.1), (0.52, 0.22), (0.82, 0.56), (0.34, 0.7), (0.38, 0.92), and the last six mirrored, in units of `SHIP_R`, the nose up |
 | `ROT_DELAY` | 0.15 |
 | Rotation rate | N/2 steps per second |
 
