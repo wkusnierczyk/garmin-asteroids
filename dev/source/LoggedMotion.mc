@@ -16,6 +16,11 @@ class LoggedMotion extends Motion {
         Motion.initialize();
     }
 
+    // The Sensor page needs the samples with tilt and shake both off too.
+    function listens() as Boolean {
+        return logging;
+    }
+
     function onSamples(data as Sensor.SensorData) as Void {
         var accel = data.accelerometerData;
         if (logging && accel != null) {
