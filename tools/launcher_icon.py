@@ -50,8 +50,8 @@ def render(size):
             p += p[:2]
         draw.line(p, fill=colour, width=width, joint='curve')
 
-    shape(rock(7, 1), 0.75, 0.25, 0.17, 0, ROCK)
-    shape(rock(41, 1), 0.21, 0.30, 0.10, 0, ROCK)
-    shape([(-0.2, 1.1), (0, 1.6), (0.2, 1.1)], 0.43, 0.62, 0.24, 0.6, FLAME, closed=False)
-    shape(hull(), 0.43, 0.62, 0.24, 0.6, SHIP)
+    shape(rock(7, 1), 0.28, 0.25, 0.16, 0, ROCK)
+    shape(rock(41, 1), 0.85, 0.66, 0.09, 0, ROCK)
+    shape([(-0.2, 1.1), (0, 1.5), (0.2, 1.1)], 0.52, 0.55, 0.31, 0.6, FLAME, closed=False)
+    shape(hull(), 0.52, 0.55, 0.31, 0.6, SHIP)
     return image.resize((size, size), Image.LANCZOS)
