@@ -1,7 +1,7 @@
 # Wrist Asteroids. Design
 
 Status: Ready to build  
-Version: 1.7 (a simpler shuttle, and a line for its flame)  
+Version: 1.8 (the ship and its flame settled)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -543,7 +543,7 @@ Only when the ship can move, the shield is not active, and at least 0.35 s have 
 
 1. Find the asteroid with the earliest hull contact within 0.9 s (margin 0.02).
 2. Compare the closest-approach gap over the next 2 s with the current velocity and with one forward kick added ([missDistance](#b5-missdistance)).
-3. Kick only if the gap widens by more than 0.01 R. The ship can only kick forward, so this is the whole decision.
+3. Kick only if the gap widens by more than 0.01 R. The ship can only kick forward, so this is the whole decision. The kick's flame is orange instead of red (§15.2).
 
 ## 14. Game states and flow
 
@@ -580,7 +580,8 @@ Vector lines on black. Line width W/190 on AMOLED (about 2.4 px at 454) and 2 px
 |---|---|---|
 | Asteroids | #E6EFFF | white |
 | Ship | white | cyan |
-| Flame | #FFB24A | orange (#FFAA00) |
+| Flame, the player's kick or tilt | #FF5A4A | red (#FF0000) |
+| Flame, the autopilot's kick | #FFB24A | orange (#FFAA00) |
 | Bullets | white | yellow |
 | HUD text | #C9D4E0 | white |
 | Dim text, lives, recharge arc | #7D8A99 | grey (#AAAAAA) |
@@ -590,8 +591,8 @@ The palette is a `jsonData` resource: the AMOLED one in `resources/`, the MIP on
 
 ### 15.2 Shapes
 
-- **Ship:** a space shuttle seen from above, in outline only (owner, 2026-12-11): a slim body and swept wings, ending with the tail on one flat line, the polygon in [Appendix A.2](#a2-ship). The body is no slimmer because the hull is only some 25 pixels wide, 17 on the smaller MIP screens, and its two sides would run together. The simulator still draws its placeholder, (0, −1.25), (−0.82, 0.9), (0, 0.5), (0.82, 0.9), which is close to the 1979 original's notched triangle (§15.5). Whatever the shape, keep it within the hull circle `SHIP_R` and keep the nose at 1.2·`SHIP_R`, so collisions and bullet spawning are unaffected. The spare-lives icons use the same shape.
-- **Flame:** a line behind the back and parallel to it, from (−F, 1) to (F, 1), with F flickering from 0.4 to 0.5, times (0.75 + 0.45·thrust) when driven by tilt, so always narrower than the wings (owner, 2026-12-11).
+- **Ship:** a space shuttle seen from above, in outline only (owner, 2026-12-11): a slim body and swept wings, ending with the tail on one flat line, the polygon in [Appendix A.2](#a2-ship). The body is no slimmer because the hull is only some 25 pixels wide, 17 on the smaller MIP screens, and its two sides would run together. Whatever the shape, keep it within the hull circle `SHIP_R` and keep the nose at 1.2·`SHIP_R`, so collisions and bullet spawning are unaffected. The spare-lives icons use the same shape.
+- **Flame:** a line behind the back and parallel to it, from (−F, 0.9) to (F, 0.9), with F flickering from 0.4 to 0.5, times (0.75 + 0.45·thrust) when driven by tilt, so always narrower than the wings. Red when the player kicks or thrusts, orange when the autopilot kicks (§13.3), so that the assist shows (owner, 2026-12-11).
 - **Bullets:** filled circles of radius max(1.5 px, `BULLET_R`·s).
 - **Particles:** small squares fading over 0.3 to 1.0 s. Bursts: 5 + 2·size per asteroid destroyed, 18 for the ship, 3 for each shield or bullet impact.
 
