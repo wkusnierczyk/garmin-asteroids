@@ -47,11 +47,11 @@ module Edition {
     }
 
     function motion() as NoMotion {
-        return isPremium() ? new Motion() : new NoMotion();
+        return isPremium() ? new LoggedMotion() : new NoMotion();
     }
 
     function probe() as NoProbe {
-        return new NoProbe();
+        return new Probe();
     }
 
 }
