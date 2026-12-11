@@ -995,7 +995,7 @@ function handleInput(type, key) {
 
   // play or dying
   if (type === 'onTap') {
-    if (S.steer !== 'tilt') return 'not bound in button mode';
+    if (S.steer !== 'tilt') return 'touch is off in play with buttons (6.6)';
     if (st !== 'play') return 'ignored, ship down';
     return tryFire(false) ? 'fire' : 'fire blocked (4 bullets max)';
   }

@@ -147,3 +147,7 @@ These are the hardware probes of `design/DESIGN.md`, 18.3. Photograph the page f
    samples, so stop right after each. `new in N% of frames` says whether the accelerometer keeps up
    with tilt steering.
 4. Play for five minutes without stopping: does the screen stay lit?
+5. *Touch*: in a game with buttons, tap and swipe the screen: nothing should happen. On the title
+   and game-over screens a tap starts a game; with tilt steering (Premium) a tap fires. Then turn
+   touch off with the watch's own hot key (LIGHT + BACK), play to game over and quit: is touch still
+   off?

@@ -68,7 +68,7 @@ Two separate store listings with separate app IDs. Garmin's monetization has no 
 | Weapons | Range 1.5 R | Range ½, 1, 1.5 or 2 R, optional self-hit |
 | Waves | More asteroids and faster | Same, plus shake to restart the wave |
 | Asteroid vs asteroid | Pass through (as in the arcade original) | Pass through, bounce or split |
-| Ship protection | None, contact kills | Shield with duration, recharge, trigger and bounce settings |
+| Ship protection | None, contact kills | Shield with duration, recharge and bounce settings |
 | Assists | None | Auto-shoot, auto-rotate, auto-thrust |
 | Settings | None of its own. The on-watch Settings menu lists Premium's settings as inert rows marked `· Premium`; no phone settings (§16.3) | Phone settings and the same on-watch Settings menu, live |
 | About | Last item of the Settings menu: version, build commit, contact | Same |
@@ -239,8 +239,9 @@ LIGHT is handled by the firmware and never reaches the app.
 | DOWN + START | locks or unlocks the watch | both rotate buttons of layout B together, which is why there is no shield chord (§10.3) |
 | Long DOWN, about 1 s | Do Not Disturb on or off; the game still gets the key and the ship goes on turning | holding DOWN to rotate ↺ (§6.3) |
 | LIGHT + BACK | touch screen on or off | firing with BACK (layout B) while LIGHT is pressed |
+| Long START | the watch's controls menu; the game loses the screen | holding START: autofire in layout A, rotating ↻ in layout B |
 
-Holding a rotate button keeps turning, in both layouts, and leaving the game is through the pause menu, never a long BACK (owner, 2026-12-11, #22). The store text names the hot keys a player may want to turn off.
+Holding a rotate button keeps turning, in both layouts, and leaving the game is through the pause menu, never a long BACK (owner, 2026-12-11, #22). The README says which hot keys a player may want to turn off, and the store texts (M2, M4) will.
 
 **Validate on hardware (M0):** whether `onKeyPressed` and `onKeyReleased` are delivered for all five buttons, the exact event sequence for a long UP press (some firmware may withhold the UP press until release), and whether two buttons pressed together arrive as two independent presses.
 
@@ -262,7 +263,7 @@ Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`. A new act
 
 - A press rotates one step immediately, so taps give precise single steps.
 - After the button has been held for `ROT_DELAY` = 0.15 s, rotation continues at N/2 steps per second, which is one full turn every 2 s at any step count.
-- Holding both rotate buttons gives turn = 0. There is no shield chord: DOWN and START together lock the watch (§6.1).
+- Holding both rotate buttons gives turn = 0. There is no shield chord: in layout B, the rotate buttons DOWN and START together lock the watch (§6.1).
 
 ### 6.4 Fire
 
@@ -284,7 +285,7 @@ If the firmware turns out to withhold the UP press until release, both modes bec
 
 Premium tilt mode uses a screen tap to fire. On the title and game-over screens a tap starts a game in both builds. In the pause menu, Menu2 handles touch natively.
 
-Touch is off while a game is played, unless tilt steering is on, whose fire is a tap (#22): `WatchUi.configureTouchEvents({:enabled => false})`, for watch apps in the foreground (the epix Pro among the supported devices). It is on again on the title and game-over screens, in the menus and when the app leaves. A stray touch or swipe then does nothing in play.
+Touch is off while a game is played, unless tilt steering is on, whose fire is a tap (#22): `WatchUi.configureTouchEvents({:enabled => false})`, for watch apps in the foreground (the epix Pro among the supported devices). It is on again on the title and game-over screens, in the menus and when the app leaves. A stray touch or swipe then does nothing in play. **Validate on the watch:** that taps and swipes do nothing in play with buttons, that a tap starts a game on the title and game-over screens and fires with tilt steering, and whether the game turning touch on again overrides a player who turned it off with the LIGHT + BACK hot key (`docs/development.md`, *What to find out on the watch*).
 
 ## 7. Ship physics
 

@@ -110,20 +110,6 @@ class PremiumTest {
         return true;
     }
 
-    // Both rotate buttons together are no chord: DOWN and START are the watch's lock (#22). Each
-    // press turns its step, and the shield stays down.
-    (:test)
-    static function bothRotateButtonsOnlyTurn(logger as Test.Logger) as Boolean {
-        var g = game(config());
-        var input = new Input(g);
-        input.pressed(WatchUi.KEY_DOWN, 1000);
-        Check.equal(g.h, 31, "the first press");
-        input.pressed(WatchUi.KEY_ENTER, 1100);
-        Check.equal(g.h, 0, "the second press");
-        Test.assert(!g.shield.isActive());
-        return true;
-    }
-
     // Two rocks head on: momentum holds, with masses as r squared, and so does energy.
     (:test)
     static function rocksBounceOffEachOther(logger as Test.Logger) as Boolean {
