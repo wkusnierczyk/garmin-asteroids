@@ -47,6 +47,10 @@ class Motion extends NoMotion {
     private var _neutralPitch as Float = 0.0;
     private var _hold as Float = 0.0;
     private var _shaken as Boolean = false;
+    // Whether a shake counts. The listener runs for tilt alone too, and a shake found then is
+    // dropped while the setting is off and when it turns on, or turning it on would restart a
+    // wave for a shake made before.
+    private var _shake as Boolean = false;
     // The two axes of the watch's face, since a shake may go along either.
     private var _alongX as ShakeDetector = new ShakeDetector();
     private var _alongY as ShakeDetector = new ShakeDetector();
@@ -58,6 +62,14 @@ class Motion extends NoMotion {
     function run(on as Boolean, cfg as Config) as Void {
         var want = on && (cfg.tilt || cfg.shake);
         _tilt = want && cfg.tilt;
+        var shake = want && cfg.shake;
+        if (shake != _shake) {
+            _shaken = false;
+        }
+        _shake = shake;
+        if (!shake) {
+            _shaken = false;
+        }
         if (want == _on) {
             return;
         }

@@ -1,7 +1,7 @@
 # Wrist Asteroids. Design
 
 Status: Ready to build  
-Version: 1.8 (the ship and its flame settled)  
+Version: 1.8.1 (the auto shield ignores rocks shot in the frame)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -429,7 +429,7 @@ A collision while recharging kills. Respawn and a new game reset the shield to r
 
 ### 10.3 Triggers
 
-**Auto.** Each frame, for every asteroid, solve the time t at which the relative motion first reaches the shield contact distance `SHIELD_R` + 0.9·r ([contactTime](#b2-contacttime)). If any t < `SHIELD_LOOKAHEAD` = 0.2 s, activate. The lookahead must be longer than `DT_CLAMP`, or a fast contact can land between two frames before the shield is up. Because the test uses relative velocity, rocks that will pass wide or are moving away do not waste the shield. With self-hit on, armed own bullets are included.
+**Auto.** Each frame, for every asteroid not shot in that frame, solve the time t at which the relative motion first reaches the shield contact distance `SHIELD_R` + 0.9·r ([contactTime](#b2-contacttime)). If any t < `SHIELD_LOOKAHEAD` = 0.2 s, activate. The lookahead must be longer than `DT_CLAMP`, or a fast contact can land between two frames before the shield is up. Because the test uses relative velocity, rocks that will pass wide or are moving away do not waste the shield. With self-hit on, armed own bullets are included.
 
 **Chord.** Pressing both rotate buttons activates the shield. The first of the two presses has already rotated one step, so if the second arrives within `CHORD_MS` = 150 ms, that step is undone. Validate on hardware that two simultaneous presses are delivered (§6.1).
 
