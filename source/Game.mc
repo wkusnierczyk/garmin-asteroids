@@ -63,6 +63,8 @@ class Game {
     var t as Float = 0.0;
     var lastShot as Float = -9.0;
     var flameT as Float = 0.0;
+    // Whether the last kick was the autopilot's, which sets it after the kick.
+    var autoKick as Boolean = false;
     var invT as Float = 0.0;
     var deadT as Float = 0.0;
     var waveT as Float = FIRST_WAVE_DELAY;
@@ -237,6 +239,7 @@ class Game {
         kickX = vx - wasX;
         kickY = vy - wasY;
         flameT = FLAME;
+        autoKick = false;
         Feedback.kick();
     }
 

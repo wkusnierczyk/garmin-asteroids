@@ -150,6 +150,7 @@ class Autopilot extends NoAutopilot {
         var before = missDistance(g, i, 0.0);
         if (missDistance(g, i, Physics.KICK) > before + ESCAPE_GAIN) {
             g.kick();
+            g.autoKick = true;
             _lastKick = g.t;
         }
     }
