@@ -1,0 +1,19 @@
+<resources>
+    <!-- The AMOLED palette (design/DESIGN.md, 15.1). JSON has no hexadecimal, so in order:
+         rock E6EFFF, scenery 3A4450, ship FFFFFF, flame FFB24A, bullet FFFFFF, text C9D4E0, dim 7D8A99, accent 79E2EE, spark FFD28A.
+         fades: 1 if the screen can dim a colour by degrees. pen: the line's width in pixels, or 0
+         for a 190th of the screen's. -->
+    <jsonData id="Palette">{
+        "rock": 15134719,
+        "scenery": 3818576,
+        "ship": 16777215,
+        "flame": 16757322,
+        "bullet": 16777215,
+        "text": 13227232,
+        "dim": 8227481,
+        "accent": 7987950,
+        "spark": 16765578,
+        "fades": 1,
+        "pen": 0
+    }</jsonData>
+</resources>

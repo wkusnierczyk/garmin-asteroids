@@ -1,0 +1,4 @@
+<properties>
+    <!-- The development build's switch: 0 plays as Lite, 1 as Premium. -->
+    <property id="devPremium" type="number">1</property>
+</properties>

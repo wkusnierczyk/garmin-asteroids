@@ -1,0 +1,90 @@
+<strings>
+    <!-- No name is settled yet (design/DESIGN.md, 19), and make export refuses this one. It must not
+         contain the name of the 1979 arcade game, which is a trademark (15.5). -->
+    <string id="AppName">Working Title</string>
+    <!-- The title screen's. -->
+    <string id="Title">WORKING TITLE</string>
+
+    <string id="StartPrompt">START to play</string>
+    <string id="TitleHint">In play, hold UP for menu</string>
+    <string id="WaveMessage">WAVE $1$</string>
+    <string id="GameOver">GAME OVER</string>
+    <string id="BestScore">Best $1$</string>
+    <string id="AgainPrompt">START to play again</string>
+    <string id="ExitHint">BACK to exit</string>
+
+    <string id="Paused">Paused</string>
+    <string id="MenuResume">Resume</string>
+    <string id="MenuRestart">Restart</string>
+    <string id="MenuSettings">Settings</string>
+    <string id="MenuQuit">Quit</string>
+
+    <!-- A setting Lite only shows: its value, marked. -->
+    <string id="LockedValue">$1$ · Premium</string>
+
+    <string id="AboutTitle">About</string>
+    <string id="AboutSubLabel">Build information</string>
+    <string id="AboutVersion">Version</string>
+    <string id="AboutBuild">Build</string>
+    <string id="AboutContact">Contact</string>
+    <string id="AboutContactAddress">wacus@pm.me</string>
+    <!-- Fallbacks, for a build that does not go through make: STAMP in the Makefile. -->
+    <string id="AppVersion">Unknown</string>
+    <string id="AppCommit">Unknown</string>
+
+    <!-- The settings' names and values (16.1), Premium's, which Lite's menu shows locked. -->
+    <string id="ValueOff">Off</string>
+    <string id="ValueOn">On</string>
+    <string id="SettingLayout">Button layout</string>
+    <string id="LayoutA">A</string>
+    <string id="LayoutB">B</string>
+    <string id="SettingSteer">Steering</string>
+    <string id="SteerButtons">Buttons</string>
+    <string id="SteerTiltAndTap">Tilt and tap</string>
+    <string id="SettingThrust">Thrust on UP</string>
+    <string id="ThrustKickOnTap">Kick on tap</string>
+    <string id="SettingKickTiming">Kick fires</string>
+    <string id="KickTimingOnShortRelease">On short release</string>
+    <string id="KickTimingOnPress">On press</string>
+    <string id="SettingHeadings">Heading steps</string>
+    <string id="Headings16">16</string>
+    <string id="Headings32">32</string>
+    <string id="Headings64">64</string>
+    <string id="SettingShake">Shake restarts wave</string>
+    <string id="SettingRange">Shot range</string>
+    <string id="RangeHalfR">0.5 R</string>
+    <string id="Range1R">1 R</string>
+    <string id="RangeOneandhalfR">1.5 R</string>
+    <string id="Range2R">2 R</string>
+    <string id="SettingSelfShoot">Own bullets hit ship</string>
+    <string id="SettingAutoShoot">Auto-shoot</string>
+    <string id="SettingAutoRotate">Auto-rotate</string>
+    <string id="SettingAutoThrust">Auto-thrust</string>
+    <string id="SettingShield">Shield</string>
+    <string id="Shield1S">1 s</string>
+    <string id="Shield2S">2 s</string>
+    <string id="ShieldPermanent">Permanent</string>
+    <string id="SettingRecharge">Shield recharge</string>
+    <string id="Recharge2S">2 s</string>
+    <string id="Recharge4S">4 s</string>
+    <string id="Recharge8S">8 s</string>
+    <string id="SettingShieldTrigger">Shield trigger</string>
+    <string id="ShieldTriggerAuto">Auto</string>
+    <string id="ShieldTriggerChord">Chord</string>
+    <string id="ShieldTriggerBoth">Both</string>
+    <string id="SettingBounce">Shield bounce</string>
+    <string id="BounceRigidShip">Rigid ship</string>
+    <string id="BounceByMass">By mass</string>
+    <string id="SettingAsteroids">Rocks</string>
+    <string id="SettingAstHits">Rock against rock</string>
+    <string id="AstHitsPassThrough">Pass through</string>
+    <string id="AstHitsBounce">Bounce</string>
+    <string id="AstHitsSplit">Split</string>
+    <string id="SettingDifficulty">Later waves</string>
+    <string id="DifficultyMoreRocks">More rocks</string>
+    <string id="DifficultyMoreAndFaster">More and faster</string>
+    <string id="SettingDrag">Drag</string>
+    <string id="DragNone">None</string>
+    <string id="DragLight">Light</string>
+    <string id="DragArcade">Arcade</string>
+</strings>

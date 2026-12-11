@@ -1,0 +1,7 @@
+<properties>
+    <!-- A marker, so that the property table exists at all. With no declared property,
+         Properties.getValue fails with a system error that no catch sees and that takes the app
+         down (wkusnierczyk/garmin-matrix-time#91). Lite has no setting of its own; Premium's
+         join this from premium/resources-base. -->
+    <property id="settingsSchema" type="number">1</property>
+</properties>

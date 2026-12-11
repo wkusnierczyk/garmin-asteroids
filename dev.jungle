@@ -1,0 +1,14 @@
+# The development build: both editions with a switch between them, and the instruments
+# (design/DESIGN.md, 17.1). An app of its own, sideloaded and never uploaded. Layered over
+# monkey.jungle, and always last:
+#
+#   monkeyc -f "monkey.jungle;dev.jungle" ...
+
+project.manifest = manifest-dev.xml
+
+base.sourcePath = $(base.sourcePath);premium/source;dev/source
+
+# Appended, and this jungle last. Drops both editions' Edition modules; dev/source has its own.
+base.excludeAnnotations = $(base.excludeAnnotations);lite;premium
+
+base.resourcePath = $(base.resourcePath);premium/resources-base;dev/resources-base;dev/resources-stamp

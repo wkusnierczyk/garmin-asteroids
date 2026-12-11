@@ -1,0 +1,30 @@
+# Every setting the three builds share, and nothing that tells them apart.
+#
+# This file names no manifest, so it does not build on its own: a build's jungle always
+# follows it, and is always the LAST file in the list:
+#
+#   monkeyc -f "monkey.jungle;lite.jungle" ...
+#
+# The manifest cannot live here and be overridden per build: monkeyc refuses to set
+# project.manifest twice. The Makefile's EDITION picks the build's jungle.
+
+# Type checking: 0 silent, 1 informative, 2 gradual, 3 strict. Keep it at 3, and fix what it
+# reports.
+project.typecheck = 3
+
+# The default sourcePath globs recursively from the project root, which sweeps in any .mc file
+# anywhere beneath it. Name the directory explicitly.
+base.sourcePath = source
+
+# BEGIN generated MIP palette mapping -- tools/mip-jungle.py
+# The products whose device definition draws in ARGB2222 (64 colours).
+# Regenerate with: make mip
+fenix7x.resourcePath = $(fenix7x.resourcePath);resources-mip
+# END generated MIP palette mapping
+
+# BEGIN generated launcher icon mapping -- garmin-graphics-generator
+# Launcher icon size is per device, not per device family.
+# Regenerate with: garmin-graphics-generator icons -R tools/launcher_icon.py --readme docs/devices.md --readme-anchor 'Each product is mapped to the icon its device asks for'
+epix2pro47mm.resourcePath = $(epix2pro47mm.resourcePath);resources-icon-60
+fenix7x.resourcePath = $(fenix7x.resourcePath);resources-icon-40
+# END generated launcher icon mapping
