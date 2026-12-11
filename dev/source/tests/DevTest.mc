@@ -52,6 +52,18 @@ class DevTest {
         return true;
     }
 
+    // The Sensor page runs the accelerometer listener whatever tilt and shake are set to.
+    (:test)
+    static function theSensorPageListens(logger as Test.Logger) as Boolean {
+        var motion = new LoggedMotion();
+        LoggedMotion.logging = false;
+        Test.assert(!motion.listens());
+        LoggedMotion.logging = true;
+        Test.assert(motion.listens());
+        LoggedMotion.logging = false;
+        return true;
+    }
+
     // The load is held, frame after frame, whatever the shots destroy, and a restart ends it.
     (:test)
     static function theWorstCaseIsHeld(logger as Test.Logger) as Boolean {

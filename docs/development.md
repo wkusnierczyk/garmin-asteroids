@@ -60,8 +60,8 @@ These are the hardware probes of `design/DESIGN.md`, 18.3. Photograph the page f
    Does every button give `press`, `release` and `key`, in which order, and does holding UP give
    `press` at once or only on release?
 2. *Frames*: two minutes of play, then two of *Worst case*, clearing the figures in between.
-3. *Sensor*: lay the watch flat, then tilt it right, left, away and toward you: which number moves,
-   and with which sign? Then, in Premium with *Shake restarts wave* on, shake it, read the swing, clear it,
+3. *Sensor*, with the *Edition* row at Premium (Lite reads no wrist): lay the watch flat, then tilt it right, left, away and toward you: which number moves,
+   and with which sign? Then, with *Shake restarts wave* on, shake it, read the swing, clear it,
    and do the same for a flick and for hard play. The log keeps only the last half minute or so of
    samples, so stop right after each. `new in N% of frames` says whether the accelerometer keeps up
    with tilt steering.
