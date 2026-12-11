@@ -60,7 +60,7 @@ class Motion extends NoMotion {
     }
 
     function run(on as Boolean, cfg as Config) as Void {
-        var want = on && (cfg.tilt || cfg.shake);
+        var want = on && (cfg.tilt || cfg.shake || listens());
         _tilt = want && cfg.tilt;
         var shake = want && cfg.shake;
         if (shake != _shake) {
@@ -87,6 +87,12 @@ class Motion extends NoMotion {
         } else {
             Sensor.unregisterSensorDataListener();
         }
+    }
+
+    // Whether the listener runs whatever the settings say: never here; the development build's
+    // instruments while they log the samples.
+    function listens() as Boolean {
+        return false;
     }
 
     function capture() as Void {
