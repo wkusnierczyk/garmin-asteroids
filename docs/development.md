@@ -128,7 +128,7 @@ The development build's pause menu has four more rows:
 |:--|:--|
 | Edition | switches between Lite and Premium, at once |
 | Instruments | shows, over the game: the frame rate; the frames' times (median, 95th percentile, worst), memory and battery; the last button events, each with the milliseconds since the one before; the accelerometer, whose samples also go to the log while this page shows |
-| Worst case | 32 rocks and 4 bullets, the ship safe for ten minutes |
+| Worst case | 32 rocks and 4 bullets, held there after every frame (rocks shot away come back, spent shots fire again) for nine minutes, the ship safe for ten |
 | Clear figures | starts the figures again; until then they are kept across restarts |
 
 The same goes to the log, `GARMIN/Apps/LOGS/RockitsDev.TXT` (and `.BAK`, what came before it), which `make sideload` creates.
