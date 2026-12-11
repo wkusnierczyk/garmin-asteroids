@@ -241,7 +241,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
 'use strict';
 
 // ---------- settings ----------
-const DEFAULTS = { layout: 'B', steer: 'buttons', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', shieldTrigger: 'auto', bounce: 'mass',
+const DEFAULTS = { layout: 'B', steer: 'buttons', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
   range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
 const S = Object.assign({}, DEFAULTS);
 const STORE_KEY = 'rockits-settings-v1';
@@ -250,7 +250,7 @@ try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (s
 const LITE = {
   layout: 'B', steer: 'buttons', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
   range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
-  shield: 'off', recharge: '4', shieldTrigger: 'auto', bounce: 'mass',
+  shield: 'off', recharge: '4', bounce: 'mass',
   asteroids: 'on', astHits: 'pass', difficulty: 'speed', drag: 'arcade',
 };
 const TIER_KEY = 'rockits-tier-v1';
@@ -283,7 +283,6 @@ const SCHEMA = [
   { group: 'Shield' },
   { key: 'shield', label: 'Shield duration', opts: [['off', 'Off'], ['1', '1 s'], ['2', '2 s'], ['perm', 'Permanent']] },
   { key: 'recharge', label: 'Shield recharge', opts: [['2', '2 s'], ['4', '4 s'], ['8', '8 s']], needs: 'timed' },
-  { key: 'shieldTrigger', label: 'Shield trigger', opts: [['auto', 'Auto'], ['chord', 'Chord ← →'], ['both', 'Both']], needs: 'timed' },
   { key: 'bounce', label: 'Shield bounce', opts: [['rigid', 'Rigid ship'], ['mass', 'By mass']], needs: 'shield' },
 
   { group: 'World' },
@@ -311,7 +310,7 @@ const TAU = { none: 0, light: 4, arcade: 1.5 };
 
 // Shield: the auto trigger must look further ahead than the worst frame (DT_CLAMP),
 // or a fast contact can land between two frames before the shield is up.
-const SHIELD_R = 0.095, SHIELD_LOOKAHEAD = 0.2, CHORD_MS = 150;
+const SHIELD_R = 0.095, SHIELD_LOOKAHEAD = 0.2;
 // Inverse masses relative to the ship (ship = 1): large is immovable, medium equals the ship, small is a quarter of it.
 const INV_MASS = [0, 1, 4], SHIP_INV_MASS = 1;
 // Own bullets start inside the hull and shield, so they arm only after travelling clear.
@@ -480,7 +479,7 @@ function setSetting(key, val) {
   }
   if (key === 'display') resizeCanvas();
   if (!moving()) { G.vx = 0; G.vy = 0; G.sx = 0; G.sy = 0; }
-  if (key === 'shield' || key === 'recharge' || key === 'shieldTrigger') G.shield = { st: 'ready', t: 0, max: 0 };
+  if (key === 'shield' || key === 'recharge') G.shield = { st: 'ready', t: 0, max: 0 };
   if (key === 'asteroids') {
     if (val === 'off') G.ast = [];
     else if (G.state === 'title') titleDemo();
@@ -564,9 +563,6 @@ function renderBindings() {
   document.getElementById('keyhint').textContent = S.steer === 'tilt'
     ? 'Tilt mode, while playing: ← → roll the wrist, ↑ pitches down for thrust, ↓ pitches up to brake, Space or a click on the screen is a tap that fires. In menus and on the title screen the arrows press buttons again.'
     : 'Arrow keys and Space are bound to actions. Switching the layout moves them to other buttons, as the key column shows.';
-  if (chordEnabled()) document.getElementById('keyhint').textContent += S.steer === 'tilt'
-    ? ' Shield chord: press both rotate buttons together (the arrows steer the tilt here, so use the button keys or click).'
-    : ' Shield chord: press both rotate buttons together, ← and → on the keyboard.';
   placeLabels();
 }
 
@@ -637,7 +633,7 @@ const G = {
   t: 0, lastShot: -9, flameT: 0, invT: 0, deadT: 0, waveT: 0.5, waveMsgT: 0,
   held: { ROT_L: false, ROT_R: false, FIRE: false },
   holdT: 0, rotAcc: 0, lastTurn: 0, tiltAcc: 0, thrust: 0,
-  shield: { st: 'ready', t: 0, max: 0 }, rotPressAt: 0, rotPressDir: 0,
+  shield: { st: 'ready', t: 0, max: 0 },
   speedMul: 1, lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, lastThreat: null,
   upPressAt: null, pendingKick: null, menuIdx: 0,
 };
@@ -674,7 +670,6 @@ function resetShip() { G.sx = 0; G.sy = 0; G.vx = 0; G.vy = 0; G.flameT = 0; G.t
 
 // ---------- shield ----------
 function timedShield() { return S.shield === '1' || S.shield === '2'; }
-function chordEnabled() { return timedShield() && S.shieldTrigger !== 'auto'; }
 function activateShield(src) {
   const sh = G.shield;
   if (!timedShield() || sh.st !== 'ready') return false;
@@ -894,7 +889,7 @@ function updateShield(dt) {
     sh.t -= dt;
     if (sh.t <= 0) { sh.st = 'ready'; sh.t = 0; log('app', '', 'shield ready'); }
   }
-  if (sh.st === 'ready' && S.shieldTrigger !== 'chord' && imminent()) activateShield('auto');
+  if (sh.st === 'ready' && imminent()) activateShield('auto');
 }
 function newGame() {
   G.score = 0; G.lives = 3; G.wave = 0; G.ast = []; G.bul = []; G.par = []; G.speedMul = 1;
@@ -1000,7 +995,7 @@ function handleInput(type, key) {
 
   // play or dying
   if (type === 'onTap') {
-    if (S.steer !== 'tilt') return 'not bound in button mode';
+    if (S.steer !== 'tilt') return 'touch is off in play with buttons (6.6)';
     if (st !== 'play') return 'ignored, ship down';
     return tryFire(false) ? 'fire' : 'fire blocked (4 bullets max)';
   }
@@ -1027,16 +1022,9 @@ function handleInput(type, key) {
     G.held[act] = true;
     if (st !== 'play') return 'ignored, ship down';
     if (act === 'ROT_L' || act === 'ROT_R') {
-      const other = act === 'ROT_L' ? 'ROT_R' : 'ROT_L';
-      if (G.held[other] && chordEnabled()) {
-        // both rotations held nets zero turn, so the chord is free for the shield;
-        // undo the step the first press made if the two presses were near-simultaneous
-        let note = '';
-        if (performance.now() - G.rotPressAt < CHORD_MS) { G.h = (G.h - G.rotPressDir + N()) % N(); note = ', first step undone'; }
-        return activateShield('chord') ? 'chord → shield on' + note : 'chord, shield ' + G.shield.st + note;
-      }
-      G.rotPressAt = performance.now(); G.rotPressDir = act === 'ROT_R' ? 1 : -1;
-      G.h = (G.h + G.rotPressDir + N()) % N();
+      // No shield chord: in layout B both rotate buttons, DOWN and START, lock the watch.
+      const dir = act === 'ROT_R' ? 1 : -1;
+      G.h = (G.h + dir + N()) % N();
       return act === 'ROT_R' ? 'rotate ↻' : 'rotate ↺';
     }
     if (act === 'FIRE') return tryFire(false) ? 'fire' : 'fire blocked (4 bullets max)';

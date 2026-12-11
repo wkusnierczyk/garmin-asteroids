@@ -31,9 +31,4 @@ class NoShield {
     function collide(g as Game, count as Number) as Void {
     }
 
-    // Both rotate buttons are down. Whether that is the shield's: if not, they only cancel out.
-    function onChord(g as Game) as Boolean {
-        return false;
-    }
-
 }

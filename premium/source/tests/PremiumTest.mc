@@ -110,28 +110,6 @@ class PremiumTest {
         return true;
     }
 
-    // Both rotate presses within 150 ms: the shield, and the first press's step taken back.
-    (:test)
-    static function theChordRaisesTheShield(logger as Test.Logger) as Boolean {
-        var cfg = config();
-        cfg.shieldAuto = false;
-        cfg.shieldChord = true;
-        var g = game(cfg);
-        var input = new Input(g);
-        input.pressed(WatchUi.KEY_DOWN, 1000);
-        Check.equal(g.h, 31, "the first press");
-        input.pressed(WatchUi.KEY_ENTER, 1100);
-        Check.equal(g.h, 0, "taken back");
-        Test.assert(g.shield.isActive());
-        // Slower than a chord, the first step stays. The second press still turns nothing.
-        g.shield.reset();
-        g.clearHeld();
-        input.pressed(WatchUi.KEY_DOWN, 2000);
-        input.pressed(WatchUi.KEY_ENTER, 2200);
-        Check.equal(g.h, 31, "kept");
-        return true;
-    }
-
     // Two rocks head on: momentum holds, with masses as r squared, and so does energy.
     (:test)
     static function rocksBounceOffEachOther(logger as Test.Logger) as Boolean {

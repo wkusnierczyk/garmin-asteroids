@@ -2,8 +2,8 @@ import Toybox.Lang;
 import Toybox.Math;
 
 
-// The shield (design/DESIGN.md, 10): up for a time when a contact is foreseen or both rotate
-// buttons are pressed, then recharging, during which contact kills; or permanent.
+// The shield (design/DESIGN.md, 10): up for a time when a contact is foreseen, then recharging,
+// during which contact kills; or permanent.
 class Shield extends NoShield {
 
     // How far ahead the auto trigger looks, in seconds. Longer than the longest frame, or a fast
@@ -45,7 +45,7 @@ class Shield extends NoShield {
                 }
             }
         }
-        if (phase == READY && cfg.shieldAuto && imminent(g, count)) {
+        if (phase == READY && imminent(g, count)) {
             raise(g);
         }
     }
@@ -83,16 +83,6 @@ class Shield extends NoShield {
             }
         }
         return false;
-    }
-
-    function onChord(g as Game) as Boolean {
-        if (!g.cfg.timedShield() || !g.cfg.shieldChord) {
-            return false;
-        }
-        if (phase == READY) {
-            raise(g);
-        }
-        return true;
     }
 
     // An elastic bounce along the line between the centres, then the overlap undone, each in

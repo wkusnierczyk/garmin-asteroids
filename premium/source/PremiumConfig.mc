@@ -26,9 +26,6 @@ class PremiumConfig extends Config {
         autoThrust = read("autoThrust", 2) == 1;
         shield = SHIELDS[read("shield", 4)];
         recharge = RECHARGES[read("recharge", 3)];
-        var trigger = read("shieldTrigger", 3);
-        shieldAuto = trigger != 1;
-        shieldChord = trigger != 0;
         bounceByMass = read("bounce", 2) == 1;
         rocks = read("asteroids", 2) == 0;
         rockHits = read("astHits", 3);

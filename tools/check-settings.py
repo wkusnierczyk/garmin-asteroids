@@ -42,7 +42,7 @@ def main():
     print('SETTINGS')
     rows = table()
     keys = [r[0] for r in rows]
-    ok(len(rows) == 19, f'16.1 must have 19 settings, not {len(rows)}')
+    ok(len(rows) == 18, f'16.1 must have 18 settings, not {len(rows)}')
 
     props = (REPO / 'premium/resources-base/properties/properties.xml').read_text()
     got = re.findall(r'<property id="(\w+)" type="number">(\d+)</property>', props)

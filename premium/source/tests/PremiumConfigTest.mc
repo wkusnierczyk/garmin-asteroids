@@ -42,15 +42,11 @@ class PremiumConfigTest {
         var recharges = [2, 4, 8];
         var drags = [0.0, 4.0, 1.5];
         var hits = [Config.PASS, Config.BOUNCE, Config.SPLIT];
-        var auto = [true, false, true];
-        var chord = [false, true, true];
         for (var v = 0; v < 3; v++) {
             Test.assertEqual(with("headings", v).headings, headings[v]);
             Test.assertEqual(with("recharge", v).recharge, recharges[v]);
             Test.assertEqual(with("drag", v).tau, drags[v]);
             Test.assertEqual(with("astHits", v).rockHits, hits[v]);
-            Test.assertEqual(with("shieldTrigger", v).shieldAuto, auto[v]);
-            Test.assertEqual(with("shieldTrigger", v).shieldChord, chord[v]);
         }
         var ranges = [0.5, 1.0, 1.5, 2.0];
         var shields = [0, 1, 2, Config.PERMANENT];

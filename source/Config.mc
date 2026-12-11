@@ -32,8 +32,6 @@ class Config {
     var shield as Number = 0;
     // Seconds.
     var recharge as Number = 4;
-    var shieldAuto as Boolean = true;
-    var shieldChord as Boolean = false;
     var bounceByMass as Boolean = true;
     var rocks as Boolean = true;
     var rockHits as Number = PASS;
