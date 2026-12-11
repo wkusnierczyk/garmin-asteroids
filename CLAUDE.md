@@ -38,7 +38,7 @@ design. Do not invent a product name, a default `DEVICE` or a display-type polic
   https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752). Goldens come from it via `make golden` (§18.2).
   When the design changes a behaviour, change the simulator in the same PR and regenerate the goldens.
 - **Originality (§15.5) is a requirement.** No "Asteroids" in any name, string, icon or store text; the
-  ship polygon in the simulator is a placeholder to replace before M2; never reproduce the original's
+  ship is our own outline (`source/ShipShape.mc`, §15.2); never reproduce the original's
   sounds, saucers, rock shapes or artwork.
 - **Lite is frozen once Premium exists:** defect fixes only, features go to Premium.
 - **Keep `design/DESIGN.md` in step** with every change of behaviour, constant or structure, in the
