@@ -27,3 +27,7 @@ built from this repository.
 - [`docs/development.md`](docs/development.md): building, testing, the checks and the instruments
 - [`docs/devices.md`](docs/devices.md): the watches it runs on
 - [`CHANGELOG.md`](CHANGELOG.md)
+
+## Licence
+
+[MIT](LICENSE).

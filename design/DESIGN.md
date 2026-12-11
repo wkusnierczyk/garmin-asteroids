@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.9 (the name: Rockits)  
+Version: 1.10 (the MIT licence)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -173,7 +173,7 @@ tools/                   copy: ci-devices.py, check-manifests.py (with pinned id
                          make-golden.py, mip-jungle.py
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
 docs/                    devices.md, development.md, performance.md
-README.md, LICENSE, NOTICE   the front page; the licence and the reservation of name and artwork (§19)
+README.md, LICENSE      the front page; the MIT licence, as in the other Garmin repositories (§19)
 .github/workflows/       build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
 .gitattributes           *.png in Git LFS from the first commit
 CHANGELOG.md             headings "## X.Y.Z -- YYYY-MM-DD"
@@ -769,7 +769,7 @@ CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` 
 
 One **public** repository, `garmin-rockits` (`garmin-asteroids` until 2026-12-11), holds everything: all three builds, tests, tools, CI, store texts, this document and the simulator. This is the playbook's default shape, as in Matrix Time (`reference/editions.md`, *One repo, per-edition jungles*).
 
-- **The Premium source is public.** Anyone with the SDK and a developer key could build and sideload Premium. Accepted: few store users would, and the store keys on the application id, so a copy cannot take over the listing. What a copy may not use is the product name and artwork, which the licence leaves reserved (§19).
+- **The Premium source is public.** Anyone with the SDK and a developer key could build and sideload Premium. Accepted: few store users would, and the store keys on the application id, so a copy cannot take over the listing. The MIT licence lets a copy be republished too, under another name (§19).
 - **Outside contributions** may arrive as pull requests. Before code from someone else ships in Premium, get their agreement to that, for example through a short contributor licence agreement. Until that exists, do not merge outside code.
 - **No secret goes into the repository.** The developer key lives only in the `release` environment (§17.6), never as a repository secret, and never in a file.
 
@@ -855,7 +855,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
 | Accelerometer axes and thresholds | M0 | Tilt control law and shake detector assume a gravity-vector model. |
 | VAT on sales | Open | Check the first sales report. |
-| Repository licence | Open | Everything is public, Premium included. Apache 2.0 grants no trademark rights, so the name and artwork stay reserved (`NOTICE`), but it lets anyone republish a Premium build under another name. PolyForm Strict forbids redistribution and changes, so it would stop that; it is not open source. GPLv3 sits between: copies must stay open. |
+| Repository licence | Settled | MIT, as in every other Garmin repository (owner, 2026-12-11). Everything is public, Premium included, so anyone may republish a Premium build under another name; accepted with the public Premium source (§17.5). |
 | Premium source public | Accepted | Anyone can build and sideload Premium from the repository (§17.5). |
 | Lite's teaser menu length | M3 | Nineteen locked rows may be too many; submenus if so (§16.3). |
 | Instinct (monochrome, small) | Later | May need its own palette and HUD layout. |
@@ -868,7 +868,7 @@ Tracking follows the playbook (`reference/tracking.md`): the label taxonomy, a r
 |---|---|---|
 | M0. Settle and probe | The questions in §20.1. The development build's first instruments (§18.3) | Answers recorded; event sequences, timer jitter, frame cost and sensor axes recorded for each of the owner's watches |
 | M1. Lite core | The repository in the §4.3 layout from the first commit, all three jungles and manifests (Premium empty), the `Makefile`, tracking, `build.yml` on GitHub-hosted runners; loop, ship (rotate, fire, kick), asteroids, splitting, waves and speed ramp, collisions, lives, score, pause menu, Settings menu with locked rows and About, high score; `make golden` | Playable on the watch at 18 fps or better; unit tests and goldens pass; CI green with its log read once |
-| M2. Lite release | MIP palette and the display-type verdict, the product list, the title, launcher icons, store texts and imagery, `release.yml` and the `release` environment, the licence | §15.5 review gate passed; Lite published; `docs/performance.md` |
+| M2. Lite release | MIP palette and the display-type verdict, the product list, the title, launcher icons, store texts and imagery, `release.yml` and the `release` environment | §15.5 review gate passed; Lite published; `docs/performance.md` |
 | M3. Premium subsystems | In order of risk: settings infrastructure (§16), shield, asteroid physics, tilt, shake, autopilot, self-hit. Lite frozen | Each subsystem passes its tests, its goldens and its device checklist items |
 | M4. Premium release | Premium's icon with its mark, cover, store texts and imagery; priced at its first upload | Premium published |
 
@@ -880,7 +880,7 @@ Before M1, in one round (playbook `new-face.md`, step 0, adapted):
 2. **The watch the owner wears** for on-wrist checks: the `Makefile`'s default `DEVICE` and the test reference.
 3. **The display-type policy**, after building for one AMOLED and one MIP product and looking at both.
 4. **Tracking**: the milestones, and whether the game gets an entry in `garmin-watch-faces`.
-5. **The repository's licence** (§19).
+5. ~~**The repository's licence**~~ MIT (2026-12-11, §19).
 
 ## 21. Appendix A. Constants
 
