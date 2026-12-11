@@ -11,22 +11,103 @@ definitions of the products in `manifest.xml`; the developer key beside the repo
 | `make build` | the development build; `EDITION=lite` or `EDITION=premium` for a store one |
 | `make run` | builds it and loads it into the simulator |
 | `make sideload` | builds it for the watch on the USB cable and installs it (`brew install libmtp`) |
-| `make export EDITION=lite` | the store bundle |
+| `make export EDITION=lite` | the store bundle, `export/Rockits-<version>.iq`; `EDITION=premium` for Premium's |
 
 ## Test
 
 | Command | Checks |
 |:--|:--|
 | `make test` | the unit tests, in the simulator; one run for each `EDITION` |
-| `make check` | manifests, settings, tools and help; needs no SDK |
+| `make check` | manifests, settings, tools (the release check's refusals among them) and help; needs no SDK |
 | `make check-lite` | Lite's release binary is the same without the other builds' files |
-| `make check-store` | no store binary holds a string of the development build's |
+| `make check-store` | no store binary holds a string of the development build's, nor Lite one of Premium's |
+| `make check-bundle BUNDLE=export/Rockits-<version>.iq` | the same in a bundle `make export` wrote, and that its name and id are its edition's |
+| `make check-release VERSION=x.y.z` | a tag `vx.y.z` would be accepted: [Releases](#releases) |
 | `make check-golden` | the golden values are what the browser simulator gives; needs Chrome |
 | `make check-mip`, `make check-icons` | what is generated into `monkey.jungle` is current |
 
 The golden tests play scripted games from `tools/make-golden.py` in the browser simulator and on the
 watch's code, with the same random numbers, and compare places, speeds, scores, waves and shield
 phases. When the design changes a behaviour, change `design/simulator/` with it and run `make golden`.
+
+## Releases
+
+A `v*` tag is a release of the repository: one tag, one draft GitHub release, one `CHANGELOG.md`
+section (`design/DESIGN.md`, 17.6). Each edition's version is the one in its manifest, `manifest.xml`
+for Lite and `manifest-premium.xml` for Premium. Every release carries a bundle of each,
+`Rockits-<version>.iq` and `RockitsPremium-<version>.iq`, each at its own manifest's version; an
+edition that gets no new version is carried over at its earlier one. The development build is never
+released.
+
+Every release goes through a release branch `dev-<version>`. Its last PR, `[DOCS] Release as X.Y.Z`,
+sets the version of each edition that gets one, adds the `CHANGELOG.md` section headed
+`## X.Y.Z -- YYYY-MM-DD` (two hyphens, and the date the tag is pushed), and each of those editions'
+*What's New*, `store/lite/whats-new-<version>.txt` and `store/premium/whats-new-<version>.txt`. Every
+release also needs both store descriptions, `store/lite/description.txt` and
+`store/premium/description.txt`, in plain text, since the store renders no Markdown. Before tagging:
+
+```sh
+make check-release VERSION=X.Y.Z
+```
+
+It refuses, naming everything that is missing, unless neither manifest is ahead of `X.Y.Z`,
+`CHANGELOG.md` has a dated, non-empty section for it, and the store texts are there. A *What's New* for
+`X.Y.Z` in an edition whose manifest is not at it is refused too, as a forgotten bump. Otherwise it
+prints the release's notes, which end with both bundles, each marked a new version or carried over.
+`make check` tests those refusals in made-up trees (`make test-release`). Then, once `main` has been
+fast-forwarded to the release branch:
+
+```sh
+git switch main && git pull --ff-only
+git log -1 --oneline                # the release PR's commit
+make check-release VERSION=X.Y.Z    # and the CHANGELOG.md heading's date is today's
+git tag -s vX.Y.Z -m X.Y.Z
+git rev-parse 'vX.Y.Z^{commit}'     # that same commit
+git push origin vX.Y.Z              # only now: the push starts the signed release
+```
+
+The push runs [`.github/workflows/release.yml`](../.github/workflows/release.yml):
+
+| Job | What it does |
+|:--|:--|
+| `version check` | refuses a tag that is not on `main`, then runs the check above, with no SDK, and writes the notes |
+| `signed bundle` | `make export` for Lite and for Premium in the CI image, signed with the developer key; each bundle's name is checked against its manifest's version and its build stamp against the version and the tagged commit; then `make check-bundle` opens it and searches it for anything of the development build, and Lite's for Premium |
+| `draft release` | checks that the bundles are exactly the editions', one each at its manifest's version, then a **draft** release for the tag, with that `CHANGELOG.md` section as its notes and both bundles attached |
+
+`build.yml` exports both bundles and runs `make check-bundle` on every push too, with a key made for
+the run, so that a tag is never the first time they run.
+
+Nothing is uploaded to the store: publishing the draft and uploading the bundles are done by hand,
+each edition's to its own listing, and only an edition with a new version is uploaded. The store
+publishes on upload, and its version field is free text: type that edition's manifest's version
+exactly and paste its *What's New*.
+
+The developer key is a secret of the `release` environment, `DEVELOPER_KEY`: the DER key
+(`developer_key`, not the PEM), base64-encoded. It is never a repository secret. The environment's
+only deployment rule admits `v*` tags, so GitHub refuses the secret to a job on any other ref, whatever
+workflow asks. Set up once, before the first tag, from the main checkout or a worktree (the key is
+beside the main checkout):
+
+```sh
+gh api -X PUT repos/wkusnierczyk/garmin-rockits/environments/release --input - <<'JSON'
+{"deployment_branch_policy": {"protected_branches": false, "custom_branch_policies": true}}
+JSON
+gh api -X POST repos/wkusnierczyk/garmin-rockits/environments/release/deployment-branch-policies --input - <<'JSON'
+{"name": "v*", "type": "tag"}
+JSON
+key="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/../garmin-keys/developer_key"
+base64 < "$key" | gh secret set DEVELOPER_KEY --env release
+gh api repos/wkusnierczyk/garmin-rockits/environments/release/deployment-branch-policies \
+  --jq '.branch_policies[] | .type + " " + .name'   # exactly one line: tag v*
+gh secret list --env release   # names DEVELOPER_KEY
+gh secret list                 # stays empty
+```
+
+Who can push a `v*` tag can sign a release. The workflow's check that the tag is on `main` guards
+against a mistake, not against intent. With one account able to push, that is enough. Before adding a
+collaborator, add either or both: a **required reviewer** on the `release` environment (*Settings*,
+*Environments*, `release`), or a **tag ruleset** restricting who may create `v*` tags (*Settings*,
+*Rules*, *Rulesets*).
 
 ## How the code is laid out
 

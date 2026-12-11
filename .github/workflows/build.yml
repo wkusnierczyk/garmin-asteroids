@@ -51,10 +51,11 @@ jobs:
     env:
       HOME: /root
     steps:
+      # libarchive-tools for bsdtar, which opens a bundle (a 7-zip archive) where GNU tar cannot.
       - name: Install the build's tools
         run: |
           apt-get update
-          apt-get install -y --no-install-recommends make git git-lfs python3
+          apt-get install -y --no-install-recommends make git git-lfs python3 libarchive-tools
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with:
           lfs: true
@@ -78,9 +79,34 @@ jobs:
           exit $status
       - name: Check the MIP palette's mapping
         run: make check-mip
-      - name: Check that the store editions are free of the other builds
+      # check-store's search runs on the bundles below, which check-bundle opens.
+      - name: Check that Lite's release build is the same without the other builds' files
         if: matrix.edition == 'lite'
-        run: make check-lite check-store SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+        run: make check-lite SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+      # The store bundle as release.yml exports it, its build stamp checked and the bundle opened and
+      # searched as there, so that a tag is never the first time either runs. Signed with the run's
+      # key, so it is no release.
+      - name: Export the store bundle and check it
+        if: matrix.edition != 'dev'
+        shell: bash
+        env:
+          EDITION: ${{ matrix.edition }}
+        run: |
+          rm -rf export "$EDITION/resources-stamp"
+          make export EDITION="$EDITION" SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
+          bundles=(export/*.iq)
+          test "${#bundles[@]}" -eq 1 && test -f "${bundles[0]}" || {
+            echo "::error::make export should write one bundle, not: ${bundles[*]}"; exit 1; }
+          manifest=$([ "$EDITION" = lite ] && echo manifest.xml || echo "manifest-$EDITION.xml")
+          version=$(python3 -c 'import re,sys; print(re.search(r"<iq:application\b[^>]*\bversion=\"([^\"]+)\"", open(sys.argv[1]).read()).group(1))' "$manifest")
+          commit=$(git -c safe.directory="$PWD" rev-parse HEAD | cut -c1-7)
+          stamp="$EDITION/resources-stamp/strings/stamp.xml"
+          if ! grep -qxF "    <string id=\"AppVersion\">$version</string>" "$stamp" ||
+             ! grep -qxF "    <string id=\"AppCommit\">$commit</string>" "$stamp"; then
+            echo "::error::make export did not stamp version $version and commit $commit, as release.yml requires"
+            cat "$stamp" || true; git -c safe.directory="$PWD" status --short; exit 1
+          fi
+          make check-bundle BUNDLE="${bundles[0]}" SDK_BIN=/connectiq/bin DEV_KEY=/tmp/ci_key
 
   test:
     name: unit tests (${{ matrix.edition }})
