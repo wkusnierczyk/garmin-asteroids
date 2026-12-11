@@ -105,6 +105,7 @@ class Probe extends NoProbe {
 
     function onDrawn(dc as Graphics.Dc, g as Game, draw as Number) as Void {
         _draw.add(draw);
+        hold(g);
         if (_page == 0) {
             return;
         }
@@ -171,21 +172,46 @@ class Probe extends NoProbe {
         return true;
     }
 
-    // As many rocks as there can be, spread over the screen, the ship safe for ten minutes, and
-    // the shots in flight as long as fire is held.
+    // As many rocks as there can be, spread over the screen, all four shots in flight, and the ship
+    // safe for ten minutes. The scene is held, not only set: after every frame, rocks shot away are
+    // put back and those split off past ROCKS dropped, and spent shots fired again, so the figures
+    // measure this load for as long as it lasts. It stops once less than WORST_HELD of the safety
+    // is left, which is also what a restart or a respawn leaves, since each sets a shorter one.
+    private static const ROCKS = 32;
+    private static const WORST_SAFE = 600.0;
+    private static const WORST_HELD = 60.0;
+    private var _worst as Boolean = false;
+
     function worstCase(g as Game) as Void {
         g.w.clear();
         g.state = Game.PLAY;
-        g.invT = 600.0;
-        for (var i = 0; i < 32; i++) {
+        g.invT = WORST_SAFE;
+        _worst = true;
+        hold(g);
+    }
+
+    // After a frame's update, so its dead rocks are compacted away and w.rocks counts live ones.
+    function hold(g as Game) as Void {
+        if (!_worst) {
+            return;
+        }
+        if (g.state != Game.PLAY || g.invT < WORST_HELD) {
+            _worst = false;
+            return;
+        }
+        var w = g.w;
+        if (w.rocks > ROCKS) {
+            w.rocks = ROCKS;
+        }
+        for (var i = w.rocks; i < ROCKS; i++) {
             var a = i * 8;
             var d = 0.3 + 0.2 * (i % 4);
-            g.w.addRock(g.rng, i % 3, d * Trig.SIN[a], -d * Trig.SIN[(a + Trig.QUARTER) & Trig.MASK],
+            w.addRock(g.rng, i % 3, d * Trig.SIN[a], -d * Trig.SIN[(a + Trig.QUARTER) & Trig.MASK],
                 g.fx.between(-0.2, 0.2), g.fx.between(-0.2, 0.2), 0.0);
         }
-        for (var b = 0; b < World.BULLETS; b++) {
+        for (var b = w.bullets; b < World.BULLETS; b++) {
             var a = 32 + b * 64;
-            g.w.addBullet(0.0, 0.0, Trig.SIN[a], Trig.SIN[(a + Trig.QUARTER) & Trig.MASK], 1.2);
+            w.addBullet(0.0, 0.0, Trig.SIN[a], Trig.SIN[(a + Trig.QUARTER) & Trig.MASK], 1.2);
         }
     }
 
