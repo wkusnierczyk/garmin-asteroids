@@ -189,9 +189,10 @@ class Render {
         if (g.flameT > 0.0 || g.thrust > 0.0) {
             dc.setPenWidth(_pen);
             dc.setColor(_palette.flame, Graphics.COLOR_TRANSPARENT);
-            var flicker = 0.4 * ((g.t * 1000).toNumber() % 7) / 6;
-            var long = (1.35 + flicker) * (g.flameT > 0.0 ? 1.0 : 0.75 + 0.45 * g.thrust);
-            polyline(dc, ShipShape.flame(long), x, y, sin, cos, false);
+            // At its widest, 0.6, still narrower than the wings.
+            var flicker = 0.1 * ((g.t * 1000).toNumber() % 7) / 6;
+            var half = (0.4 + flicker) * (g.flameT > 0.0 ? 1.0 : 0.75 + 0.45 * g.thrust);
+            polyline(dc, ShipShape.flame(half), x, y, sin, cos, false);
         }
         dc.setPenWidth(_pen);
         dc.setColor(_palette.ship, Graphics.COLOR_TRANSPARENT);
