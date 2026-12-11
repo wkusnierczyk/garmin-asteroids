@@ -1,14 +1,14 @@
-# Wrist Asteroids. Design
+# Rockits. Design
 
 Status: Ready to build  
-Version: 1.8 (the ship and its flame settled)  
+Version: 1.9 (the name: Rockits)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
 Process: [garmin-playbook](https://github.com/wkusnierczyk/garmin-playbook), locally `~/dev/garmin/playbook`  
-Reference simulator: [`design/simulator/wrist-asteroids.html`](simulator/wrist-asteroids.html), published at https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752
+Reference simulator: [`design/simulator/rockits.html`](simulator/rockits.html), published at https://claude.ai/artifact/BQ87RViffBSD9gAHwnt752
 
-"Wrist Asteroids" is a working title. See [Risks and open questions](#19-risks-and-open-questions) before naming the store listing.
+The name is **Rockits**, a rocket among rocks (owner, 2026-12-11; it was "Wrist Asteroids" while it had none). See [Originality](#155-originality) for what the store listing may say.
 
 **What governs what.** This document governs the game: its behaviour, constants, editions and the repository. The garmin-playbook governs how it is built, tested, run in CI, tracked and released; the family rules are in `~/dev/garmin/CLAUDE.md`. Where this document departs from the playbook, it says so and why (§17.7). The playbook's watch-face-only parts (always-on scenes, burn-in, the font scaler, frozen-clock captures, `garmin-<name>-time` naming) do not apply to a device app.
 
@@ -39,9 +39,9 @@ Reference simulator: [`design/simulator/wrist-asteroids.html`](simulator/wrist-a
 
 ## 1. Overview
 
-A vector-style Asteroids game for round Garmin watches. The ship sits at the centre, rotates in fixed heading steps, fires bullets and moves by impulse "kicks". Asteroids drift in from the rim, split when shot, and wrap around the round screen antipodally.
+A vector-style rock-shooting game for round Garmin watches. The ship sits at the centre, rotates in fixed heading steps, fires bullets and moves by impulse "kicks". Asteroids drift in from the rim, split when shot, and wrap around the round screen antipodally.
 
-The design was developed and tuned in a browser simulator (`design/simulator/wrist-asteroids.html`, a copy of the published version 8). That simulator models the Connect IQ timer loop, the firmware input events and every mechanic in this document. **The constants in this document are authoritative.** The simulator is the behavioural reference: when this document is silent, match the simulator.
+The design was developed and tuned in a browser simulator (`design/simulator/rockits.html`, a copy of the published version 8). That simulator models the Connect IQ timer loop, the firmware input events and every mechanic in this document. **The constants in this document are authoritative.** The simulator is the behavioural reference: when this document is silent, match the simulator.
 
 ### 1.1 Goals
 
@@ -603,7 +603,7 @@ The palette is a `jsonData` resource: the AMOLED one in `resources/`, the MIP on
 | Score | centred, y = 0.13·W | 0.085·W |
 | Spare lives (ship icons) | centred row at y = 0.88·W, spacing 0.06·W | 0.022·W |
 | "WAVE n" | centre + 0.2·W | 0.06·W |
-| Title (the final product name, not "ASTEROIDS"), build label above, prompt below | centred | see simulator for positions |
+| Title ("ROCKITS"), build label above, prompt below | centred | see simulator for positions |
 
 Spare lives show lives − 1 while playing, because the ship on screen is one of them.
 
@@ -767,7 +767,7 @@ CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` 
 
 ### 17.5 Repository
 
-One **public** repository, `garmin-asteroids`, holds everything: all three builds, tests, tools, CI, store texts, this document and the simulator. This is the playbook's default shape, as in Matrix Time (`reference/editions.md`, *One repo, per-edition jungles*).
+One **public** repository, `garmin-rockits` (`garmin-asteroids` until 2026-12-11), holds everything: all three builds, tests, tools, CI, store texts, this document and the simulator. This is the playbook's default shape, as in Matrix Time (`reference/editions.md`, *One repo, per-edition jungles*).
 
 - **The Premium source is public.** Anyone with the SDK and a developer key could build and sideload Premium. Accepted: few store users would, and the store keys on the application id, so a copy cannot take over the listing. What a copy may not use is the product name and artwork, which the licence leaves reserved (§19).
 - **Outside contributions** may arrive as pull requests. Before code from someone else ships in Premium, get their agreement to that, for example through a short contributor licence agreement. Until that exists, do not merge outside code.
@@ -810,7 +810,7 @@ Coverage of the pure core:
 
 ### 18.2 Golden values from the simulator
 
-The watch is tested against the simulator's output, never against its own (playbook `reference/testing.md`, *Golden values from a browser simulator*, Climber Time's `tools/make-golden.py`). `make golden` copies `design/simulator/wrist-asteroids.html`, appends a probe inside the page's script, runs headless Chrome with `--dump-dom`, reads a JSON `data-` attribute back and writes a `(:test)` Monkey C module of constants.
+The watch is tested against the simulator's output, never against its own (playbook `reference/testing.md`, *Golden values from a browser simulator*, Climber Time's `tools/make-golden.py`). `make golden` copies `design/simulator/rockits.html`, appends a probe inside the page's script, runs headless Chrome with `--dump-dom`, reads a JSON `data-` attribute back and writes a `(:test)` Monkey C module of constants.
 
 - Seed both random generators identically (`Rng` on the watch, a seeded replacement for `Math.random` in the probe), so a wave layout reproduces.
 - Pin more than positions: sizes, speeds, wave plans, shield states, scores after scripted inputs. A draw that changes only a size never moves a position.
@@ -847,7 +847,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 
 | Item | Status | Notes |
 |---|---|---|
-| Name and trademark | Open | "Asteroids" is a trademark held by Atari. Do not use it as the store name, and rename the repository once the product has its name, and replace the on-screen "ASTEROIDS" title with the final product name. Get advice if in doubt; this is not legal advice. |
+| Name and trademark | Settled | "Asteroids" is a trademark held by Atari, so the game is **Rockits** and the repository `garmin-rockits` (owner, 2026-12-11). A web search found no game of that name; the nearest are ROKiT Games, a publisher, and LeapFrog's RockIt Twist learning toys. No trademark search was made; get advice if in doubt. |
 | Visual similarity to the original | Open | The ship is a space shuttle in outline since 1.6 (§15.2). The §15.5 review gate, before M2, is still to pass. |
 | Two- and three-button touch watches | Open | §3.1 admits them, but nothing in §6 lets them kick or turn both ways. Left out until there are touch controls. |
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
@@ -876,7 +876,7 @@ Tracking follows the playbook (`reference/tracking.md`): the label taxonomy, a r
 
 Before M1, in one round (playbook `new-face.md`, step 0, adapted):
 
-1. **The product name**, and with it the Premium `AppName` (`<Name> Premium`) and the repository's new name.
+1. ~~**The product name**~~ Rockits (2026-12-11), and with it the Premium `AppName` (`<Name> Premium`) and the repository's new name.
 2. **The watch the owner wears** for on-wrist checks: the `Makefile`'s default `DEVICE` and the test reference.
 3. **The display-type policy**, after building for one AMOLED and one MIP product and looking at both.
 4. **Tracking**: the milestones, and whether the game gets an entry in `garmin-watch-faces`.

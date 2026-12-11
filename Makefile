@@ -225,8 +225,6 @@ export:
 	@python3 tools/check-manifests.py >/dev/null || { \
 	  echo "The manifests fail make check-manifests: run it for the details."; exit 1; }
 	@test "$(EDITION)" != dev || { echo "The development build is sideloaded, never exported: pass EDITION=lite or EDITION=premium."; exit 1; }
-	@! grep -rqi 'working title' resources/strings premium/resources-base/strings 2>/dev/null || { \
-	  echo "The product has no name yet: AppName still says Working Title (design/DESIGN.md, 19)."; exit 1; }
 	$(require_sdk)
 	$(require_key)
 	$(stamp)

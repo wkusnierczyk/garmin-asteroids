@@ -9,7 +9,7 @@ class DevTest {
     // The switch reaches every seam, both ways (design/DESIGN.md, 17.1).
     (:test)
     static function theSwitchChangesEdition(logger as Test.Logger) as Boolean {
-        Test.assertEqual(Application.loadResource(Rez.Strings.AppName) as String, "Working Title Dev");
+        Test.assertEqual(Application.loadResource(Rez.Strings.AppName) as String, "Rockits Dev");
         var g = new Game(1);
         for (var i = 0; i < 2; i++) {
             Edition.toggle();

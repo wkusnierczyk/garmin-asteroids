@@ -1,7 +1,9 @@
-# A rock-shooting arcade game for round Garmin watches
+# Rockits
+
+A rock-shooting arcade game for round Garmin watches.
 
 A Connect IQ device app: vector lines on black, 20 frames a second, played on the watch's five
-buttons. The product has no name yet; the builds say *Working Title*.
+buttons.
 
 Your ship sits in the middle of the screen. Rocks drift in from the rim and split when you hit them.
 Whatever leaves the screen comes back on the opposite side, your bullets included.
