@@ -12,6 +12,8 @@ class Palette {
     var scenery as Number;
     var ship as Number;
     var flame as Number;
+    // The flame of a kick the autopilot gave.
+    var autoFlame as Number;
     var bullet as Number;
     var text as Number;
     var dim as Number;
@@ -28,6 +30,7 @@ class Palette {
         scenery = p["scenery"] as Number;
         ship = p["ship"] as Number;
         flame = p["flame"] as Number;
+        autoFlame = p["autoFlame"] as Number;
         bullet = p["bullet"] as Number;
         text = p["text"] as Number;
         dim = p["dim"] as Number;

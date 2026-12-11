@@ -252,6 +252,10 @@ class PremiumTest {
             Check.rock(g, 2, 0.0, 0.3 * side, 0.0, -0.3 * side);
             g.pilot.step(g, 0.05, 0);
             Check.near(g.vy, side > 0 ? -0.18 : 0.0, Check.CLOSE, "rock at " + side);
+            // Its flame has a colour of its own, until the player kicks.
+            Test.assertEqual(g.autoKick, side > 0);
+            g.kick();
+            Test.assert(!g.autoKick);
         }
         return true;
     }

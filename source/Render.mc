@@ -188,7 +188,8 @@ class Render {
         var cos = -g.headings.dy[g.h] * size;
         if (g.flameT > 0.0 || g.thrust > 0.0) {
             dc.setPenWidth(_pen);
-            dc.setColor(_palette.flame, Graphics.COLOR_TRANSPARENT);
+            dc.setColor(g.flameT > 0.0 && g.autoKick ? _palette.autoFlame : _palette.flame,
+                Graphics.COLOR_TRANSPARENT);
             // At its widest, 0.6, still narrower than the wings.
             var flicker = 0.1 * ((g.t * 1000).toNumber() % 7) / 6;
             var half = (0.4 + flicker) * (g.flameT > 0.0 ? 1.0 : 0.75 + 0.45 * g.thrust);
