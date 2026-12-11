@@ -50,7 +50,7 @@ The development build's pause menu has four more rows:
 | Worst case | 32 rocks and 4 bullets, the ship safe for ten minutes |
 | Clear figures | starts the figures again; until then they are kept across restarts |
 
-The same goes to the log, `GARMIN/Apps/LOGS/WristGameDev.TXT` (and `.BAK`, what came before it), which `make sideload` creates.
+The same goes to the log, `GARMIN/Apps/LOGS/RockitsDev.TXT` (and `.BAK`, what came before it), which `make sideload` creates.
 
 ### What to find out on the watch
 

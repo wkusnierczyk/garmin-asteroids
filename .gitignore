@@ -7,7 +7,7 @@ export/
 /bin/
 *.prg
 *.prg.*
-WristGame*-settings.json
+Rockits*-settings.json
 test_build-settings.json
 
 # The About page's build stamps, which make writes before every build (STAMP in the Makefile).

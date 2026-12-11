@@ -28,9 +28,9 @@ EDITION ?= dev
 ifneq ($(findstring environment,$(origin EDITION)),)
   override EDITION := dev
 endif
-APP_dev := WristGameDev
-APP_lite := WristGame
-APP_premium := WristGamePremium
+APP_dev := RockitsDev
+APP_lite := Rockits
+APP_premium := RockitsPremium
 APP := $(APP_$(EDITION))
 ifeq ($(APP),)
   $(error EDITION must be dev, lite or premium, not "$(EDITION)")
@@ -312,7 +312,7 @@ check: check-manifests check-settings test-sideload check-help
 
 ## Remove build output
 clean:
-	@rm -rf WristGame*.prg WristGame*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/ export/ bin/ \
+	@rm -rf Rockits*.prg Rockits*-settings.json test_build* *.debug.xml gen/ internal-mir/ external-mir/ export/ bin/ \
 	  lite/resources-stamp premium/resources-stamp dev/resources-stamp
 	@echo "Clean complete."
 
