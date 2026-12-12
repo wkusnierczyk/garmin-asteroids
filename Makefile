@@ -115,7 +115,7 @@ TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export mip check-mip golden check-golden icons check-icons \
-        check check-manifests check-settings check-lite check-store check-bundle check-release test-release \
+        check check-manifests check-settings check-touch check-lite check-store check-bundle check-release test-release \
         test-sideload clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
@@ -345,6 +345,10 @@ test-release:
 	@echo "Testing the release check..."
 	@python3 tools/test-release-notes.py
 
+## Check that touch is switched only where the watch allows it: never in an onHide (#24)
+check-touch:
+	@python3 tools/check-touch.py
+
 ## Test the device log step of tools/sideload.sh against a made-up watch
 test-sideload:
 	@echo "Testing the device log step of sideload..."
@@ -352,7 +356,7 @@ test-sideload:
 
 # Every check that needs no SDK, so it runs on a bare clone.
 ## Run the consistency checks: the manifests, the settings, the tests of the tools, and the help
-check: check-manifests check-settings test-sideload test-release check-help
+check: check-manifests check-settings check-touch test-sideload test-release check-help
 
 ## Remove build output
 clean:

@@ -19,8 +19,6 @@ class GameView extends WatchUi.View {
     private var _last as Number = 0;
     private var _litAt as Number = 0;
     private var _mayLight as Boolean = true;
-    // Whether touch is on, as last set here; the system's is on when the app starts.
-    private var _touch as Boolean = true;
 
     function initialize(app as App) {
         View.initialize();
@@ -36,12 +34,12 @@ class GameView extends WatchUi.View {
         _last = System.getTimer();
         _litAt = _last - LIGHT;
         _mayLight = true;
+        Touch.retry();
         _timer.start(method(:onTick), INTERVAL, true);
     }
 
     function onHide() as Void {
         _timer.stop();
-        touch(true);
         _app.input.release();
         _app.game.motion.run(false, _app.game.cfg);
     }
@@ -53,7 +51,7 @@ class GameView extends WatchUi.View {
         var game = _app.game;
         var on = game.playing();
         game.motion.run(on, game.cfg);
-        touch(!on || game.cfg.tilt);
+        Touch.set(!on || game.cfg.tilt);
         if (on && _mayLight && now - _litAt >= LIGHT) {
             _litAt = now;
             _mayLight = Feedback.light();
@@ -68,15 +66,6 @@ class GameView extends WatchUi.View {
         var from = System.getTimer();
         _render.draw(dc, _app.game);
         _app.probe.onDrawn(dc, _app.game, System.getTimer() - from);
-    }
-
-    // Touch is off while a game is played, so a stray touch or swipe does nothing, unless tilt
-    // steering fires by a tap (design/DESIGN.md, 6.6). Set only when it changes.
-    private function touch(on as Boolean) as Void {
-        if (on != _touch && WatchUi has :configureTouchEvents) {
-            _touch = on;
-            WatchUi.configureTouchEvents({:enabled => on} as WatchUi.TouchEventSettings);
-        }
     }
 
 }
