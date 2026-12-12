@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.20 (a reset of the best score keeps the game in progress; 1.19: *Reset best score* on the watch's Settings menu, in every edition; 1.18: a setting for what nose up does in tilt and tap mode, brake or fire)  
+Version: 1.21 (the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress; 1.19: *Reset best score* on the watch's Settings menu, in every edition)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -172,7 +172,8 @@ tools/                   copy: ci-devices.py, check-manifests.py (with pinned id
                          check-store.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
                          test-release-notes.py, make-golden.py, mip-jungle.py
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
-docs/                    devices.md, development.md, performance.md
+docs/                    devices.md, development.md, performance.md; index.html and images/, the product page
+                         on GitHub Pages, served from main's /docs (WebP and JPEG: Pages serves no LFS file)
 README.md, LICENSE      the front page; the MIT licence, as in the other Garmin repositories (§19)
 .github/workflows/       build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
 .gitattributes           *.png in Git LFS from the first commit
@@ -907,7 +908,7 @@ Sideload with `make sideload` (`tools/sideload.sh`), each edition, and check on 
 
 ### 18.5 Performance, measured and published
 
-The playbook's rule for every project (`reference/performance.md`, *Every face: measured and published*), adapted to a game: on the owner's watches, the frame time as a distribution (median, 95th percentile, worst) split into update, collisions and drawing; the fps reached; peak memory; and the battery drain per 10 minutes of play against the watch idle on its own face. Published as `docs/performance.md`.
+The playbook's rule for every project (`reference/performance.md`, *Every face: measured and published*), adapted to a game: on the owner's watches, the frame time as a distribution (median, 95th percentile, worst) split into update, collisions and drawing; the fps reached; peak memory; and the battery drain per 10 minutes of play against the watch idle on its own face. Published as `docs/performance.md`, and as a note in the product page's *Performance* section (`docs/index.html`, #34).
 
 ## 19. Risks and open questions
 
