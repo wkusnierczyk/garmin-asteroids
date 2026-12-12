@@ -689,6 +689,9 @@ a layout as the settings are read, the button whose value differs from the last 
 layout A's defaults, fixed. Layout D,
 for one, puts the right turn on UP and the left on DOWN, fire on START and the kick on BACK. In tilt and
 tap mode there is no layout at all: one button levels, one fires, and the other two do nothing.
+The two are never the same button (#69): `SettingsMenu.swap` swaps them as it swaps a layout's
+buttons, its `peersOf` naming the settings that share the rule, and `PremiumConfig.apart` mends the
+phone's change against the last read, as `PremiumConfig.whole` does a layout's.
 `Input.actionAt`:
 
 <!-- snippet: source/Input.mc -->
