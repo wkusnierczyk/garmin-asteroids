@@ -5,6 +5,14 @@ A rock-shooting arcade game for round Garmin watches.
 A Connect IQ device app: vector lines on black, 20 frames a second, played on the watch's five
 buttons.
 
+See it on [the game's site](https://wkusnierczyk.github.io/garmin-rockits/). It is coming to the
+Connect IQ store in two editions, the free Lite and the paid Premium (see [Editions](#editions)); the
+links to both listings follow here once they are published. What changes between releases is in
+[`CHANGELOG.md`](CHANGELOG.md).
+<!-- STORE: once published, link both listings, as Heartrate Time's README does: "get it from the
+Connect IQ store in two editions: the free [Lite](https://apps.garmin.com/apps/LITE-APP-ID) and the
+paid [Premium](https://apps.garmin.com/apps/PREMIUM-APP-ID)". -->
+
 Your ship sits in the middle of the screen. Rocks drift in from the rim and split when you hit them.
 Whatever leaves the screen comes back on the opposite side, your bullets included.
 
