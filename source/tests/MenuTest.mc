@@ -188,6 +188,9 @@ class MenuTest {
     // the property being undeclared, so it is the attempt that is watched.
     (:test)
     static function selectWritesOnlyLiveRows(logger as Test.Logger) as Boolean {
+        // A layout's button swaps with another, so all the way round one button leaves the others
+        // moved (#65): the layouts are put back at the end.
+        var layouts = layoutChoices();
         for (var row = 0; row < SettingRows.KEYS.size(); row++) {
             SettingsMenu.tried = null;
             var was = SettingsMenu.valueOf(row, Edition.isPremium());
@@ -200,6 +203,87 @@ class MenuTest {
                 }
                 Check.equal(SettingsMenu.valueOf(row, true), was, SettingRows.KEYS[row] + " back as it was");
             }
+        }
+        if (Edition.isPremium()) {
+            setLayoutChoices(layouts);
+            (Application.getApp() as App).onSettingsChanged();
+        }
+        return true;
+    }
+
+    // The four layouts' buttons as the menu shows them, A's four choices then B's, C's and D's.
+    private static function layoutChoices() as Array<Number> {
+        var all = [] as Array<Number>;
+        for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
+            for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
+                all.add(SettingsMenu.valueOfKey(Layouts.PREFIXES[l] + Layouts.BUTTONS[b], Edition.isPremium()));
+            }
+        }
+        return all;
+    }
+
+    private static function setLayoutChoices(all as Array<Number>) as Void {
+        for (var i = 0; i < all.size(); i++) {
+            Properties.setValue(Layouts.PREFIXES[i / 4] + Layouts.BUTTONS[i % 4], all[i]);
+        }
+    }
+
+    // On the watch a button's new choice swaps with the button that had it, so a layout gives each
+    // action to exactly one button at every step, and the rows of both show it (6.2, 16.3, #65). In
+    // Lite nothing moves: layout A is fixed.
+    (:test)
+    static function aChoiceSwapsWithTheButtonThatHadIt(logger as Test.Logger) as Boolean {
+        if (!Edition.isPremium()) {
+            Check.equal(SettingsMenu.step("aUp") ? 1 : 0, 0, "Lite's step");
+            Test.assertEqual(layoutChoices().slice(0, 4).toString(), Layouts.DEFAULTS[0].toString());
+            return true;
+        }
+        var layout = SettingsMenu.valueOfKey("layout", true);
+        var was = layoutChoices();
+        var view = new SettingsMenuView("Customise layout A", SettingsMenu.layoutItems(Config.LAYOUT_A));
+        try {
+            Layouts.reset(Config.LAYOUT_A);
+            Properties.setValue("layout", Config.LAYOUT_A);
+            SettingsMenu.open = view;
+            view.refresh();
+            var names = ["Turn left", "Turn right", "Thrust", "Fire"] as Array<String>;
+            // Each button all the way round, each step a swap.
+            for (var b = 0; b < 4; b++) {
+                for (var n = 0; n < 4; n++) {
+                    var before = layoutChoices().slice(0, 4);
+                    var next = (before[b] + 1) % 4;
+                    var holder = before.indexOf(next);
+                    SettingsMenu.step("a" + Layouts.BUTTONS[b]);
+                    var after = layoutChoices().slice(0, 4);
+                    var want = before.slice(0, null);
+                    want[b] = next;
+                    want[holder] = before[b];
+                    Test.assertMessage(after.toString().equals(want.toString()),
+                        "button " + b + ", step " + n + ": " + after.toString());
+                    for (var c = 0; c < 4; c++) {
+                        Test.assertMessage(after.indexOf(c) >= 0, "choice " + c + " on a button");
+                        Test.assertEqual(text(itemOf(view, c).getSubLabel()), names[after[c]]);
+                    }
+                }
+            }
+            // From the default, UP to fire takes three steps, and the third swaps with DOWN, which
+            // fires by default: DOWN takes UP's thrust.
+            Layouts.reset(Config.LAYOUT_A);
+            SettingsMenu.step("aUp");
+            SettingsMenu.step("aUp");
+            Test.assertEqual(layoutChoices().slice(0, 4).toString(), [2, 0, 3, 1].toString());
+            SettingsMenu.step("aUp");
+            Test.assertEqual(layoutChoices().slice(0, 4).toString(), [3, 0, 2, 1].toString());
+            Test.assertEqual(text(itemOf(view, 0).getSubLabel()), "Fire");
+            Test.assertEqual(text(itemOf(view, 2).getSubLabel()), "Thrust");
+            // The game plays by it at once.
+            Test.assertEqual(SettingsMenu.game().cfg.buttons.toString(),
+                [Input.FIRE, Input.LEFT, Input.KICK, Input.RIGHT].toString());
+        } finally {
+            SettingsMenu.open = null;
+            setLayoutChoices(was);
+            Properties.setValue("layout", layout);
+            (Application.getApp() as App).onSettingsChanged();
         }
         return true;
     }
@@ -359,7 +443,7 @@ class MenuTest {
         var view = new SettingsMenuView("Customise layout D", SettingsMenu.layoutItems(Config.LAYOUT_D));
         try {
             Properties.setValue("dUp", 2);
-            Properties.setValue("dBack", 0);
+            Properties.setValue("dBack", 1);
             SettingsMenu.open = view;
             view.refresh();
             Test.assertEqual(text(itemOf(view, 0).getSubLabel()), "Thrust");

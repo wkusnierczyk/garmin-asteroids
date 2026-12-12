@@ -270,6 +270,24 @@ try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (s
 for (const L of Object.keys(PRESETS)) for (const b of Object.keys(PRESET_BUTTONS)) {
   if (!CHOICES.some(([v]) => v === S[presetKey(L, b)])) S[presetKey(L, b)] = PRESETS[L][b];
 }
+// A layout gives each action to exactly one button (6.2, #65). The panel swaps, as the watch's menu
+// does (setSetting), so only a layout stored before that can have an action on two buttons: made whole
+// as the game does with nothing read before, in order UP, START, DOWN, BACK, a later button with an
+// earlier one's action taking the first action no button has, in the choices' order. The game, which
+// also reads what the phone set, lets the button the phone changed keep its action (PremiumConfig.whole).
+function wholeLayout(L) {
+  const taken = new Set(), redo = [];
+  for (const b of Object.keys(PRESET_BUTTONS)) {
+    const a = S[presetKey(L, b)];
+    if (taken.has(a)) redo.push(b); else taken.add(a);
+  }
+  for (const b of redo) {
+    const [free] = CHOICES.find(([v]) => !taken.has(v));
+    S[presetKey(L, b)] = free;
+    taken.add(free);
+  }
+}
+for (const L of Object.keys(PRESETS)) wholeLayout(L);
 for (const k of ['tiltLevel', 'tiltFire']) if (!PRESET_BUTTONS[S[k]]) S[k] = DEFAULTS[k];
 if (S.noseUp !== 'brake' && S.noseUp !== 'fire') S.noseUp = DEFAULTS.noseUp;
 if (S.fireMode !== 'single' && S.fireMode !== 'continuous') S.fireMode = DEFAULTS.fireMode;
@@ -302,7 +320,7 @@ const SCHEMA = [
   { key: 'headings', label: 'Heading steps', opts: [['16', '16'], ['32', '32'], ['64', '64']] },
   { key: 'shake', label: 'Shake the watch', opts: [['off', 'Off'], ['on', 'Restart wave, new layout']] },
 
-  { group: 'Layout buttons', hint: 'Control mode Buttons. Each layout is a preset: give any button one of four choices, or reset it to its default. A long UP opens the menu, so a turn on UP is by the press and fire has no autofire there; a long START opens the watch\'s controls, so a turn on START is by the press too. Holds turn and autofire on DOWN and BACK.' },
+  { group: 'Layout buttons', hint: 'Control mode Buttons. Each layout is a preset: give any button one of four choices, or reset it to its default. Each action is on exactly one button: a choice swaps with the button that had it. A long UP opens the menu, so a turn on UP is by the press and fire has no autofire there; a long START opens the watch\'s controls, so a turn on START is by the press too. Holds turn and autofire on DOWN and BACK.' },
   ...Object.keys(PRESETS).flatMap(L => [
     ...Object.keys(PRESET_BUTTONS).map(b => ({ key: presetKey(L, b), label: L + ': ' + b, opts: CHOICES, needs: 'buttons' })),
     { key: L.toLowerCase() + 'Reset', label: L + ': reset', opts: [['keep', 'Keep'], ['reset', 'Reset']], needs: 'buttons' },
@@ -532,6 +550,14 @@ function refreshSettingsUI() {
 function setSetting(key, val) {
   const old = S[key];
   S[key] = val;
+  // A layout's button: the button of the layout that had the action takes this one's (#65).
+  const own = /^([abcd])(Up|Start|Down|Back)$/.exec(key);
+  if (own && old !== val) {
+    for (const b of Object.keys(PRESET_BUTTONS)) {
+      const other = own[1] + PRESET_BUTTONS[b];
+      if (other !== key && S[other] === val) { S[other] = old; break; }
+    }
+  }
   if (/^[abcd]Reset$/.test(key) && val === 'reset') { // a preset back to its default, and the reset to keep
     const L = key[0].toUpperCase();
     for (const b of Object.keys(PRESETS[L])) S[presetKey(L, b)] = PRESETS[L][b];

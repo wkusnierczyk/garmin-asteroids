@@ -158,7 +158,7 @@ class InputTest {
         return true;
     }
 
-    // A button's four choices, as actions, and the presets' defaults (6.2).
+    // A button's four choices, as actions, and the presets' defaults, each a whole layout (6.2).
     (:test)
     static function theChoicesAndThePresets(logger as Test.Logger) as Boolean {
         var actions = [Input.LEFT, Input.RIGHT, Input.KICK, Input.FIRE];
@@ -176,6 +176,10 @@ class InputTest {
         Check.equal(Layouts.DEFAULTS.size(), presets.size(), "a default for each");
         for (var l = 0; l < presets.size(); l++) {
             Test.assertEqual(Layouts.defaults(l).toString(), presets[l].toString());
+            // Each action on exactly one button (#65).
+            for (var c = 0; c < actions.size(); c++) {
+                Test.assertMessage(Layouts.DEFAULTS[l].indexOf(c) >= 0, "preset " + l + ", choice " + c);
+            }
             for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
                 Check.equal(SettingRows.defaultOf(Layouts.PREFIXES[l] + Layouts.BUTTONS[b]), Layouts.DEFAULTS[l][b],
                     "the setting's default");

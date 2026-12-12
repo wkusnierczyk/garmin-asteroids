@@ -29,8 +29,8 @@ class Input {
     private var _kicked as Boolean = false;
     // UP is down and has turned the ship by this step, which the menu turns back.
     private var _upTurned as Number = 0;
-    // Which of UP, START, DOWN and BACK are down in play: an action on two buttons is held while
-    // either is (6.2).
+    // Which of UP, START, DOWN and BACK are down in play. A layout never has one action on two
+    // buttons (6.2, #65); sync still works the held state out from all four.
     private var _down as Array<Boolean> = [false, false, false, false] as Array<Boolean>;
     // BACK went down during play, so it is the game's even if the game ended before the system
     // asks what to do with it.

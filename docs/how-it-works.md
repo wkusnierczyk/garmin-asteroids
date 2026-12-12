@@ -681,8 +681,12 @@ const DEFAULTS = [
 ] as Array<Array<Number>>;
 ```
 
-Each button's setting stores a choice, an index into `CHOICES`. `PremiumConfig` reads the four of the
-current layout into `Config.buttons`, and Lite's `Config` has layout A's defaults, fixed. Layout D,
+Each button's setting stores a choice, an index into `CHOICES`. A layout always has each choice on
+exactly one button (#65): on the watch, `SettingsMenu.swap` gives the button that had a new choice the
+stepped button's old one, and since the phone's flat list cannot do that, `PremiumConfig.whole` mends
+a layout as the settings are read, the button whose value differs from the last read keeping it.
+`PremiumConfig` reads the four of the current layout into `Config.buttons`, and Lite's `Config` has
+layout A's defaults, fixed. Layout D,
 for one, puts the right turn on UP and the left on DOWN, fire on START and the kick on BACK. In tilt and
 tap mode there is no layout at all: one button levels, one fires, and the other two do nothing.
 `Input.actionAt`:
@@ -720,8 +724,9 @@ game still gets the key. So:
 
 `Input` keeps which of the four buttons are down, and `Input.sync` works the game's held state out
 from all of them: a turn is held while any of its buttons is, and keeps turning while one of those is
-DOWN or BACK. An action on two buttons then works on both, and letting go of one does not cancel the
-other.
+DOWN or BACK. A layout never has one action on two buttons
+([design 6.2](../design/DESIGN.md#62-bindings), #65), but working it out from all four keeps `sync`
+free of any assumption about the layout.
 
 That a long START is the watch's is why Premium has *Fire* at *Continuous*
 ([design 6.4](../design/DESIGN.md#64-fire)): a press on the fire button switches continuous fire on,

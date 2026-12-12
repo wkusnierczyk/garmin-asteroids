@@ -12,7 +12,8 @@ import Toybox.WatchUi;
 //
 //   Control mode
 //   Buttons ▸ (in buttons mode) or Tilt and tap ▸ (in tilt and tap mode), in the same place
-//     Buttons: Button layout, Customise layout <current> ▸ (UP, START, DOWN, BACK, Reset to defaults)
+//     Buttons: Button layout, Customise layout <current> ▸ (UP, START, DOWN, BACK, Reset to defaults);
+//       a button's choice swaps with the button that had it, so each action is on one button
 //     Tilt and tap: Nose up, Level button, Fire button
 //   the other settings, Reset best score, About
 //
@@ -287,8 +288,22 @@ module SettingsMenu {
         return choices[0];
     }
 
-    // Select on a setting's row: its next value, stored and applied; on a layout's reset, its
-    // default buttons. A locked row writes nothing.
+    // A layout's button about to take a choice: the button of its layout that has the choice takes
+    // this one's, so that each action stays on one button (6.2, #65).
+    function swap(key as String, next as Number, premium as Boolean) as Void {
+        var prefix = key.substring(0, 1) as String;
+        for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
+            var other = prefix + Layouts.BUTTONS[b];
+            if (!other.equals(key) && valueOfKey(other, premium) == next) {
+                Properties.setValue(other, valueOfKey(key, premium));
+                return;
+            }
+        }
+    }
+
+    // Select on a setting's row: its next value, stored and applied; on a layout's button, the
+    // button that had the value takes its old one; on a layout's reset, its default buttons. A
+    // locked row writes nothing.
     function step(key as String) as Boolean {
         var premium = Edition.isPremium();
         var row = SettingRows.indexOf(key);
@@ -301,7 +316,11 @@ module SettingsMenu {
             Layouts.reset(Layouts.PREFIXES.indexOf(key.substring(0, 1) as String));
         } else {
             try {
-                Properties.setValue(key, nextOf(row, premium));
+                var next = nextOf(row, premium);
+                if (inLayout(key)) {
+                    swap(key, next, premium);
+                }
+                Properties.setValue(key, next);
             } catch (e) {
                 return false;
             }

@@ -5,6 +5,9 @@ import Toybox.Lang;
 // The button layouts (design/DESIGN.md, 6.2): four presets, A, B, C and D, each giving UP, START,
 // DOWN and BACK one of four choices. Lite plays A's default, fixed; in Premium the player can
 // change any button of any preset, stored as <a|b|c|d><Up|Start|Down|Back>, and reset a preset.
+// A layout always gives each choice to exactly one button (#65): on the watch a button's new choice
+// swaps with the button that had it (SettingsMenu.swap), and a layout the phone set otherwise is
+// made whole as the settings are read (PremiumConfig.whole).
 // Tilt and tap mode uses no layout: it has a level button and a fire button of its own (6.2, 11.1).
 module Layouts {
 

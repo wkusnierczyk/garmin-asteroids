@@ -41,3 +41,6 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
   firing; *Continuous*: a press on the fire button switches continuous fire on and the next press off,
   so that firing needs no hold (on some watches a long START opens the watch's own controls). Lite
   fires single.
+- Premium: a layout always has each action on exactly one button, so none is without fire. On the
+  watch, giving a button an action swaps it with the button that had it; set on the phone, the
+  button changed keeps its action and the other takes the one left free.
