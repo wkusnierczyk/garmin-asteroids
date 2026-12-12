@@ -196,11 +196,12 @@ class MenuTest {
     (:test)
     static function resetBestAsksFirst(logger as Test.Logger) as Boolean {
         var game = SettingsMenu.game();
-        var was = [game.best, HighScore.load(), game.score] as Array<Number>;
+        var was = [game.best, HighScore.load(), game.score, game.state] as Array<Number>;
         var main = SettingsMenu.mainItems();
         var view = new SettingsMenuView("Settings", main);
         var row = main.indexOf(SettingsMenu.RESET_BEST);
         try {
+            game.state = Game.PLAY;
             game.best = 340;
             game.score = 25;
             HighScore.save(340);
@@ -218,12 +219,50 @@ class MenuTest {
             game.score = 60;
             view.refresh();
             Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 60");
+            // From the game-over screen's menu: the best goes to 0, and the game over's score does not
+            // come back as the record (#46).
+            game.state = Game.OVER;
+            game.best = 340;
+            view.refresh();
+            Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 340");
+            Test.assert(delegate.onResponse(WatchUi.CONFIRM_YES));
+            Check.equal(game.best, 0, "yes with no game: 0");
+            Check.equal(HighScore.load(), 0, "yes with no game: stored");
+            Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 0");
         } finally {
             SettingsMenu.open = null;
             game.best = was[0];
             game.score = was[2];
+            game.state = was[3];
             HighScore.save(was[1]);
         }
+        return true;
+    }
+
+    // A long UP's menu (14, 16.3, #46): over a game Resume, Restart, Settings and Quit, the development
+    // build's rows before Quit; on the title and game-over screens Settings, About and Quit.
+    (:test)
+    static function theMenuOfEachScreen(logger as Test.Logger) as Boolean {
+        Test.assertEqual(PauseMenu.rows(true).toString(), [:resume, :restart, :settings, :quit].toString());
+        Test.assertEqual(PauseMenu.rows(false).toString(), [:settings, :about, :quit].toString());
+        var screen = new PauseMenu(false);
+        var labels = ["Settings", "About", "Quit"] as Array<String>;
+        for (var i = 0; i < labels.size(); i++) {
+            var item = screen.getItem(i) as WatchUi.MenuItem;
+            Test.assertEqual(text(item.getLabel()), labels[i]);
+            Test.assertEqual(item.getId() as Symbol, PauseMenu.rows(false)[i]);
+        }
+        Test.assert(screen.getItem(3) == null);
+        Test.assertEqual(text((screen.getItem(1) as WatchUi.MenuItem).getSubLabel()), "Build information");
+        var paused = new PauseMenu(true);
+        Test.assertEqual((paused.getItem(0) as WatchUi.MenuItem).getId() as Symbol, :resume);
+        Test.assertEqual(text((paused.getItem(2) as WatchUi.MenuItem).getLabel()), "Settings");
+        var last = 3;
+        while (paused.getItem(last + 1) != null) {
+            last++;
+        }
+        Test.assertEqual((paused.getItem(last) as WatchUi.MenuItem).getId() as Symbol, :quit);
+        Test.assert(paused.findItemById(:about) < 0);
         return true;
     }
 
