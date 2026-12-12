@@ -114,7 +114,7 @@ BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" $(if $(RELEASE),
 TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
-.PHONY: all build sim run test sideload export mip check-mip golden check-golden icons check-icons \
+.PHONY: all build sim run test sideload export mip check-mip device-table check-device-table gate golden check-golden icons check-icons \
         check check-manifests check-settings check-touch check-lite check-store check-bundle check-release test-release \
         test-sideload clean help check-help
 
@@ -276,6 +276,27 @@ mip:
 ## Check monkey.jungle's mapping of the MIP products (needs the device definitions)
 check-mip:
 	@python3 tools/mip-jungle.py
+
+# The table of supported watches in docs/devices.md, one row per product in the manifest, from the
+# device definitions.
+## Rewrite the table of supported watches in docs/devices.md
+device-table:
+	@python3 tools/device-table.py --write
+
+## Check the table of supported watches in docs/devices.md (needs the device definitions)
+check-device-table:
+	@python3 tools/device-table.py
+
+# The playbook's device gate, for the game (tools/device-gate.sh): the worst-case frame on the
+# weakest product listed, within 75 % of its watchdog and memory. It changes the device definitions
+# while it runs, so it runs in the tester container only: CI's test job, or the image locally.
+## The product the gate runs on; empty: the manifest's with the least watchdog, then memory
+GATE_DEVICE ?=
+## Run the worst-case frame on GATE_DEVICE within 75 % of its limits (tester container only) [GATE_DEVICE DEV_KEY]
+gate:
+	$(require_sdk)
+	$(require_key)
+	@tools/device-gate.sh "$(SDK_BIN)" "$(DEV_KEY)" $(GATE_DEVICE)
 
 ## Check that the manifests carry their pinned ids and agree on everything they share
 check-manifests:

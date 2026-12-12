@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.22 (a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress; 1.19: *Reset best score* on the watch's Settings menu, in every edition; 1.18: a setting for what nose up does in tilt and tap mode, brake or fire)  
+Version: 1.23 (every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 52 products, §3; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress; 1.19: *Reset best score* on the watch's Settings menu, in every edition)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -85,10 +85,10 @@ Monetization facts already established: the merchant account is set up from Swit
 
 ### 3.1 Requirements
 
-- Device app support, 5 buttons (LIGHT, UP, DOWN, START, BACK) or a touchscreen, round display.
-- **One product list for both editions.** The two manifests differ only in id and version, held together by `make check-manifests` (playbook `reference/editions.md`). Products below API level 3.4 stay listed; the store simply does not sell Premium on them.
-- `minApiLevel` is the lowest Connect IQ version the chosen products ship, derived from the SDK, not guessed (playbook `reference/devices.md`).
-- Tilt and shake need the accelerometer data listener (`Sensor.registerSensorDataListener`, API 3.0.0 and later). On a product without it, those rows of the Settings menu are not offered.
+- Device app support, 5 buttons (LIGHT, UP, DOWN, START, BACK), round display. The touch watches with fewer buttons wait for touch controls (#44).
+- **One product list for every build.** The three manifests differ only in id, version and permissions, held together by `make check-manifests` (playbook `reference/editions.md`).
+- `minApiLevel` is **5.2.0**, the API the code needs: `WatchUi.configureTouchEvents` (§6.6) is API 5.2.0, and the compiler refuses it for an older product even behind a `has` check (SDK 9.3.0, `descentg2`, 2026-12-12 *(proved)*). Every listed product ships 5.2.0 or newer, from its device definition (playbook `reference/devices.md`).
+- Tilt and shake need the accelerometer data listener (`Sensor.registerSensorDataListener`, API 3.0.0 and later). On a product without it, those rows of the Settings menu are not offered (`Edition.hasAccelerometer`). Every listed product has one today.
 
 ### 3.2 Display classes
 
@@ -103,7 +103,13 @@ The design is solid high-contrast lines on black with no gradients or alpha, whi
 
 ### 3.3 Device list
 
-To be fixed in milestone M0 from the [hardware probes](#183-hardware-probes) and the display-type investigation. Start with the owner's watches (fēnix 7X Solar, MIP; epix Pro (Gen 2) 47 mm, AMOLED), then widen. The watch the owner wears is the `Makefile`'s default `DEVICE` and the reference for tests and captures.
+Every product whose device definition has a watch-app mode, a round screen, the five buttons, an AMOLED or ARGB2222 (64-colour MIP) display and Connect IQ 5.2.0 or newer: **52 products, 33 AMOLED and 19 MIP** (SDK 9.3.0's definitions, 2026-12-12; #45). The list, generated from the definitions (`make device-table`), and what is left out and why, are in `docs/devices.md`. Left out: three Descents on Connect IQ 5.1.0 (below the API; they could come in with the touch switch compiled out for them), 36 older MIP watches on Connect IQ 2.4 to 3.4 (below the API, an older and unmeasured processor, nine with 128 KB for an app, none in CI's tester image), the five 16-colour MIP watches (a palette of their own), and every touch watch with fewer than five buttons.
+
+- **Memory.** Every listed product gives a device app 512 KB or more; the development build peaks at about 80 KB in the simulator with the worst-case scene (§17.1), the release `.prg` files are 42 to 51 KB (Lite), 52 to 61 KB (Premium) and 57 to 66 KB (development), the spread being the launcher icon's size and colour depth.
+- **Watchdog** (playbook `reference/devices.md`, *The device gate*). The heaviest call, a frame of the worst-case scene with every Premium assist, self-hit and splitting rock physics on, needs 30 to 40 % of the 240,000 instructions most products allow, and 60 to 70 % of the 120,000 of the Forerunner 255 and 255S, within the 75 % budget (dev build in the tester image's simulator, 2026-12-12); at 50 % the watchdog stops it in `RockPhysics.collide`. `make gate` (`tools/device-gate.sh`) runs that frame on the weakest product listed at 75 % of its watchdog, and checks its memory against the same share, in CI on every push.
+- **Speed.** Not measurable off the watch. The listed products are the Connect IQ 5 generation the owner's two watches belong to (fēnix 7X Solar, epix Pro (Gen 2) 47 mm); whether the slowest of them keeps 18 fps is #11's to measure.
+
+The watch the owner wears, `epix2pro47mm`, is the `Makefile`'s default `DEVICE` and the reference for tests and captures.
 
 ## 4. Architecture
 
@@ -170,7 +176,8 @@ dev/
   resources-base/        AppName of the development build
 tools/                   copy: ci-devices.py, check-manifests.py (with pinned ids), check-lite-invariant.sh,
                          check-store.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
-                         test-release-notes.py, make-golden.py, mip-jungle.py
+                         test-release-notes.py, make-golden.py, mip-jungle.py; device-table.py (docs/devices.md's list),
+                         device-gate.sh (the device gate, §3.3)
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
 docs/                    devices.md, development.md, performance.md; index.html and images/, the product page
                          on GitHub Pages, served from main's /docs (WebP and JPEG: Pages serves no LFS file)
@@ -830,7 +837,7 @@ CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` 
 - **Runner.** `runs-on: ubuntu-latest`. The owner's rule: self-hosted runners are for private repositories only. On a public one, anyone's pull request could run code on the machine.
 - **Image.** Our tester image, `ghcr.io/wkusnierczyk/connectiq-tester`, pinned by digest with the release tag in a trailing comment, as the playbook's *Shared infrastructure* table gives it. It is private: the jobs need `credentials` and `permissions: packages: read`, and the owner grants this repository read access on the package once, in the package's settings (*Manage Actions access*). A pull request from a fork cannot pull the image, so it runs only the jobs on a bare runner.
 - **Triggers.** Pushes to `main` and `dev-*`, and every pull request (`release.md`, *The release branch*).
-- **Jobs.** A checks job (`make check`: the manifests, the settings, the tools' tests, the release check's refusals, the help); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py`, and for the store editions `make export` and `make check-bundle` on the bundle, as `release.yml` runs them; unit tests per edition in the container, one job each (two simulator sessions in one job hang); `make check-lite` on the Lite leg; the bundle's build stamp checked as `release.yml` checks it.
+- **Jobs.** A checks job (`make check`: the manifests, the settings, the tools' tests, the release check's refusals, the help); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py` (the oldest Connect IQ in each), `make check-mip` and `make check-device-table`, and for the store editions `make export` (which compiles every product) and `make check-bundle` on the bundle, as `release.yml` runs them; unit tests per edition in the container, one job each (two simulator sessions in one job hang); the device gate, `make gate` (§3.3), in a job of its own; `make check-lite` on the Lite leg; the bundle's build stamp checked as `release.yml` checks it.
 - **The three traps** (`reference/ci.md`): `actions/checkout` with `lfs: true` and `git-lfs` in the container; `HOME: /root` on the container jobs; no process substitution, and a guard against an empty device list. Read the log of a green run once before trusting the badge.
 - **Before pushing:** `make check` and `make test` on the owner's watch only; other products are CI's.
 
