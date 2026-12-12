@@ -30,6 +30,24 @@ The golden tests play scripted games from `tools/make-golden.py` in the browser 
 watch's code, with the same random numbers, and compare places, speeds, scores, waves and shield
 phases. When the design changes a behaviour, change `design/simulator/` with it and run `make golden`.
 
+## Store images
+
+Each edition's store listing has its texts and images in `store/<edition>/`: `description.txt`,
+`whats-new-<version>.txt`, and in `graphics/` the gallery, the raw capture, the hero and the cover.
+
+| Command | Writes |
+|:--|:--|
+| `make graphics` | the gallery, `<App>1.png` to `<App>4.png` (the watch at 200 px wide), `<App>Capture.png` (the screen) and a draft hero, `<App>Hero-draft.png` (1440 × 720) and its 900 × 450 copy, for each edition |
+| `make preview` | the same scenes at full size, on a contact sheet in `.dev/scratchpad/preview/` |
+| `make icons` | the launcher icons and the store covers, `<App>Cover.png` (500 × 500); `make check-icons` checks them |
+
+`<App>` is `Rockits` or `RockitsPremium`. The captures are scenes the game draws in the Connect IQ
+simulator, run in a container (Docker, and the tester image CI uses): each is set up once from a
+fixed seed and never stepped, so the same scene gives the same picture (`tools/make-graphics.py`).
+Run `make graphics` again whenever what the game draws changes; nothing reports the images stale.
+The hero's placement is random: look at the draft, run again if it is poor, and adopt a good one as
+`<App>Hero.png` and `<App>Hero-small.png`, names no run overwrites.
+
 ## Releases
 
 A `v*` tag is a release of the repository: one tag, one draft GitHub release, one `CHANGELOG.md`

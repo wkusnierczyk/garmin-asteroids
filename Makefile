@@ -114,7 +114,7 @@ BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" $(if $(RELEASE),
 TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
-.PHONY: all build sim run test sideload export mip check-mip golden check-golden icons check-icons \
+.PHONY: all build sim run test sideload export mip check-mip golden check-golden icons check-icons graphics preview \
         check check-manifests check-settings check-touch check-lite check-store check-bundle check-release test-release \
         test-sideload clean help check-help
 
@@ -253,19 +253,38 @@ check-golden:
 # definitions by garmin-graphics-generator, with tools/launcher_icon.py drawing.
 ## garmin-graphics-generator's virtual environment
 GRAPHICS_VENV ?= $(HOME)/.local/share/venvs/garmin-graphics-generator
-## The Python icons and check-icons run in: GRAPHICS_VENV's, else python3
+## The Python icons, check-icons, graphics and preview run in: GRAPHICS_VENV's, else python3
 GRAPHICS_PYTHON ?= $(shell test -x "$(GRAPHICS_VENV)/bin/python" && printf '%s' "$(GRAPHICS_VENV)/bin/python" || echo python3)
 ICONS_TOOL = "$(GRAPHICS_PYTHON)" -c 'import sys; from garmin_graphics_generator.cli import main; \
   sys.argv[0] = "garmin-graphics-generator"; sys.exit(main())'
 ICONS_README := --readme docs/devices.md --readme-anchor 'Each product is mapped to the icon its device asks for'
 
-## Draw the launcher icons and their mapping in monkey.jungle [GRAPHICS_PYTHON]
+## Draw the launcher icons, their mapping in monkey.jungle and the store covers [GRAPHICS_PYTHON]
 icons:
 	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README)
+	@echo "Drawing the store covers..."
+	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py cover
 
-## Check the launcher icons and their mapping [GRAPHICS_PYTHON]
+## Check the launcher icons, their mapping and the store covers [GRAPHICS_PYTHON]
 check-icons:
 	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README) --check
+	@echo "Checking the store covers..."
+	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py check
+
+# The store gallery, the raw capture and the draft hero of each edition, from scenes the game draws
+# in the simulator in a container (tools/make-graphics.py): Docker and the private tester image.
+# Run it again whenever what the game draws changes: nothing reports the images stale.
+## The container platform graphics and preview run in; the tester image is amd64 only
+PLATFORM ?= linux/amd64
+
+## Capture the store images into store/<edition>/graphics (Docker) [GRAPHICS_PYTHON PLATFORM]
+graphics:
+	@"$(GRAPHICS_PYTHON)" tools/make-graphics.py $(if $(PLATFORM),--platform $(PLATFORM),)
+
+## The same scenes at full size, on a contact sheet in .dev/scratchpad/preview (Docker) [DEVICE GRAPHICS_PYTHON PLATFORM]
+preview:
+	@"$(GRAPHICS_PYTHON)" tools/make-graphics.py --preview .dev/scratchpad/preview -d $(DEVICE) \
+	  $(if $(PLATFORM),--platform $(PLATFORM),)
 
 # The 64-colour MIP screens get a palette of their own, chosen per product at build time: this
 # writes one resourcePath line for each into monkey.jungle. Needs the device definitions.
