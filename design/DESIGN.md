@@ -673,7 +673,7 @@ Copyright protects a game's expression (its artwork, animation, sounds and overa
 
 | Element | Found |
 |---|---|
-| Name and title treatment | *Rockits*; the title screen's ROCKITS in the device font, in the accent colour, with the build label above. No "Asteroids" in any name, string, icon, store title or store text. Internal identifiers still say it, which no player sees: the property key `asteroids` (the *Rocks* setting), the string id `SettingAsteroids`, and names in the tests and `tools/make-golden.py`; left as they are, for the owner to decide (renaming the key resets that setting once) |
+| Name and title treatment | *Rockits*; the title screen's ROCKITS in the device font, in the accent colour, with the build label above. No "Asteroids" in any name, string, icon, store title or store text. The browser simulator's labels say *Rocks* too (*Rocks*, *Rock against rock*, *More rocks*). Internal identifiers still say it, which no player sees: the property key `asteroids` (the *Rocks* setting), the string id `SettingAsteroids`, the simulator's setting keys and function names, and names in the tests and `tools/make-golden.py`; left as they are, for the owner to decide (renaming the key resets that setting once) |
 | Ship silhouette | The shuttle outline of A.2, not a notched triangle; the spare-lives icons are the same outline |
 | Flame | A straight line behind the flat back, red, orange for the autopilot; not a flickering V |
 | Rock outlines | Eleven vertices per rock from its seed (8.2): every capture shows a different set of irregular outlines, no fixed shapes |
