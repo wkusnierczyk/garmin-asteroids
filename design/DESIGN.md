@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.28 (the design catches up with the code, #61: trig calls by event in play, §4.1; no allocation per frame, for memory, since Monkey C counts references, §4.1, §18.4; the source layout as it is, §4.3; the menu's long press about 0.6 s, §6.1, §6.5, A.4, §19; auto-thrust waits more than 0.35 s, §13.3; the aim solver's near-linear bound 1e-6 in the simulator as on the watch, B.4, A.7; 1.27: Auto mode, and the watch's menu hides the rows that cannot act, Lite showing Auto mode on and the shield off; *Shot range* reads `× radius`, §2, §10, §13, §16.1, §16.3, A.9; 1.26: `docs/how-it-works.md`, the code explained, its snippets held to the code by `make check-snippets`, §4.3, §17.4; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
+Version: 1.28 (the design catches up with the code, #61: trig calls by event in play, §4.1; no allocation per frame, for memory, since Monkey C counts references, §4.1, §18.4, and the simulator's timer option reads *Jitter and long frames*; the source layout as it is, §4.3; the menu's long press about 0.6 s on the epix Pro, §6.1, §6.5, A.4, §19; auto-thrust waits more than 0.35 s, §13.3; the aim solver's near-linear bound 1e-6 in the simulator as on the watch, B.4, A.7; 1.27: Auto mode, and the watch's menu hides the rows that cannot act, Lite showing Auto mode on and the shield off; *Shot range* reads `× radius`, §2, §10, §13, §16.1, §16.3, A.9; 1.26: `docs/how-it-works.md`, the code explained, its snippets held to the code by `make check-snippets`, §4.3, §17.4; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -117,8 +117,8 @@ The watch the owner wears, `epix2pro47mm`, is the `Makefile`'s default `DEVICE` 
 
 - **Update and render are separate.** `update(dt)` changes state; `render(dc)` only reads it. Thrust, drag and every later mechanic change only the update step.
 - **Time comes from `System.getTimer()`, not from tick counting.** The 50 ms timer jitters. `dt` is measured, then clamped to `DT_CLAMP` = 0.1 s, which is the worst frame time the tunnelling budget allows.
-- **No allocation per frame.** Asteroids, bullets and particles live in pools of parallel arrays made when the app starts, with a live count (§5.3). Not for a collector's pauses: Monkey C frees an object by reference counting, as soon as its last reference goes (the SDK's *Objects and Memory* page, `doc/docs/Monkey_C/Objects_and_Memory.html`), and an allocation costs little (the playbook measured 160 small strings a frame at 1.1 % of a watch face's frame, `reference/performance.md`). For memory: what play needs is made once, so the memory the device gate measures (§3.3) is its whole need, and a game cannot run out of it halfway, where an Out Of Memory cannot be caught (`reference/performance.md`). The HUD's text is made again only when its figure changes; what the system hands over, such as tilt's `Sensor.getInfo()` each frame, is outside the rule.
-- **Trig by table.** Sine and cosine for heading steps, the rocks' spin and outlines, and the particles come from tables made in setup (`source/core/Trig.mc`). In play, `Math.sin` and `Math.cos` are called by event, never by frame: once per split (`Game.split`) and once per rock spawned at a wave's start (`Game.spawnFromRim`). `Math.atan2` runs in tilt and in the autopilot's aim.
+- **No allocation per frame.** Rocks, bullets and particles live in pools of parallel arrays made when the app starts, with a live count (§5.3). Not for a collector's pauses: Monkey C frees an object by reference counting, as soon as its last reference goes (the SDK's *Objects and Memory* page, `doc/docs/Monkey_C/Objects_and_Memory.html`), and an allocation costs little (the playbook measured 160 small strings a frame at 1.1 % of a watch face's frame, `reference/performance.md`). For memory: the pools, most of what play holds, are made once at their full size, so they cannot grow into an Out Of Memory halfway through a game, which cannot be caught (`reference/performance.md`), and the device gate's worst-case scene (§3.3) measures them full. What play still allocates is small and outside the frame's routine, and not in the gate's figure: the HUD's text when its figure changes, two shake detectors each time play resumes, the vibration profiles once, and the pause and settings menus while they show. What the system hands over, such as tilt's `Sensor.getInfo()` each frame, is outside the rule.
+- **Trig by table.** Sine and cosine for heading steps, the rocks' spin and the particles come from tables made in setup (`Trig.SIN` and `Headings`, `source/core/Trig.mc`), and so do the rocks' outlines (`Outline.DX` and `DY`, `source/core/Rocks.mc`, built by `Trig.mc`'s `Sines.table`). In play, `Math.sin` and `Math.cos` are called by event, never by frame: a pair for each fragment of a split (`Game.split`, which also calls `Math.atan2` once for the parent's heading), and two pairs for each rock spawned at a wave's start (`Game.spawnFromRim`). `Math.atan2` also runs in tilt and in the autopilot's aim.
 - **Pure core.** Collision maths, wrap, drag and the speed cap (`Physics`), the waves (`Rocks`), shake detection (`ShakeDetector`) and the shield's and autopilot's solvers (`Solver`) touch no `Dc` and no Toybox state, so they can be unit-tested and compared against the simulator. The bounces' impulse is worked out where it is applied, on the world's arrays (`Shield`, `RockPhysics`).
 
 ### 4.2 Game loop
@@ -143,7 +143,8 @@ monkey.jungle            shared, names NO manifest: project.typecheck = 3, base.
 lite.jungle              project.manifest = manifest.xml; appends exclusions premium, dev
 premium.jungle           manifest-premium.xml; + premium/source, premium/resources-base; excludes lite, dev;
                          generated blocks of Premium's launcher icons (premium/resources-icon-*)
-dev.jungle               manifest-dev.xml; + premium/source, dev/source, dev/resources-base; excludes lite, premium
+dev.jungle               manifest-dev.xml; + premium/source, dev/source, premium/resources-base, dev/resources-base;
+                         excludes lite, premium
 manifest.xml             Lite: its own pinned application id
 manifest-premium.xml     Premium: identical to manifest.xml except id and version
 manifest-dev.xml         development build: its own id, never uploaded
@@ -168,7 +169,7 @@ source/
   SettingRows.mc         the settings' rows: order, names, values, defaults (§16.1)
   SettingsMenu.mc        Menu2 of every setting; rows built per edition (§16.3); About last
   About.mc               the About page (§16.4)
-  core/                  pure modules, no Toybox state: Physics (wrap, collisions, drag, the speed cap),
+  core/                  pure modules, no Toybox state: Physics (wrap, the swept bullet test, drag, the speed cap),
                          Rng, Rocks (sizes, outlines, waves), Trig (the sine tables, Headings)
   seams/                 the Lite implementations of the seams (§17.2): NoShield, NoAutopilot, ...,
                          and NoProbe, the store editions' (§17.1)
@@ -206,7 +207,7 @@ docs/                    devices.md, development.md, how-it-works.md (the code e
                          to come (§18.5); index.html and images/, the product page
                          on GitHub Pages, served from main's /docs (WebP and JPEG: Pages serves no LFS file)
 README.md, LICENSE      the front page; the MIT licence, as in the other Garmin repositories (§19)
-.github/workflows/       build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
+.github/                 workflows/: build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
 .gitattributes           *.png in Git LFS from the first commit
 CHANGELOG.md             headings "## X.Y.Z -- YYYY-MM-DD"
 CLAUDE.md                what is specific to this project
@@ -275,7 +276,7 @@ LIGHT is handled by the firmware and never reaches the app.
 
 Holding a rotate button keeps turning on DOWN and BACK (§6.2), and leaving the game is through the pause menu, never a long BACK (owner, 2026-12-11, #22). The README says which hot keys a player may want to turn off, and the store texts (M2, M4) will.
 
-**Validate on hardware (M0):** whether `onKeyPressed` and `onKeyReleased` are delivered for all five buttons, and whether two buttons pressed together arrive as two independent presses.
+**Validate on hardware (M0):** whether `onKeyPressed` and `onKeyReleased` are delivered for all five buttons, the exact event sequence for a long UP press on the fēnix 7X (on the owner's epix Pro the UP press arrives at once, above; some firmware may withhold it until release), and whether two buttons pressed together arrive as two independent presses.
 
 ### 6.2 Bindings
 
@@ -325,9 +326,9 @@ When the kick is on UP (layouts B and C by default), UP does two things: a short
 | Mode | Behaviour | Cost |
 |---|---|---|
 | On short release (default, Lite) | Store the press time. On release, kick if the press lasted less than `SHORT_TAP` = 400 ms. | Input lag equal to the tap length, about 100 ms |
-| On press, undo on menu (premium option) | Kick on press and remember the velocity change, worn down by drag as the velocity is. If `onMenu` arrives before release, subtract what is left of it. | The ship drifts for about 0.6 s before the menu opens (§6.1). The game pauses, so this is tolerable. |
+| On press, undo on menu (premium option) | Kick on press and remember the velocity change, worn down by drag as the velocity is. If `onMenu` arrives before release, subtract what is left of it. | The ship drifts for about 0.6 s before the menu opens (§6.1, on the owner's epix Pro). The game pauses, so this is tolerable. |
 
-The firmware does not withhold the UP press until release: it arrives at once, and `onMenu` follows on a long press (§6.1, *(proved)*), so both modes work as written.
+On the owner's epix Pro the UP press arrives at once, and `onMenu` follows on a long press (§6.1, *(proved)*), so both modes work as written there. If a firmware turns out to withhold the UP press until release, both modes become "kick on release" automatically, and a plain `onKey(KEY_UP)` is a clean tap signal.
 
 ### 6.6 Touch
 
@@ -976,7 +977,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Name and trademark | Settled | "Asteroids" is a trademark held by Atari, so the game is **Rockits** and the repository `garmin-rockits` (owner, 2026-12-11). A web search found no game of that name; the nearest are ROKiT Games, a publisher, and LeapFrog's RockIt Twist learning toys. No trademark search was made; get advice if in doubt. |
 | Visual similarity to the original | Reviewed | The ship is a space shuttle in outline since 1.6 (§15.2). The §15.5 review gate passed on 2026-12-12; a lawyer's review is still recommended before the commercial release. |
 | Two- and three-button touch watches | Open | §3.1 admits them, but nothing in §6 lets them kick or turn both ways. Left out until there are touch controls. |
-| Long-press UP event sequence | Settled | The UP press arrives at once and `onMenu` after about 0.6 s (§6.1, *(proved)*), so both kick-timing modes work as written (§6.5). |
+| Long-press UP event sequence | Settled on the epix Pro; fēnix 7X to measure | On the epix Pro the UP press arrives at once and `onMenu` after about 0.6 s (§6.1, *(proved)*), so both kick-timing modes work as written (§6.5). |
 | Two-button chords | Settled | DOWN + START locks the watch, so the shield chord is gone (§6.1, §10.3); it is also turning with DOWN while firing with START, in layouts C and D. Rotating while firing on other buttons is still to be measured. |
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
 | Accelerometer axes and thresholds | M0 | x across the face and y along it (§11.2, #30); the sign of y and the shake thresholds are still to measure. |
@@ -1050,7 +1051,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 | Name | Value |
 |---|---|
 | `SHORT_TAP` | 400 ms |
-| Menu long press | about 0.6 s (firmware; 555 to 622 ms measured, §6.1) |
+| Menu long press | about 0.6 s (firmware; 555 to 622 ms measured on the owner's epix Pro, §6.1) |
 
 ### A.5 Asteroids and waves
 
@@ -1161,7 +1162,7 @@ aimSolution(a):
   return step = round(θ/(2π)·N) mod N
 ```
 
-When the rock is as fast as a bullet, A is zero and the equation is linear. The bound ε = 1e-6 (A.7) is one value in the watch's `Solver.interceptTime` and the simulator's `aimSolution`: the watch's 32-bit `Float` holds about seven significant digits, so u·u and B² = 1.69 round in their seventh, about 1e-7, and a much smaller bound, such as the simulator's 1e-9 until 1.28, would take only an exact zero as linear on the watch.
+When the rock is as fast as a bullet, A is zero and the equation is linear. The bound ε = 1e-6 (A.7) is one value in the watch's `Solver.interceptTime` and the simulator's `aimSolution`: the watch's 32-bit `Float` holds about seven significant digits, so near B² = 1.69 neighbouring values are 2⁻²³ ≈ 1.2e-7 apart, and a much smaller bound, such as the simulator's 1e-9 until 1.28, would take only an exact zero as linear on the watch.
 
 ### B.5 missDistance
 

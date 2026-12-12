@@ -176,8 +176,8 @@ frees an object by reference counting, as soon as the last reference to it goes:
 garmin-playbook measured per-glyph allocation in a watch face's draw at 1.1 % of the frame
 (`reference/performance.md`).
 
-The rule stands as the code's choice. What a game needs is made once, so the memory the device gate
-measures is the game's whole need, and a frame's work is arithmetic on arrays. Every rock, bullet and
+The rule stands as the code's choice. The pools, most of what play holds, are made once at their full
+size, so the device gate's worst-case scene measures them full, and a frame's work is arithmetic on arrays. Every rock, bullet and
 particle lives in pools made when the app starts: parallel arrays of plain values, one per field, with a
 live count. `World`, the rocks' fields:
 
