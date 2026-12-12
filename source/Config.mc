@@ -13,11 +13,14 @@ class Config {
     // A shield that never goes down; 0 is no shield, and any other value its seconds (10.1).
     static const PERMANENT = -1;
 
-    // Layout A rather than B (6.2).
-    var layoutA as Boolean = false;
+    // The button layout (6.2): A, B, or C, the default and Lite's.
+    static const LAYOUT_A = 0;
+    static const LAYOUT_B = 1;
+    static const LAYOUT_C = 2;
+    var layout as Number = LAYOUT_C;
     // Steered by tilt, fired by tap (11).
     var tilt as Boolean = false;
-    // A tap on UP kicks (7.1).
+    // The kick is on: a tap on UP, or a press on BACK in layout C (7.1, 6.2).
     var thrust as Boolean = true;
     // It kicks on the press, undone if the press opens the menu, rather than on a short release.
     var kickOnPress as Boolean = false;

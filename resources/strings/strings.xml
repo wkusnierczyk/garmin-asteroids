@@ -38,10 +38,11 @@
     <string id="SettingLayout">Button layout</string>
     <string id="LayoutA">A</string>
     <string id="LayoutB">B</string>
+    <string id="LayoutC">C</string>
     <string id="SettingSteer">Steering</string>
     <string id="SteerButtons">Buttons</string>
     <string id="SteerTiltAndTap">Tilt and tap</string>
-    <string id="SettingThrust">Thrust on UP</string>
+    <string id="SettingThrust">Thrust</string>
     <string id="ThrustKickOnTap">Kick on tap</string>
     <string id="SettingKickTiming">Kick fires</string>
     <string id="KickTimingOnShortRelease">On short release</string>

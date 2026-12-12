@@ -43,6 +43,7 @@ module PremiumGolden {
 
     function config(n as Number) as Config {
         var cfg = new Config();
+        cfg.layout = Config.LAYOUT_B;
         switch (n) {
             // A shield by mass, rocks bouncing, light drag
             case 0: cfg.shield = 2; cfg.recharge = 2; cfg.rockHits = Config.BOUNCE; cfg.tau = 4.0; break;

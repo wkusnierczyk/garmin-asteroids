@@ -1,7 +1,7 @@
 <properties>
     <!-- The settings (design/DESIGN.md, 16.1), each an index into its values, in the table's order.
          tools/check-settings.py holds this, the phone's screen and the watch's menu to the table. -->
-    <property id="layout" type="number">1</property>
+    <property id="layout" type="number">2</property>
     <property id="steer" type="number">0</property>
     <property id="thrust" type="number">1</property>
     <property id="kickTiming" type="number">0</property>

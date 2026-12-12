@@ -27,7 +27,7 @@ module SettingRows {
         "drag"
     ] as Array<String>;
 
-    const DEFAULTS = [1, 0, 1, 0, 1, 1, 2, 0, 0, 0, 0, 2, 1, 1, 0, 1, 1, 2] as Array<Number>;
+    const DEFAULTS = [2, 0, 1, 0, 1, 1, 2, 0, 0, 0, 0, 2, 1, 1, 0, 1, 1, 2] as Array<Number>;
 
     function indexOf(key as String) as Number {
         return KEYS.indexOf(key);
@@ -65,7 +65,7 @@ module SettingRows {
     function valuesOf(row as Number) as Array<ResourceId> {
         switch (row) {
             // layout
-            case 0: return [Rez.Strings.LayoutA, Rez.Strings.LayoutB] as Array<ResourceId>;
+            case 0: return [Rez.Strings.LayoutA, Rez.Strings.LayoutB, Rez.Strings.LayoutC] as Array<ResourceId>;
             // steer
             case 1: return [Rez.Strings.SteerButtons, Rez.Strings.SteerTiltAndTap] as Array<ResourceId>;
             // thrust

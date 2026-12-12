@@ -13,7 +13,7 @@ class PremiumConfig extends Config {
 
     function initialize() {
         Config.initialize();
-        layoutA = read("layout", 2) == 0;
+        layout = read("layout", 3);
         tilt = read("steer", 2) == 1;
         thrust = read("thrust", 2) == 1;
         kickOnPress = read("kickTiming", 2) == 1;

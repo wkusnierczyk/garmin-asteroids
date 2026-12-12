@@ -15,4 +15,6 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
   restart a wave, three assists, and a setting for each, on the watch and on the phone.
 - Lite shows Premium's settings in its menu, locked.
 - The touch screen is off during a game, except with tilt steering; the shield goes up by itself.
+- Layout C, Lite's and Premium's default: UP and START turn, DOWN fires, BACK kicks. Premium also
+  has layouts A and B.
 - A development build with both editions, a switch between them, and instruments.

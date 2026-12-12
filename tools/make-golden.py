@@ -41,6 +41,8 @@ SCENARIOS = {
     'source/tests/Golden.mc': ('Golden', [
         ('Shooting', 11, 300, {}, '', LITE_PLAY),
         ('Drifting and dying', 23, 400, {}, '', DRIFT),
+        # Layout C turns by the press alone: the held rotate buttons of LITE_PLAY turn nothing more.
+        ('Layout C', 11, 300, {'layout': 'C'}, 'cfg.layout = Config.LAYOUT_C;', LITE_PLAY),
     ]),
     'premium/source/tests/PremiumGolden.mc': ('PremiumGolden', [
         ('A shield by mass, rocks bouncing, light drag', 5, 350,
@@ -88,7 +90,8 @@ PROBE = '''
   const STATE = { title: 0, play: 1, dying: 2, over: 3 }, PHASE = { ready: 0, active: 1, recharging: 2 };
   const { scenarios, dts, every } = INPUT;
   const out = scenarios.map(sc => {
-    Object.assign(S, LITE, sc.settings);
+    // Layout B: the scripts hold rotate buttons, which only layouts A and B turn by (6.3).
+    Object.assign(S, LITE, { layout: 'B' }, sc.settings);
     seed = sc.seed;
     T.roll = T.pitch = 0; T.pad = { roll: 0, pitch: 0 };
     Object.assign(G, { t: 0, lastShot: -9, lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, holdT: 0, rotAcc: 0, lastTurn: 0 });
@@ -170,7 +173,9 @@ def module(name, scenarios):
 
     switch('seed(n as Number) as Number', [f'return {s[1]};' for s in scenarios])
     switch('frames(n as Number) as Number', [f'return {s[2]};' for s in scenarios])
-    out.extend(['    function config(n as Number) as Config {', '        var cfg = new Config();', '        switch (n) {'])
+    # Layout B, as the simulator's side: the scripts hold rotate buttons (6.3).
+    out.extend(['    function config(n as Number) as Config {', '        var cfg = new Config();',
+                '        cfg.layout = Config.LAYOUT_B;', '        switch (n) {'])
     for i, s in enumerate(scenarios):
         if s[4]:
             out.extend([f'            // {s[0]}', f'            case {i}: {s[4]} break;'])
