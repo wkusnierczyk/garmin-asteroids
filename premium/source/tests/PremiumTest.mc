@@ -272,13 +272,12 @@ class PremiumTest {
         return true;
     }
 
-    // A button with Level tilt takes the attitude the watch is in as the neutral one (6.2, 11.1),
-    // and turns nothing itself.
+    // Tilt and tap mode's level button, START by default, takes the attitude the watch is in as the
+    // neutral one (6.2, 11.1), and turns nothing itself.
     (:test)
     static function aLevelButtonLevelsTilt(logger as Test.Logger) as Boolean {
         var cfg = new Config();
         cfg.tilt = true;
-        cfg.buttons[1] = Input.LEVEL;
         var g = Check.emptyGame(cfg);
         var motion = new Motion();
         g.motion = motion;

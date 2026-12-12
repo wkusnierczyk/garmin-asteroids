@@ -1,3 +1,4 @@
+import Toybox.Application.Properties;
 import Toybox.Lang;
 
 
@@ -13,6 +14,7 @@ class PremiumConfig extends Config {
 
     function initialize() {
         Config.initialize();
+        tilt = read("steer", 2) == 1;
         layout = read("layout", 3);
         // A reset set on the phone is applied here, and set back to keep (16.3).
         for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
@@ -21,9 +23,19 @@ class PremiumConfig extends Config {
             }
         }
         for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
-            buttons[b] = read(Layouts.PREFIXES[layout] + Layouts.BUTTONS[b], 6);
+            buttons[b] = Layouts.actionOf(read(Layouts.PREFIXES[layout] + Layouts.BUTTONS[b], Layouts.CHOICES.size()));
         }
-        tilt = read("steer", 2) == 1;
+        // Never the same button: the watch's menu cannot set them so, the phone can. Fire keeps it,
+        // and the level button moves, stored so that the watch's menu shows it (#37).
+        tiltFire = read("tiltFire", 4);
+        tiltLevel = read("tiltLevel", 4);
+        if (tiltLevel == tiltFire) {
+            tiltLevel = Layouts.levelBesides(tiltFire);
+            try {
+                Properties.setValue("tiltLevel", tiltLevel);
+            } catch (e) {
+            }
+        }
         thrust = read("thrust", 2) == 1;
         kickOnPress = read("kickTiming", 2) == 1;
         headings = HEADINGS[read("headings", 3)];

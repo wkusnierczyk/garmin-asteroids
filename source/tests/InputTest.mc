@@ -99,28 +99,88 @@ class InputTest {
         return true;
     }
 
-    // Level tilt is the game's on any button, and turns, fires and kicks nothing (6.2): on UP the
-    // menu has nothing to undo, on BACK it never leaves the app, and a turn held with it goes on.
+    // Tilt and tap mode uses no layout (6.2): the level button levels and turns nothing, the fire
+    // button fires and autofires, the other two do nothing. A long UP still opens the menu, with
+    // nothing to undo, and BACK stays in the game. Thrust is by pitch alone.
     (:test)
-    static function levelTiltOnAnyButton(logger as Test.Logger) as Boolean {
-        var cfg = layoutB();
-        cfg.buttons[0] = Input.LEVEL;
-        cfg.buttons[3] = Input.LEVEL;
+    static function tiltModesButtons(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.tilt = true;
         var g = Check.emptyGame(cfg);
         var input = new Input(g);
-        Test.assertMessage(input.pressed(WatchUi.KEY_UP, 0), "UP's");
-        Test.assertMessage(input.menu(), "the menu opens");
-        Check.equal(g.h, 0, "no turn on UP");
-        Check.near(g.vy, 0.0, 0.0, "no kick on UP");
-        input.released(WatchUi.KEY_UP, 700);
+        Check.equal(input.actionOf(WatchUi.KEY_UP), Input.NONE, "UP");
+        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.LEVEL, "START levels");
+        Check.equal(input.actionOf(WatchUi.KEY_DOWN), Input.FIRE, "DOWN fires");
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.NONE, "BACK, which kicks in layout A");
+        Test.assertMessage(input.pressed(WatchUi.KEY_ENTER, 0), "START's");
+        input.released(WatchUi.KEY_ENTER, 100);
+        Check.equal(g.h, 0, "START turns nothing");
+        Check.equal(g.w.bullets, 0, "and fires nothing");
         input.pressed(WatchUi.KEY_DOWN, 1000);
-        Test.assertMessage(input.pressed(WatchUi.KEY_ESC, 1100), "BACK's");
-        Test.assertMessage(g.heldLeft && g.holdsLeft, "DOWN still turns");
-        Test.assertMessage(!g.heldFire, "nothing fires");
-        Test.assertMessage(input.released(WatchUi.KEY_ESC, 1200), "BACK's release");
+        Check.equal(g.w.bullets, 1, "DOWN fired");
+        Test.assertMessage(g.heldFire, "and autofires");
+        input.released(WatchUi.KEY_DOWN, 1100);
+        Test.assertMessage(!g.heldFire, "let go");
+        Test.assertMessage(!input.pressed(WatchUi.KEY_UP, 2000), "UP does nothing");
+        Test.assertMessage(input.menu(), "a long UP opens the menu");
+        Check.equal(g.h, 0, "nothing to turn back");
+        Check.near(g.vy, 0.0, 0.0, "nor a kick to undo");
+        input.released(WatchUi.KEY_UP, 2700);
+        Test.assertMessage(!input.pressed(WatchUi.KEY_ESC, 3000), "BACK does nothing");
+        Check.near(g.vy, 0.0, 0.0, "no kick on BACK");
         Test.assertMessage(input.back(), "BACK stays in the game");
-        input.released(WatchUi.KEY_DOWN, 1300);
-        Check.equal(g.h, 31, "DOWN's one step");
+        Check.run(g, 10, 0.05);
+        // The player's buttons: fire on UP fires once, without autofire, and levelling is on BACK.
+        cfg.tiltLevel = 3;
+        cfg.tiltFire = 0;
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.LEVEL, "BACK levels");
+        Check.equal(input.actionOf(WatchUi.KEY_UP), Input.FIRE, "UP fires");
+        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.NONE, "START");
+        Check.equal(input.actionOf(WatchUi.KEY_DOWN), Input.NONE, "DOWN");
+        input.pressed(WatchUi.KEY_UP, 4000);
+        Check.equal(g.w.bullets, 2, "UP fired");
+        Test.assertMessage(!g.heldFire, "no autofire on UP");
+        Test.assertMessage(input.menu(), "a long UP still opens the menu");
+        Check.equal(g.w.bullets, 2, "and the shot stays fired");
+        Test.assertMessage(input.pressed(WatchUi.KEY_ESC, 5000), "BACK's, to level");
+        Test.assertMessage(input.back(), "and still the game's");
+        // Back to buttons: the layout again.
+        cfg.tilt = false;
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.KICK, "BACK kicks in layout A");
+        return true;
+    }
+
+    // A button's four choices, as actions, and the presets' defaults (6.2).
+    (:test)
+    static function theChoicesAndThePresets(logger as Test.Logger) as Boolean {
+        var actions = [Input.LEFT, Input.RIGHT, Input.KICK, Input.FIRE];
+        Check.equal(Layouts.CHOICES.size(), 4, "four choices");
+        for (var c = 0; c < actions.size(); c++) {
+            Check.equal(Layouts.actionOf(c), actions[c], "choice " + c);
+        }
+        var presets = [
+            [Input.LEFT, Input.RIGHT, Input.FIRE, Input.KICK],
+            [Input.KICK, Input.RIGHT, Input.LEFT, Input.FIRE],
+            [Input.KICK, Input.FIRE, Input.LEFT, Input.RIGHT]
+        ];
+        for (var l = 0; l < presets.size(); l++) {
+            Test.assertEqual(Layouts.defaults(l).toString(), presets[l].toString());
+            for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
+                Check.equal(SettingRows.defaultOf(Layouts.PREFIXES[l] + Layouts.BUTTONS[b]), Layouts.DEFAULTS[l][b],
+                    "the setting's default");
+            }
+        }
+        // Tilt and tap mode's buttons: START levels and DOWN fires by default, and a level button the
+        // phone put on fire's moves to the first of START, DOWN, UP and BACK that is free.
+        var cfg = new Config();
+        Check.equal(cfg.tiltLevel, SettingRows.defaultOf("tiltLevel"), "level");
+        Check.equal(cfg.tiltFire, SettingRows.defaultOf("tiltFire"), "fire");
+        Check.equal(cfg.tiltLevel, 1, "START");
+        Check.equal(cfg.tiltFire, 2, "DOWN");
+        var besides = [1, 2, 1, 1];
+        for (var fire = 0; fire < besides.size(); fire++) {
+            Check.equal(Layouts.levelBesides(fire), besides[fire], "besides " + fire);
+        }
         return true;
     }
 

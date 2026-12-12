@@ -5,10 +5,30 @@ import Toybox.WatchUi;
 
 
 // The settings on the watch (design/DESIGN.md, 16.3): one row per setting with its value under
-// its name, and About last. Select steps a live row to its next value. In Lite every row is
-// locked: it shows Premium's default, marked, and select does nothing. Every row is a plain
-// MenuItem, the one kind the watches draw as it should be (the playbook's settings reference).
+// its name, the controls in submenus, and About last. Select steps a live row to its next value. In
+// Lite every row is locked: it shows Premium's default, marked, and select does nothing. Every row
+// is a plain MenuItem, the one kind the watches draw as it should be (the playbook's settings
+// reference).
+//
+//   Control mode
+//   Buttons ▸ (in buttons mode) or Tilt and tap ▸ (in tilt and tap mode), in the same place
+//     Buttons: Button layout, Customise layout <current> ▸ (UP, START, DOWN, BACK, Reset to defaults)
+//     Tilt and tap: Level button, Fire button
+//   the other settings, About
 module SettingsMenu {
+
+    // A menu's items, each a setting's row or one of these, which are no setting.
+    // The control mode's submenu: Buttons, or Tilt and tap.
+    const MODE = -1;
+    // Customise layout <current>.
+    const CUSTOMISE = -2;
+    const ABOUT = -3;
+    // Reset to defaults, of layout RESET - item: A's is RESET, B's RESET - 1, C's RESET - 2.
+    const RESET = -10;
+
+    // The ids of the submenus' items.
+    const MODE_ID = "controls";
+    const CUSTOMISE_ID = "customise";
 
     // The open menu, so that a change made elsewhere shows at once.
     var open as SettingsMenuView? = null;
@@ -18,7 +38,7 @@ module SettingsMenu {
     var tried as String? = null;
 
     function build() as SettingsMenuView {
-        return new SettingsMenuView(Rez.Strings.MenuSettings, null);
+        return new SettingsMenuView(Rez.Strings.MenuSettings, mainItems());
     }
 
     function refresh() as Void {
@@ -36,6 +56,15 @@ module SettingsMenu {
             : fallback;
     }
 
+    function valueOfKey(key as String, premium as Boolean) as Number {
+        return valueOf(SettingRows.indexOf(key), premium);
+    }
+
+    // Whether the control mode is tilt and tap; never on a watch without the accelerometer.
+    function tiltMode(premium as Boolean) as Boolean {
+        return offered("steer") && valueOfKey("steer", premium) == 1;
+    }
+
     // The text under a row's name, for a value of the setting.
     function subLabel(row as Number, value as Number, premium as Boolean) as String {
         var text = Application.loadResource(SettingRows.valuesOf(row)[value]) as String;
@@ -44,12 +73,62 @@ module SettingsMenu {
             : Lang.format(Application.loadResource(Rez.Strings.LockedValue) as String, [text]);
     }
 
-    function rowFor(row as Number, value as Number, premium as Boolean) as WatchUi.MenuItem {
-        return new WatchUi.MenuItem(SettingRows.nameOf(row), subLabel(row, value, premium), SettingRows.KEYS[row], null);
+    // A row's name on the watch: in a submenu, short, since the submenu says whose it is; elsewhere
+    // the phone's.
+    function nameOf(row as Number) as String or ResourceId {
+        var key = SettingRows.KEYS[row];
+        if (key.equals("tiltLevel")) {
+            return Rez.Strings.MenuLevelButton;
+        }
+        if (key.equals("tiltFire")) {
+            return Rez.Strings.MenuFireButton;
+        }
+        var button = inLayout(key) ? Layouts.BUTTONS.indexOf(key.substring(1, null) as String) : -1;
+        if (button >= 0) {
+            return SettingRows.valuesOf(SettingRows.indexOf("tiltLevel"))[button];
+        }
+        return SettingRows.nameOf(row);
     }
 
-    // Whether a key is one of a layout's buttons or its reset, which live in that layout's
-    // submenu (16.3).
+    function rowFor(row as Number, value as Number, premium as Boolean) as WatchUi.MenuItem {
+        return new WatchUi.MenuItem(nameOf(row), subLabel(row, value, premium), SettingRows.KEYS[row], null);
+    }
+
+    // The name of an item that is no setting.
+    function labelOf(item as Number, premium as Boolean) as String or ResourceId {
+        if (item == MODE) {
+            return tiltMode(premium) ? Rez.Strings.SteerTiltAndTap : Rez.Strings.SteerButtons;
+        }
+        if (item == CUSTOMISE) {
+            return Lang.format(Application.loadResource(Rez.Strings.MenuCustomise) as String,
+                [Layouts.PREFIXES[valueOfKey("layout", premium)].toUpper()]);
+        }
+        if (item == ABOUT) {
+            return Rez.Strings.AboutTitle;
+        }
+        return Rez.Strings.MenuResetDefaults;
+    }
+
+    // The item of a setting's row or of one that is no setting.
+    function itemFor(item as Number, premium as Boolean) as WatchUi.MenuItem {
+        if (item >= 0) {
+            return rowFor(item, valueOf(item, premium), premium);
+        }
+        if (item == MODE) {
+            return new WatchUi.MenuItem(labelOf(item, premium), null, MODE_ID, null);
+        }
+        if (item == CUSTOMISE) {
+            return new WatchUi.MenuItem(labelOf(item, premium), null, CUSTOMISE_ID, null);
+        }
+        if (item == ABOUT) {
+            return new WatchUi.MenuItem(Rez.Strings.AboutTitle, Rez.Strings.AboutSubLabel, About.ID, null);
+        }
+        // Reset to defaults: an action, which Lite shows locked.
+        return new WatchUi.MenuItem(labelOf(item, premium), premium ? null : Rez.Strings.LockedAction,
+            Layouts.PREFIXES[RESET - item] + "Reset", null);
+    }
+
+    // Whether a key is one of a layout's buttons or its reset (6.2).
     function inLayout(key as String) as Boolean {
         if (key.length() < 3 || Layouts.PREFIXES.indexOf(key.substring(0, 1) as String) < 0) {
             return false;
@@ -58,20 +137,46 @@ module SettingsMenu {
         return Layouts.BUTTONS.indexOf(rest) >= 0 || rest.equals("Reset");
     }
 
-    // The rows of a layout's submenu: its four buttons, then its reset.
-    function layoutRows(layout as Number) as Array<Number> {
-        var prefix = Layouts.PREFIXES[layout];
-        var rows = [] as Array<Number>;
-        for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
-            rows.add(SettingRows.indexOf(prefix + Layouts.BUTTONS[b]));
-        }
-        rows.add(SettingRows.indexOf(prefix + "Reset"));
-        return rows;
+    // Whether a setting's row is in one of the controls' submenus rather than the main list. The
+    // layouts' resets are in none: the watch has Reset to defaults instead, the phone the rows.
+    function inSubmenu(key as String) as Boolean {
+        return key.equals("layout") || key.equals("tiltLevel") || key.equals("tiltFire") || inLayout(key);
     }
 
-    // The id of the item that opens a layout's submenu.
-    function layoutItem(layout as Number) as String {
-        return Layouts.PREFIXES[layout] + "Buttons";
+    // The main list: Control mode, the mode's submenu, the other settings, About.
+    function mainItems() as Array<Number> {
+        var items = [] as Array<Number>;
+        for (var row = 0; row < SettingRows.KEYS.size(); row++) {
+            var key = SettingRows.KEYS[row];
+            if (!inSubmenu(key) && offered(key)) {
+                items.add(row);
+            }
+            if (key.equals("steer")) {
+                items.add(MODE);
+            }
+        }
+        items.add(ABOUT);
+        return items;
+    }
+
+    // The control mode's submenu: in buttons mode the layout and its customising, in tilt and tap
+    // mode the level and fire buttons.
+    function modeItems(premium as Boolean) as Array<Number> {
+        if (tiltMode(premium)) {
+            return [SettingRows.indexOf("tiltLevel"), SettingRows.indexOf("tiltFire")] as Array<Number>;
+        }
+        return [SettingRows.indexOf("layout"), CUSTOMISE] as Array<Number>;
+    }
+
+    // A layout's submenu: its four buttons, then Reset to defaults.
+    function layoutItems(layout as Number) as Array<Number> {
+        var prefix = Layouts.PREFIXES[layout];
+        var items = [] as Array<Number>;
+        for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
+            items.add(SettingRows.indexOf(prefix + Layouts.BUTTONS[b]));
+        }
+        items.add(RESET - layout);
+        return items;
     }
 
     // Whether the watch has what a setting needs.
@@ -79,7 +184,39 @@ module SettingsMenu {
         return !(key.equals("steer") || key.equals("shake")) || Edition.hasAccelerometer();
     }
 
-    // Select on a setting's row: its next value, stored and applied. A locked row writes nothing.
+    // The values select steps through: all of a setting's, but the level button's leave out the
+    // fire button's and the other way round, so the two are never the same (#37).
+    function choicesOf(row as Number, premium as Boolean) as Array<Number> {
+        var key = SettingRows.KEYS[row];
+        var taken = -1;
+        if (key.equals("tiltLevel")) {
+            taken = valueOfKey("tiltFire", premium);
+        } else if (key.equals("tiltFire")) {
+            taken = valueOfKey("tiltLevel", premium);
+        }
+        var choices = [] as Array<Number>;
+        for (var v = 0; v < SettingRows.valuesOf(row).size(); v++) {
+            if (v != taken) {
+                choices.add(v);
+            }
+        }
+        return choices;
+    }
+
+    // The value after a setting's current one, among its choices.
+    function nextOf(row as Number, premium as Boolean) as Number {
+        var choices = choicesOf(row, premium);
+        var now = valueOf(row, premium);
+        for (var i = 0; i < choices.size(); i++) {
+            if (choices[i] > now) {
+                return choices[i];
+            }
+        }
+        return choices[0];
+    }
+
+    // Select on a setting's row: its next value, stored and applied; on a layout's reset, its
+    // default buttons. A locked row writes nothing.
     function step(key as String) as Boolean {
         var premium = Edition.isPremium();
         var row = SettingRows.indexOf(key);
@@ -87,14 +224,12 @@ module SettingsMenu {
             return false;
         }
         tried = key;
-        var layout = Layouts.PREFIXES.indexOf(key.substring(0, 1) as String);
         if (inLayout(key) && (key.substring(1, null) as String).equals("Reset")) {
             // Reset acts at once: the layout's buttons back to their defaults, and itself to keep.
-            Layouts.reset(layout);
+            Layouts.reset(Layouts.PREFIXES.indexOf(key.substring(0, 1) as String));
         } else {
-            var next = (valueOf(row, premium) + 1) % SettingRows.valuesOf(row).size();
             try {
-                Properties.setValue(key, next);
+                Properties.setValue(key, nextOf(row, premium));
             } catch (e) {
                 return false;
             }
@@ -109,50 +244,29 @@ module SettingsMenu {
 
 class SettingsMenuView extends WatchUi.Menu2 {
 
-    // The row of each item, in order; -1 for an item that is no setting (a layout's submenu,
-    // About).
-    private var _rows as Array<Number> = [] as Array<Number>;
+    // What each item is, in order: a setting's row, or SettingsMenu's code of an item that is none.
+    private var _items as Array<Number> = [] as Array<Number>;
 
-    // The main list, or with rows given, a layout's submenu (16.3).
-    function initialize(title as String or ResourceId, rows as Array<Number>?) {
+    function initialize(title as String or ResourceId, items as Array<Number>) {
         Menu2.initialize({ :title => title });
+        _items = items;
         var premium = Edition.isPremium();
-        if (rows != null) {
-            for (var i = 0; i < rows.size(); i++) {
-                add(rows[i], premium);
-            }
-            return;
+        for (var i = 0; i < items.size(); i++) {
+            addItem(SettingsMenu.itemFor(items[i], premium));
         }
-        for (var row = 0; row < SettingRows.KEYS.size(); row++) {
-            var key = SettingRows.KEYS[row];
-            if (SettingsMenu.inLayout(key) || !SettingsMenu.offered(key)) {
-                continue;
-            }
-            add(row, premium);
-            if (key.equals("layout")) {
-                for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
-                    var name = Lang.format(Application.loadResource(Rez.Strings.MenuLayoutButtons) as String,
-                        [Layouts.PREFIXES[l].toUpper()]);
-                    _rows.add(-1);
-                    addItem(new WatchUi.MenuItem(name, null, SettingsMenu.layoutItem(l), null));
-                }
-            }
-        }
-        _rows.add(-1);
-        addItem(new WatchUi.MenuItem(Rez.Strings.AboutTitle, Rez.Strings.AboutSubLabel, About.ID, null));
     }
 
-    private function add(row as Number, premium as Boolean) as Void {
-        _rows.add(row);
-        addItem(SettingsMenu.rowFor(row, SettingsMenu.valueOf(row, premium), premium));
-    }
-
+    // The values under the rows, and the names that follow a setting: the mode's submenu follows
+    // Control mode, Customise layout follows Button layout.
     function refresh() as Void {
         var premium = Edition.isPremium();
-        for (var i = 0; i < _rows.size(); i++) {
+        for (var i = 0; i < _items.size(); i++) {
             var item = getItem(i);
-            if (item != null && _rows[i] >= 0) {
-                item.setSubLabel(SettingsMenu.subLabel(_rows[i], SettingsMenu.valueOf(_rows[i], premium), premium));
+            var code = _items[i];
+            if (item != null && code >= 0) {
+                item.setSubLabel(SettingsMenu.subLabel(code, SettingsMenu.valueOf(code, premium), premium));
+            } else if (item != null && (code == SettingsMenu.MODE || code == SettingsMenu.CUSTOMISE)) {
+                item.setLabel(SettingsMenu.labelOf(code, premium));
             }
         }
     }
@@ -179,18 +293,20 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId() as String;
+        var premium = Edition.isPremium();
         if (id.equals(About.ID)) {
             WatchUi.pushView(new AboutView(), new AboutDelegate(), WatchUi.SLIDE_IMMEDIATE);
-            return;
+        } else if (id.equals(SettingsMenu.MODE_ID)) {
+            push(item, SettingsMenu.modeItems(premium));
+        } else if (id.equals(SettingsMenu.CUSTOMISE_ID)) {
+            push(item, SettingsMenu.layoutItems(SettingsMenu.valueOfKey("layout", premium)));
+        } else {
+            SettingsMenu.step(id);
         }
-        for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
-            if (id.equals(SettingsMenu.layoutItem(l))) {
-                WatchUi.pushView(new SettingsMenuView(item.getLabel(), SettingsMenu.layoutRows(l)),
-                    new SettingsMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
-                return;
-            }
-        }
-        SettingsMenu.step(id);
+    }
+
+    private function push(item as WatchUi.MenuItem, items as Array<Number>) as Void {
+        WatchUi.pushView(new SettingsMenuView(item.getLabel(), items), new SettingsMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
     }
 
 }

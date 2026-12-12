@@ -11,7 +11,8 @@ function editionIsLite(logger as Test.Logger) as Boolean {
     Test.assert(!Edition.isPremium());
     // Lite's fixed values (design/DESIGN.md, A.9).
     var cfg = Edition.config();
-    Test.assert(cfg.buttons.toString().equals(Layouts.DEFAULTS[0].toString()));
+    Test.assert(cfg.buttons.toString().equals(Layouts.defaults(Config.LAYOUT_A).toString()));
+    Test.assert(cfg.tiltLevel == 1 && cfg.tiltFire == 2);
     Test.assert(cfg.layout == Config.LAYOUT_A && !cfg.tilt && cfg.thrust && !cfg.kickOnPress && !cfg.shake);
     Test.assert(cfg.headings == 32 && cfg.range == 1.5 && cfg.tau == 1.5 && cfg.shield == 0);
     Test.assert(cfg.rocks && cfg.rockHits == Config.PASS && cfg.ramped);
