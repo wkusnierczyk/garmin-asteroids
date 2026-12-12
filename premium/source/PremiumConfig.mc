@@ -50,6 +50,7 @@ class PremiumConfig extends Config {
             } catch (e) {
             }
         }
+        noseFire = read("noseUp", 2) == 1;
         thrust = read("thrust", 2) == 1;
         kickOnPress = read("kickTiming", 2) == 1;
         headings = HEADINGS[read("headings", 3)];

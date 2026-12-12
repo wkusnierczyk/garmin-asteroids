@@ -65,6 +65,8 @@
     <string id="ResetNow">Reset</string>
     <string id="SettingTiltLevel">Tilt: level button</string>
     <string id="SettingTiltFire">Tilt: fire button</string>
+    <string id="SettingNoseUp">Tilt: nose up</string>
+    <string id="NoseUpBrake">Brake</string>
     <string id="ButtonUp">UP</string>
     <string id="ButtonStart">START</string>
     <string id="ButtonDown">DOWN</string>
@@ -72,6 +74,7 @@
     <!-- The watch menu's own (16.3): its submenus, and the names of the rows in them. -->
     <string id="MenuCustomise">Customise layout $1$</string>
     <string id="MenuResetDefaults">Reset to defaults</string>
+    <string id="MenuNoseUp">Nose up</string>
     <string id="MenuLevelButton">Level button</string>
     <string id="MenuFireButton">Fire button</string>
     <!-- An action Lite only shows, under its name. -->

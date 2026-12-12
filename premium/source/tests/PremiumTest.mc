@@ -272,6 +272,43 @@ class PremiumTest {
         return true;
     }
 
+    // Nose up set to fire: no brake, the ship slowing by drag alone, and shots as from a held fire
+    // button, the first at once and then one each 0.22 s (11.1).
+    (:test)
+    static function noseUpFiresWhenSetTo(logger as Test.Logger) as Boolean {
+        var cfg = config();
+        cfg.tilt = true;
+        cfg.tau = 0.0;
+        cfg.noseFire = true;
+        var g = game(cfg);
+        var motion = g.motion as Motion;
+        g.vy = 0.3;
+        motion.pitchTo = -30.0;
+        motion.pitch = -30.0;
+        Check.run(g, 1, 0.05);
+        Check.equal(g.w.bullets, 1, "the first shot at once");
+        Check.near(g.vy, 0.3, Check.CLOSE, "no brake");
+        // At 0.05 s a frame, the next shot is due 0.25 s on: five frames.
+        Check.run(g, 4, 0.05);
+        Check.equal(g.w.bullets, 1, "not before the autofire rate");
+        Check.run(g, 1, 0.05);
+        Check.equal(g.w.bullets, 2, "then at it");
+        // Level again: no more.
+        motion.pitchTo = 0.0;
+        motion.pitch = 0.0;
+        Check.run(g, 10, 0.05);
+        Check.equal(g.w.bullets, 2, "none level");
+        // With brake, the default, nose up fires nothing and stops the ship.
+        cfg.noseFire = false;
+        g.w.clear();
+        motion.pitchTo = -30.0;
+        motion.pitch = -30.0;
+        Check.run(g, 8, 0.05);
+        Check.equal(g.w.bullets, 0, "brake: no shot");
+        Check.near(g.vy, 0.0, 0.0, "brake: stopped");
+        return true;
+    }
+
     // Tilt and tap mode's level button, START by default, takes the attitude the watch is in as the
     // neutral one (6.2, 11.1), and turns nothing itself.
     (:test)

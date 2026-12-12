@@ -144,6 +144,12 @@
             <listEntry value="3">@Strings.ButtonBack</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.noseUp" title="@Strings.SettingNoseUp">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.NoseUpBrake</listEntry>
+            <listEntry value="1">@Strings.ActionFire</listEntry>
+        </settingConfig>
+    </setting>
     <setting propertyKey="@Properties.thrust" title="@Strings.SettingThrust">
         <settingConfig type="list">
             <listEntry value="0">@Strings.ValueOff</listEntry>

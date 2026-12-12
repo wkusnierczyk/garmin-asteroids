@@ -20,6 +20,7 @@
     <property id="cReset" type="number">0</property>
     <property id="tiltLevel" type="number">1</property>
     <property id="tiltFire" type="number">2</property>
+    <property id="noseUp" type="number">0</property>
     <property id="thrust" type="number">1</property>
     <property id="kickTiming" type="number">0</property>
     <property id="headings" type="number">1</property>

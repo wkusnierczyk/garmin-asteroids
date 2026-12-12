@@ -81,8 +81,9 @@ class MenuTest {
                 Test.assertMessage(!SettingsMenu.inSubmenu(SettingRows.KEYS[main[i]]), SettingRows.KEYS[main[i]]);
             }
         }
-        // Each layout's buttons and reset, the layout and the tilt buttons are in submenus or the phone's.
-        Check.equal(main.size(), SettingRows.KEYS.size() - 18 + 2 - (1 - at) * 2, "every other row");
+        // Each layout's buttons and reset, the layout, nose up and the tilt buttons are in submenus or
+        // the phone's.
+        Check.equal(main.size(), SettingRows.KEYS.size() - 19 + 2 - (1 - at) * 2, "every other row");
         Test.assertEqual(SettingsMenu.modeItems(false).toString(),
             [SettingRows.indexOf("layout"), SettingsMenu.CUSTOMISE].toString());
         var b = SettingsMenu.layoutItems(Config.LAYOUT_B);
@@ -92,6 +93,7 @@ class MenuTest {
         Test.assertEqual(text(SettingsMenu.labelOf(SettingsMenu.RESET - 1, premium)), "Reset to defaults");
         Test.assertEqual(text(SettingsMenu.itemFor(SettingsMenu.RESET, false).getSubLabel()), "Premium");
         Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("bStart"))), "START");
+        Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("noseUp"))), "Nose up");
         Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("tiltLevel"))), "Level button");
         Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("tiltFire"))), "Fire button");
         Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("layout"))), "Button layout");
@@ -122,7 +124,12 @@ class MenuTest {
             Test.assertEqual(text(itemOf(view, 1).getLabel()), "Tilt and tap");
             Test.assertEqual(text(itemOf(view, 0).getSubLabel()), "Tilt and tap");
             Test.assertEqual(SettingsMenu.modeItems(true).toString(),
-                [SettingRows.indexOf("tiltLevel"), SettingRows.indexOf("tiltFire")].toString());
+                [SettingRows.indexOf("noseUp"), SettingRows.indexOf("tiltLevel"),
+                    SettingRows.indexOf("tiltFire")].toString());
+            var tilt = new SettingsMenuView("Tilt and tap", SettingsMenu.modeItems(true));
+            Test.assertEqual(text(itemOf(tilt, 0).getLabel()), "Nose up");
+            Test.assertEqual(text(itemOf(tilt, 0).getSubLabel()),
+                SettingsMenu.valueOfKey("noseUp", true) == 1 ? "Fire" : "Brake");
             SettingsMenu.step("steer");
             Test.assertEqual(text(itemOf(view, 1).getLabel()), "Buttons");
             var buttons = new SettingsMenuView("Buttons", SettingsMenu.modeItems(true));
