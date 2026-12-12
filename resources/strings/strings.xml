@@ -59,6 +59,7 @@
     <string id="ActionTurnRight">Turn right</string>
     <string id="ActionFire">Fire</string>
     <string id="ActionKick">Kick</string>
+    <string id="ActionLevel">Level tilt</string>
     <string id="ResetKeep">Keep</string>
     <string id="ResetNow">Reset</string>
     <string id="MenuLayoutButtons">Layout $1$ buttons</string>

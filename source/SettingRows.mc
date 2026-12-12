@@ -97,33 +97,33 @@ module SettingRows {
             // layout
             case 0: return [Rez.Strings.LayoutA, Rez.Strings.LayoutB, Rez.Strings.LayoutC] as Array<ResourceId>;
             // aUp
-            case 1: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 1: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // aStart
-            case 2: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 2: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // aDown
-            case 3: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 3: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // aBack
-            case 4: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 4: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // aReset
             case 5: return [Rez.Strings.ResetKeep, Rez.Strings.ResetNow] as Array<ResourceId>;
             // bUp
-            case 6: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 6: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // bStart
-            case 7: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 7: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // bDown
-            case 8: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 8: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // bBack
-            case 9: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 9: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // bReset
             case 10: return [Rez.Strings.ResetKeep, Rez.Strings.ResetNow] as Array<ResourceId>;
             // cUp
-            case 11: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 11: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // cStart
-            case 12: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 12: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // cDown
-            case 13: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 13: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // cBack
-            case 14: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick] as Array<ResourceId>;
+            case 14: return [Rez.Strings.ActionNothing, Rez.Strings.ActionTurnLeft, Rez.Strings.ActionTurnRight, Rez.Strings.ActionFire, Rez.Strings.ActionKick, Rez.Strings.ActionLevel] as Array<ResourceId>;
             // cReset
             case 15: return [Rez.Strings.ResetKeep, Rez.Strings.ResetNow] as Array<ResourceId>;
             // steer

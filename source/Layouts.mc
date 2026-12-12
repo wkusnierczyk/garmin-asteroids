@@ -12,7 +12,7 @@ module Layouts {
     const BUTTONS = ["Up", "Start", "Down", "Back"] as Array<String>;
 
     // Each preset's default, the actions of UP, START, DOWN and BACK: Input's NONE 0, LEFT 1,
-    // RIGHT 2, FIRE 3, KICK 4, which are also the indices of the settings' values.
+    // RIGHT 2, FIRE 3, KICK 4, LEVEL 5, which are also the indices of the settings' values.
     const DEFAULTS = [
         [1, 2, 3, 4],
         [4, 2, 1, 3],

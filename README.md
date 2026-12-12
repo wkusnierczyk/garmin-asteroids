@@ -25,6 +25,8 @@ START, or pressing two buttons together, does something else on your watch (Do N
 controls menu, the lock, the touch screen), turn that hot key off in the watch's settings while you
 play: layout A's autofire needs a long DOWN that does nothing else, and layout C's a long START. The
 touch screen is off during a game, except with Premium's tilt steering, which fires by a tap.
+With tilt steering, give a button *Level tilt* in your layout: a press takes the way you hold the
+watch now as level, so that the ship keeps still there.
 
 ## Editions
 

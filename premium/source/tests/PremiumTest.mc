@@ -272,6 +272,35 @@ class PremiumTest {
         return true;
     }
 
+    // A button with Level tilt takes the attitude the watch is in as the neutral one (6.2, 11.1),
+    // and turns nothing itself.
+    (:test)
+    static function aLevelButtonLevelsTilt(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.tilt = true;
+        cfg.buttons[1] = Input.LEVEL;
+        var g = Check.emptyGame(cfg);
+        var motion = new Motion();
+        g.motion = motion;
+        var input = new Input(g);
+        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.LEVEL, "START levels");
+        motion.sample(0.0, 0.0, 1.0);
+        motion.sample(0.17365, 0.0, 0.98481);
+        var off = (motion.rollTo.abs() + motion.pitchTo.abs()).toFloat();
+        Check.near(off, 10.0, 0.05, "tilted from the start's attitude");
+        var h = g.h;
+        Test.assertMessage(input.pressed(WatchUi.KEY_ENTER, 1000), "the game's");
+        input.released(WatchUi.KEY_ENTER, 1100);
+        Check.equal(g.h, h, "no turn");
+        motion.sample(0.17365, 0.0, 0.98481);
+        Check.near(motion.rollTo, 0.0, 0.0, "level here: roll");
+        Check.near(motion.pitchTo, 0.0, 0.0, "level here: pitch");
+        motion.sample(0.0, 0.0, 1.0);
+        off = (motion.rollTo.abs() + motion.pitchTo.abs()).toFloat();
+        Check.near(off, 10.0, 0.05, "flat is now tilted");
+        return true;
+    }
+
     // The neutral attitude is the first one read, and a jolt does not steer.
     (:test)
     static function tiltIsRelativeAndIgnoresJolts(logger as Test.Logger) as Boolean {

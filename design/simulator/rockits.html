@@ -288,7 +288,7 @@ const SCHEMA = [
   { group: 'Layout buttons', hint: 'Each layout is a preset: change any button, or reset it to its default. A long UP opens the menu, so a turn on UP is by the press and fire has no autofire there; a long START opens the watch\'s controls, so a turn on START is by the press too. Holds turn and autofire on DOWN and BACK.' },
   ...['A', 'B', 'C'].flatMap(L => [
     ...Object.keys(PRESET_BUTTONS).map(b => ({ key: presetKey(L, b), label: L + ': ' + b,
-      opts: [['none', 'Nothing'], ['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['FIRE', 'Fire'], ['KICK', 'Kick']] })),
+      opts: [['none', 'Nothing'], ['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['FIRE', 'Fire'], ['KICK', 'Kick'], ['LEVEL', 'Level tilt']] })),
     { key: L.toLowerCase() + 'Reset', label: L + ': reset', opts: [['keep', 'Keep'], ['reset', 'Reset']] },
   ]),
 
@@ -353,23 +353,31 @@ const TILT = {
   FILTER: 0.12,                   // low-pass time constant on the sensor, s
   KEY_ANGLE: 25,                  // attitude a held arrow key produces
 };
-const T = { roll: 0, pitch: 0, pad: null, keys: { l: false, r: false, f: false, b: false } };
+// zero: the emulated wrist's neutral attitude, taken when a game starts and by Level tilt (11.1, #31).
+const T = { roll: 0, pitch: 0, pad: null, keys: { l: false, r: false, f: false, b: false }, zero: { roll: 0, pitch: 0 } };
 const TILT_KEYS = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'f', ArrowDown: 'b' };
 function band(v, dz, full) {
   const a = Math.abs(v);
   return a <= dz ? 0 : Math.sign(v) * Math.min(1, (a - dz) / (full - dz));
 }
-function tiltTarget() {
+function wrist() {
   if (T.pad) return T.pad;
   const k = T.keys, A = TILT.KEY_ANGLE;
   return { roll: (k.r ? A : 0) - (k.l ? A : 0), pitch: (k.f ? A : 0) - (k.b ? A : 0) };
 }
+// The attitude relative to the neutral one.
+function tiltTarget() {
+  const w = wrist();
+  return { roll: w.roll - T.zero.roll, pitch: w.pitch - T.zero.pitch };
+}
+// The attitude the wrist is in now becomes the neutral one, and the filter starts again from it.
+function levelTilt() { T.zero = wrist(); T.roll = 0; T.pitch = 0; }
 
 const KEYMAP = { q: 'LIGHT', w: 'UP', s: 'DOWN', o: 'START', l: 'BACK' };
 const KEYCODE = { LIGHT: 'KEY_LIGHT', UP: 'KEY_UP', DOWN: 'KEY_DOWN', START: 'KEY_ENTER', BACK: 'KEY_ESC' };
 const BTN_ANGLE = { LIGHT: 305, UP: 262, DOWN: 222, START: 55, BACK: 125 };
 const BTN_KEY = { LIGHT: 'Q', UP: 'W', DOWN: 'S', START: 'O', BACK: 'L' };
-const ACTION_TEXT = { ROT_L: 'Rotate ↺', ROT_R: 'Rotate ↻', FIRE: 'Fire, hold for autofire', KICK: 'Kick (tap)' };
+const ACTION_TEXT = { ROT_L: 'Rotate ↺', ROT_R: 'Rotate ↻', FIRE: 'Fire, hold for autofire', KICK: 'Kick (tap)', LEVEL: 'Level tilt' };
 
 function bindingFor(btn) {
   if (!PRESET_BUTTONS[btn]) return null;
@@ -507,7 +515,7 @@ function setSetting(key, val) {
     else if (G.state === 'title') titleDemo();
     G.waveT = 0.5;
   }
-  if (key === 'steer') { T.keys = { l: false, r: false, f: false, b: false }; T.pad = null; }
+  if (key === 'steer') { T.keys = { l: false, r: false, f: false, b: false }; T.pad = null; levelTilt(); }
   clearHeld();
   saveSettings();
   refreshSettingsUI();
@@ -926,7 +934,7 @@ function updateShield(dt) {
 }
 function newGame() {
   G.score = 0; G.lives = 3; G.wave = 0; G.ast = []; G.bul = []; G.par = []; G.speedMul = 1;
-  G.h = 0; resetShip(); G.invT = 1.5; G.waveT = 0.5; G.state = 'play'; clearHeld();
+  G.h = 0; resetShip(); G.invT = 1.5; G.waveT = 0.5; G.state = 'play'; clearHeld(); levelTilt();
 }
 function titleDemo() {
   G.ast = []; G.bul = []; G.par = [];
@@ -1048,6 +1056,11 @@ function handleInput(type, key) {
 
   if (type === 'onKeyPressed') {
     G.btnDown[btn] = true;
+    if (act === 'LEVEL') { // on the press, ship down or not; nothing without tilt (6.2)
+      if (S.steer !== 'tilt') return 'level tilt: nothing, steering by buttons';
+      levelTilt();
+      return 'tilt levelled: this attitude is neutral';
+    }
     if (act === 'KICK') {
       if (st !== 'play') return 'ignored, ship down';
       if (btn !== 'UP') return applyKick().note + ' (on the press)'; // off UP, no long press to tell apart

@@ -18,4 +18,5 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - Layout A, Lite's and Premium's default: UP and START turn, DOWN fires, BACK kicks. Premium also
   has layouts B and C, and each of the three is a preset whose buttons the player can change and
   reset, on the phone and on the watch.
+- Premium: a button can level tilt steering, taking the way the watch is held as level.
 - A development build with both editions, a switch between them, and instruments.
