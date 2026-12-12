@@ -39,7 +39,7 @@ class MenuTest {
             SettingsMenu.open = view;
             var size = view.items().size();
             view.focusOn(size - 1);
-            Test.assertEqual(itemOf(view, size - 1).getId() as String, About.ID);
+            Test.assertEqual(itemOf(view, size - 1).getId() as String, SettingsMenu.RESET_BEST_ID);
             // As the system calls it for a change made on the phone.
             Properties.setValue("autoMode", 0);
             (Application.getApp() as App).onSettingsChanged();
@@ -310,7 +310,7 @@ class MenuTest {
     }
 
     // The watch's menu (16.3): Control mode first, then the mode's submenu, the other settings,
-    // Reset best score and About; Buttons holds the layout and Customise layout <current>, which holds the four buttons and
+    // Reset best score last, and no About (#67); Buttons holds the layout and Customise layout <current>, which holds the four buttons and
     // Reset to defaults; the layouts' resets are the phone's alone. Lite shows the same, locked, its
     // own way in buttons mode.
     (:test)
@@ -323,8 +323,7 @@ class MenuTest {
         }
         Check.equal(main[at], SettingsMenu.MODE, "the mode's submenu next");
         Check.equal(main[at + 1], SettingRows.indexOf("thrust"), "then the rest");
-        Check.equal(main[main.size() - 2], SettingsMenu.RESET_BEST, "Reset best score before it");
-        Check.equal(main[main.size() - 1], SettingsMenu.ABOUT, "About last");
+        Check.equal(main[main.size() - 1], SettingsMenu.RESET_BEST, "Reset best score last");
         for (var i = 0; i < main.size(); i++) {
             if (main[i] >= 0) {
                 Test.assertMessage(!SettingsMenu.inSubmenu(SettingRows.KEYS[main[i]]), SettingRows.KEYS[main[i]]);
@@ -332,7 +331,7 @@ class MenuTest {
         }
         // Each layout's buttons and reset, the layout, nose up and the tilt buttons are in submenus or
         // the phone's; Lite hides the shield's recharge and bounce.
-        Check.equal(main.size(), SettingRows.KEYS.size() - 24 + 3 - (1 - at) * 2 - 2, "every other row");
+        Check.equal(main.size(), SettingRows.KEYS.size() - 24 + 2 - (1 - at) * 2 - 2, "every other row");
         // In either edition, a row shows in the main list when it is in no submenu and can act.
         var mains = [false, premium] as Array<Boolean>;
         for (var e = 0; e < mains.size(); e++) {
@@ -530,11 +529,12 @@ class MenuTest {
         return true;
     }
 
-    // A long UP's menu (14, 16.3, #46): over a game Resume, Restart, Settings and Quit, the development
-    // build's rows before Quit; on the title and game-over screens Settings, About and Quit.
+    // A long UP's menu (14, 16.3, #46, #67): over a game Resume, Restart, Settings, About and Quit, the
+    // development build's rows before Quit; on the title and game-over screens Settings, About and Quit.
+    // About is in this menu on every screen, and in no Settings list.
     (:test)
     static function theMenuOfEachScreen(logger as Test.Logger) as Boolean {
-        Test.assertEqual(PauseMenu.rows(true).toString(), [:resume, :restart, :settings, :quit].toString());
+        Test.assertEqual(PauseMenu.rows(true).toString(), [:resume, :restart, :settings, :about, :quit].toString());
         Test.assertEqual(PauseMenu.rows(false).toString(), [:settings, :about, :quit].toString());
         var screen = new PauseMenu(false);
         var labels = ["Settings", "About", "Quit"] as Array<String>;
@@ -548,12 +548,29 @@ class MenuTest {
         var paused = new PauseMenu(true);
         Test.assertEqual((paused.getItem(0) as WatchUi.MenuItem).getId() as Symbol, :resume);
         Test.assertEqual(text((paused.getItem(2) as WatchUi.MenuItem).getLabel()), "Settings");
-        var last = 3;
+        var about = paused.getItem(3) as WatchUi.MenuItem;
+        Test.assertEqual(about.getId() as Symbol, :about);
+        Test.assertEqual(text(about.getLabel()), "About");
+        Test.assertEqual(text(about.getSubLabel()), "Build information");
+        var last = 4;
         while (paused.getItem(last + 1) != null) {
             last++;
         }
         Test.assertEqual((paused.getItem(last) as WatchUi.MenuItem).getId() as Symbol, :quit);
-        Test.assert(paused.findItemById(:about) < 0);
+        // Settings has no About (#67): its main list, in either edition, is settings, the mode's
+        // submenu and Reset best score, and the list the watch shows has no row called About.
+        var editions = [false, Edition.isPremium()] as Array<Boolean>;
+        for (var e = 0; e < editions.size(); e++) {
+            var main = SettingsMenu.mainItems(editions[e]);
+            for (var i = 0; i < main.size(); i++) {
+                Test.assertMessage(main[i] >= 0 || main[i] == SettingsMenu.MODE || main[i] == SettingsMenu.RESET_BEST,
+                    "a row that is no setting: " + main[i]);
+            }
+        }
+        var settings = new SettingsMenuView("Settings", null);
+        for (var i = 0; settings.getItem(i) != null; i++) {
+            Test.assertMessage(!text(itemOf(settings, i).getLabel()).equals("About"), "About in Settings");
+        }
         return true;
     }
 

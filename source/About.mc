@@ -9,7 +9,6 @@ import Toybox.WatchUi;
 // them into a string resource before every build; see STAMP in the Makefile. From Matrix Time.
 module About {
 
-    const ID = "about";
     const LABEL_FONT = Graphics.FONT_XTINY;
     const VALUE_FONT = Graphics.FONT_SMALL;
 
