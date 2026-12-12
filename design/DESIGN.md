@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.19 (*Reset best score* on the watch's Settings menu, in every edition; 1.18: a setting for what nose up does in tilt and tap mode, brake or fire)  
+Version: 1.20 (a reset of the best score keeps the game in progress; 1.19: *Reset best score* on the watch's Settings menu, in every edition; 1.18: a setting for what nose up does in tilt and tap mode, brake or fire)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -597,7 +597,7 @@ Only when the ship can move, the shield is not active, and at least 0.35 s have 
 - A new game: score 0, 3 lives, wave 0, ship at the centre heading up, 1.5 s invulnerability.
 - Scoring: 20, 50 and 100 points for large, medium and small asteroids shot by the player. Collision splits score nothing.
 - High score: stored with `Application.Storage` under its own key, per app. A game counts however it ends: the last life lost, Restart, or the app left. Lite, Premium and the development build are separate apps, so each keeps its own.
-- Resetting the high score (owner, 2026-12-12, #40): *Reset best score* on the watch's Settings menu, in every edition, Lite included, asks *Reset the best score?* (a `WatchUi.Confirmation`); yes sets it to 0, stored and in the game, and no leaves it. The menu opens only during a game, so the game under it goes with the reset: it does not count however it ends, and the next game does. The phone has no such row: the high score is in the app's storage on the watch, which the phone's settings do not reach.
+- Resetting the high score (owner, 2026-12-12, #40): *Reset best score* on the watch's Settings menu, in every edition, Lite included, asks *Reset the best score?* (a `WatchUi.Confirmation`); yes starts the best over all games again, and no leaves it. The game in progress is not reset: the menu opens only during a game, and on yes that game's score becomes the best, stored and in the game, so that it is 0 only when the game has none yet, and it rises as the game goes on, as for any record (owner, 2026-12-12). The phone has no such row: the high score is in the app's storage on the watch, which the phone's settings do not reach.
 - Quit pops the root view, which exits the app.
 
 ## 15. Rendering

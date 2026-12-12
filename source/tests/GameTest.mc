@@ -162,27 +162,29 @@ class GameTest {
         return true;
     }
 
-    // A reset puts the best score to 0, and the game it interrupts does not put its score back,
-    // however it ends; the next game counts (14).
+    // A reset starts the best over all games again from the game in progress, whose score is the
+    // best at once and raises it as it grows; it never resets that game (14, owner).
     (:test)
-    static function aResetTakesTheGameInProgressWithIt(logger as Test.Logger) as Boolean {
+    static function aResetKeepsTheGameInProgress(logger as Test.Logger) as Boolean {
         var was = HighScore.load();
         try {
             var g = Check.emptyGame(new Config());
             g.best = 100;
             g.score = 90;
             g.resetBest();
-            Check.equal(g.best, 0, "reset");
-            Check.equal(HighScore.load(), 0, "stored");
+            Check.equal(g.best, 90, "the game's score is the best");
+            Check.equal(HighScore.load(), 90, "stored");
+            g.score = 120;
             g.keepBest();
-            Check.equal(g.best, 0, "left");
+            Check.equal(g.best, 120, "raised as the game goes on");
+            Check.equal(HighScore.load(), 120, "and stored");
             g.newGame();
-            Check.equal(g.best, 0, "restarted");
-            Check.equal(HighScore.load(), 0, "still stored");
             g.score = 50;
             g.newGame();
-            Check.equal(g.best, 50, "the next game");
-            Check.equal(HighScore.load(), 50, "stored again");
+            Check.equal(g.best, 120, "a lower game leaves it");
+            g.score = 0;
+            g.resetBest();
+            Check.equal(g.best, 0, "0 when the game has none yet");
         } finally {
             HighScore.save(was);
         }
