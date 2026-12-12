@@ -25,6 +25,8 @@ definitions of the products in `manifest.xml`; the developer key beside the repo
 | `make check-release VERSION=x.y.z` | a tag `vx.y.z` would be accepted: [Releases](#releases) |
 | `make check-golden` | the golden values are what the browser simulator gives; needs Chrome |
 | `make check-mip`, `make check-icons` | what is generated into `monkey.jungle` is current |
+| `make gate` | the worst-case frame runs on the weakest product listed within 75 % of its watchdog and memory; in the tester container only (CI) |
+| `make check-device-table` | the list of watches in `docs/devices.md` is the manifest's, from the device definitions |
 
 The golden tests play scripted games from `tools/make-golden.py` in the browser simulator and on the
 watch's code, with the same random numbers, and compare places, speeds, scores, waves and shield

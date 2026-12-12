@@ -114,7 +114,7 @@ BUILD_FLAGS  := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" $(if $(RELEASE),
 TEST_FLAGS   := -w -y "$(DEV_KEY)" -d $(DEVICE) -f "$(JUNGLES)" --unit-test
 EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
-.PHONY: all build sim run test sideload export mip check-mip golden check-golden icons check-icons graphics preview \
+.PHONY: all build sim run test sideload export mip check-mip device-table check-device-table gate golden check-golden icons check-icons graphics preview \
         check check-manifests check-settings check-touch check-lite check-store check-bundle check-release test-release \
         test-sideload clean help check-help
 
@@ -255,8 +255,11 @@ check-golden:
 GRAPHICS_VENV ?= $(HOME)/.local/share/venvs/garmin-graphics-generator
 ## The Python icons, check-icons, graphics and preview run in: GRAPHICS_VENV's, else python3
 GRAPHICS_PYTHON ?= $(shell test -x "$(GRAPHICS_VENV)/bin/python" && printf '%s' "$(GRAPHICS_VENV)/bin/python" || echo python3)
+## The device definitions icons and check-icons read; empty: the tool's default, macOS's
+ICON_DEVICES ?=
 ICONS_TOOL = "$(GRAPHICS_PYTHON)" -c 'import sys; from garmin_graphics_generator.cli import main; \
   sys.argv[0] = "garmin-graphics-generator"; sys.exit(main())'
+ICONS_DEVICES = $(if $(ICON_DEVICES),--devices-directory "$(ICON_DEVICES)",)
 ICONS_README := --readme docs/devices.md --readme-anchor 'Each product is mapped to the icon its device asks for'
 # Premium's icons are Lite's with the star (render_premium): an icon root of their own, mapped in
 # premium.jungle, which the Premium build reads after monkey.jungle, and a fallback of their own.
@@ -272,11 +275,11 @@ icons:
 	@echo "Drawing the store covers..."
 	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py cover
 
-## Check the launcher icons of both editions, their mappings and the store covers [GRAPHICS_PYTHON]
+## Check the launcher icons of both editions, their mappings and the store covers [GRAPHICS_PYTHON ICON_DEVICES]
 check-icons:
-	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README) --check
+	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README) $(ICONS_DEVICES) --check
 	@echo "Checking Premium's launcher icons..."
-	@$(ICONS_TOOL) icons $(PREMIUM_ICONS) $(ICONS_README) --check
+	@$(ICONS_TOOL) icons $(PREMIUM_ICONS) $(ICONS_README) $(ICONS_DEVICES) --check
 	@echo "Checking Premium's icons' and the store covers' pixels..."
 	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py check
 
@@ -308,6 +311,27 @@ mip:
 ## Check monkey.jungle's mapping of the MIP products (needs the device definitions)
 check-mip:
 	@python3 tools/mip-jungle.py
+
+# The table of supported watches in docs/devices.md, one row per product in the manifest, from the
+# device definitions.
+## Rewrite the table of supported watches in docs/devices.md
+device-table:
+	@python3 tools/device-table.py --write
+
+## Check the table of supported watches in docs/devices.md (needs the device definitions)
+check-device-table:
+	@python3 tools/device-table.py
+
+# The playbook's device gate, for the game (tools/device-gate.sh): the worst-case frame on the
+# weakest product listed, within 75 % of its watchdog and memory. It changes the device definitions
+# while it runs, so it runs in the tester container only: CI's gate job, or the image locally.
+## The product the gate runs on; empty: the manifest's with the least watchdog, then memory
+GATE_DEVICE ?=
+## Run the worst-case frame on GATE_DEVICE within 75 % of its limits (tester container only) [GATE_DEVICE DEV_KEY]
+gate:
+	$(require_sdk)
+	$(require_key)
+	@tools/device-gate.sh "$(SDK_BIN)" "$(DEV_KEY)" $(GATE_DEVICE)
 
 ## Check that the manifests carry their pinned ids and agree on everything they share
 check-manifests:
