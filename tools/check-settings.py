@@ -67,6 +67,9 @@ def main():
        'SettingRows.KEYS must be the keys of 16.1, in its order')
     defaults = re.search(r'DEFAULTS = \[([^]]*)\]', menu).group(1)
     ok([int(d) for d in defaults.split(',')] == [d for _, _, d in rows], "SettingRows.DEFAULTS must be 16.1's")
+    for kind in ('Rez\\.Strings\\.\\w+;', '\\['):
+        numbers = [int(n) for n in re.findall(r'case (\d+): return ' + kind, menu)]
+        ok(numbers == list(range(len(rows))), 'SettingRows must number its cases 0 to ' + str(len(rows) - 1) + ' in order')
     names = re.findall(r'case \d+: return Rez\.Strings\.(\w+);', menu)
     values = [re.findall(r'Rez\.Strings\.(\w+)', v)
               for v in re.findall(r'case \d+: return \[([^]]*)\]', menu)]

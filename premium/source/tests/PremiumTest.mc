@@ -272,8 +272,8 @@ class PremiumTest {
         return true;
     }
 
-    // Nose up set to fire: no brake, the ship slowing by drag alone, and shots as from a held fire
-    // button, the first at once and then one each 0.22 s (11.1).
+    // Nose up set to fire: no brake (no drag here, so the speed holds), and shots as from a held
+    // fire button, the first at once and then one each 0.22 s (11.1).
     (:test)
     static function noseUpFiresWhenSetTo(logger as Test.Logger) as Boolean {
         var cfg = config();

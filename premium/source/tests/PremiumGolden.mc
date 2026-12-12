@@ -5,7 +5,7 @@ import Toybox.Lang;
 (:test)
 module PremiumGolden {
 
-    const COUNT = 6;
+    const COUNT = 7;
 
     function seed(n as Number) as Number {
         switch (n) {
@@ -20,7 +20,9 @@ module PremiumGolden {
             // A wave restarted, then waves of one speed
             case 4: return 40;
             // Auto-thrust without a shield
-            default: return 12;
+            case 5: return 12;
+            // Tilt with the nose up firing, no drag
+            default: return 21;
         }
     }
 
@@ -37,7 +39,9 @@ module PremiumGolden {
             // A wave restarted, then waves of one speed
             case 4: return 600;
             // Auto-thrust without a shield
-            default: return 400;
+            case 5: return 400;
+            // Tilt with the nose up firing, no drag
+            default: return 300;
         }
     }
 
@@ -56,6 +60,8 @@ module PremiumGolden {
             case 4: cfg.ramped = false; cfg.shield = Config.PERMANENT; break;
             // Auto-thrust without a shield
             case 5: cfg.autoThrust = true; cfg.autoShoot = true; break;
+            // Tilt with the nose up firing, no drag
+            case 6: cfg.tilt = true; cfg.noseFire = true; cfg.tau = 0.0; cfg.shield = Config.PERMANENT; break;
             default: break;
         }
         return cfg;
@@ -103,9 +109,16 @@ module PremiumGolden {
                 120, 5, 0, 0,
                 160, 3, 6, 0] as Array<Number>;
             // Auto-thrust without a shield
-            default: return [
+            case 5: return [
                 60, 0, 11, 0,
                 200, 0, 9, 0] as Array<Number>;
+            // Tilt with the nose up firing, no drag
+            default: return [
+                10, 4, 0, 18,
+                40, 4, 12, -20,
+                90, 3, 4, 0,
+                140, 4, 0, -12,
+                200, 4, -10, 0] as Array<Number>;
         }
     }
 
@@ -209,7 +222,7 @@ module PremiumGolden {
                 1, 1770, 3, 2, 15, 1, 10, 2,
                 1, 2120, 3, 2, 8, 1, 11, 1] as Array<Number>;
             // Auto-thrust without a shield
-            default: return [
+            case 5: return [
                 1, 0, 3, 1, 0, 0, 3, 0,
                 1, 0, 3, 1, 0, 0, 3, 0,
                 1, 0, 3, 1, 11, 0, 3, 0,
@@ -226,6 +239,20 @@ module PremiumGolden {
                 1, 490, 2, 1, 20, 0, 6, 0,
                 1, 490, 2, 1, 20, 0, 6, 0,
                 1, 490, 2, 1, 20, 0, 6, 0] as Array<Number>;
+            // Tilt with the nose up firing, no drag
+            default: return [
+                1, 0, 3, 1, 0, 1, 3, 0,
+                1, 0, 3, 1, 4, 1, 3, 2,
+                1, 60, 3, 1, 18, 1, 6, 3,
+                1, 360, 3, 1, 31, 1, 9, 2,
+                1, 910, 3, 1, 13, 1, 5, 2,
+                1, 1160, 3, 1, 22, 1, 4, 4,
+                1, 1260, 3, 1, 22, 1, 3, 3,
+                1, 1360, 3, 1, 22, 1, 2, 4,
+                1, 1360, 3, 1, 13, 1, 2, 4,
+                1, 1460, 3, 1, 3, 1, 1, 4,
+                1, 1460, 3, 1, 24, 1, 1, 4,
+                1, 1460, 3, 1, 14, 1, 1, 3] as Array<Number>;
         }
     }
 
@@ -329,7 +356,7 @@ module PremiumGolden {
                 0.124389, -0.239722, 0.000000, 0.000000, 0.000000,
                 0.124903, -0.153169, 0.008461, 0.040449, 0.000000] as Array<Float>;
             // Auto-thrust without a shield
-            default: return [
+            case 5: return [
                 0.000000, 0.000000, 0.000000, 0.000000, 0.000000,
                 0.000000, 0.000000, 0.000000, 0.000000, 0.000000,
                 0.000000, 0.000000, 0.000000, 0.000000, 0.000000,
@@ -346,6 +373,20 @@ module PremiumGolden {
                 -0.146651, 0.512706, -0.005014, 0.005129, 0.000000,
                 -0.149879, 0.516007, 0.000000, 0.000000, 0.000000,
                 -0.149879, 0.516007, 0.000000, 0.000000, 0.000000] as Array<Float>;
+            // Tilt with the nose up firing, no drag
+            default: return [
+                0.000000, -0.146097, 0.000000, -0.333352, 0.000000,
+                0.000000, -1.013161, 0.000000, -0.600000, 0.000000,
+                0.000000, 0.186560, 0.000000, -0.600000, 0.000000,
+                0.097279, -0.626890, 0.197866, -0.395035, 0.000000,
+                -0.202015, 0.819595, 0.197866, -0.395035, 0.000000,
+                0.101056, 0.214521, 0.197866, -0.395035, 0.000000,
+                0.411567, -0.405407, 0.197866, -0.395035, 0.000000,
+                -0.561464, 0.715528, 0.197866, -0.395035, 0.000000,
+                -0.250676, 0.095047, 0.197866, -0.395035, 0.000000,
+                0.057936, -0.521088, 0.197866, -0.395035, 0.000000,
+                -0.241247, 0.922137, 0.101710, -0.441039, 0.000000,
+                -0.082468, 0.233631, 0.101710, -0.441039, 0.000000] as Array<Float>;
         }
     }
 
@@ -481,7 +522,7 @@ module PremiumGolden {
                 2.000000, -0.199869, -0.806591, -0.249456, 0.076345,
                 2.000000, -0.201150, -0.872056, -0.254375, -0.175059] as Array<Float>;
             // Auto-thrust without a shield
-            default: return [
+            case 5: return [
                 0.000000, 0.557948, 0.014715, -0.106846, 0.014637,
                 0.000000, -0.360460, 0.352547, 0.089751, -0.074903,
                 0.000000, -0.422059, -0.142425, 0.131287, -0.029613,
@@ -505,6 +546,20 @@ module PremiumGolden {
                 2.000000, 0.136886, 0.214562, -0.143213, -0.237222,
                 2.000000, 0.255349, -0.373546, 0.182096, -0.270874,
                 2.000000, 0.369486, -0.217498, 0.242840, -0.217024] as Array<Float>;
+            // Tilt with the nose up firing, no drag
+            default: return [
+                1.000000, 0.303099, 0.217974, -0.182291, 0.118679,
+                1.000000, 0.327400, -0.457686, -0.171892, -0.170460,
+                2.000000, -0.209482, -0.686763, -0.227878, -0.304091,
+                2.000000, -0.266113, 0.058703, 0.261147, 0.091238,
+                2.000000, -0.540668, 0.246399, -0.079873, 0.324372,
+                2.000000, -0.216735, -0.447088, 0.170188, -0.301486,
+                2.000000, -0.170295, -0.142590, 0.240818, 0.161628,
+                2.000000, -0.176467, -0.367905, 0.212392, 0.161172,
+                2.000000, -0.288123, -0.316225, -0.017922, 0.267772,
+                2.000000, 0.136869, 0.810867, -0.285908, -0.001343,
+                2.000000, 0.074715, 0.176023, 0.016707, -0.273528,
+                2.000000, 0.578045, -0.395928, 0.098718, 0.182676] as Array<Float>;
         }
     }
 
