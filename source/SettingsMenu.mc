@@ -146,13 +146,14 @@ module SettingsMenu {
     }
 
     // Reset best score's sub-label: the best score it would reset, the game in progress's score once
-    // it beats the stored one, in the game-over screen's words.
+    // it beats the stored one (the stored one with no game in progress), in the game-over screen's
+    // words.
     function bestLabel() as String {
         return Lang.format(Application.loadResource(Rez.Strings.BestScore) as String, [game().record()]);
     }
 
-    // The best score over all games from the game in progress, stored and in the game, and the open
-    // menu shows it.
+    // The best score over all games from the game in progress, or from 0 with none, stored and in the
+    // game, and the open menu shows it.
     function resetBest() as Void {
         game().resetBest();
         refresh();

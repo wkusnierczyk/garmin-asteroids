@@ -6,7 +6,7 @@
     <string id="Title">ROCKITS</string>
 
     <string id="StartPrompt">START to play</string>
-    <string id="TitleHint">In play, hold UP for menu</string>
+    <string id="TitleHint">Hold UP for menu</string>
     <string id="WaveMessage">WAVE $1$</string>
     <string id="GameOver">GAME OVER</string>
     <string id="BestScore">Best $1$</string>

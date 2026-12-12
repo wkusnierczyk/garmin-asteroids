@@ -694,7 +694,10 @@ const G = {
   speedMul: 1, lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, lastThreat: null,
   upPressAt: null, pendingKick: null, menuIdx: 0, btnDown: {},
 };
-const MENU = ['Resume', 'Restart', 'Quit'];
+// The menu a long UP opens: over a game the pause menu; on the title and game-over screens, where
+// START starts a game, Settings and About (the watch's, the panel here) and Quit (14, 16.3).
+const PAUSE_MENU = ['Resume', 'Restart', 'Quit'], SCREEN_MENU = ['Settings', 'About', 'Quit'];
+function menuRows() { return G.prevState === 'title' || G.prevState === 'over' ? SCREEN_MENU : PAUSE_MENU; }
 
 function N() { return +S.headings; }
 function heading() { return 2 * Math.PI * G.h / N(); }
@@ -1039,11 +1042,17 @@ function handleInput(type, key) {
     if (type === 'onMenu') return 'already in menu';
     if (type === 'onTap') return 'ignored, use buttons';
     if (type !== 'onKeyPressed') return type === 'onKey' ? 'menu consumed' : null;
-    if (key === 'KEY_UP') { G.menuIdx = (G.menuIdx + MENU.length - 1) % MENU.length; return 'menu ▲'; }
-    if (key === 'KEY_DOWN') { G.menuIdx = (G.menuIdx + 1) % MENU.length; return 'menu ▼'; }
-    if (key === 'KEY_ESC') { G.state = G.prevState; clearHeld(); return 'menu closed, resume'; }
+    const rows = menuRows();
+    if (key === 'KEY_UP') { G.menuIdx = (G.menuIdx + rows.length - 1) % rows.length; return 'menu ▲'; }
+    if (key === 'KEY_DOWN') { G.menuIdx = (G.menuIdx + 1) % rows.length; return 'menu ▼'; }
+    if (key === 'KEY_ESC') {
+      G.state = G.prevState; clearHeld();
+      return rows === PAUSE_MENU ? 'menu closed, resume' : 'menu closed, back to the ' + (G.state === 'title' ? 'title' : 'game-over') + ' screen';
+    }
     if (key === 'KEY_ENTER') {
-      const item = MENU[G.menuIdx];
+      const item = rows[G.menuIdx];
+      if (item === 'Settings') return 'Settings: the watch\'s menu, the panel here';
+      if (item === 'About') return 'About: the build, on the watch';
       if (item === 'Resume') { G.state = G.prevState; clearHeld(); return 'resume'; }
       if (item === 'Restart') { newGame(); return 'restart'; }
       G.state = 'closed'; G.ast = []; G.bul = []; G.par = []; return 'quit, app exits';
@@ -1057,7 +1066,7 @@ function handleInput(type, key) {
       return S.steer === 'tilt' ? 'start game, tilt neutral captured' : 'start game';
     }
     if (type === 'onKey' && key === 'KEY_ESC') { G.state = 'closed'; G.ast = []; G.par = []; return 'not consumed → onBack → app exits'; }
-    if (type === 'onMenu') return 'ignored on this screen';
+    if (type === 'onMenu') { G.prevState = st; G.state = 'menu'; G.menuIdx = 0; clearHeld(); return 'menu opened, no game started'; }
     return type === 'onKeyPressed' ? 'ignored on this screen' : null;
   }
 
@@ -1442,7 +1451,8 @@ function render() {
   }
 
   // HUD
-  if (G.state !== 'title') {
+  const under = G.state === 'menu' ? G.prevState : G.state;
+  if (under !== 'title') {
     text(String(G.score), c, W * 0.13, W * 0.085, P.hud, 600, 1);
     const n = Math.max(0, G.lives - (G.state === 'play' || G.state === 'menu' ? 1 : 0));
     const isz = W * 0.022, gap = W * 0.06, x0 = c - (n - 1) * gap / 2;
@@ -1466,8 +1476,9 @@ function render() {
   }
   if (G.state === 'menu') {
     ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, W);
-    text('Paused', c, c - W * 0.24, W * 0.06, P.dim, 600, 2);
-    MENU.forEach((m, i) => {
+    const rows = menuRows();
+    text(rows === PAUSE_MENU ? 'Paused' : 'Rockits', c, c - W * 0.24, W * 0.06, P.dim, 600, 2);
+    rows.forEach((m, i) => {
       const y = c - W * 0.09 + i * W * 0.12, sel = i === G.menuIdx;
       if (sel) {
         ctx.fillStyle = P.accent;

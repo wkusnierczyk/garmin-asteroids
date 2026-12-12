@@ -190,10 +190,13 @@ class Input {
         return kept;
     }
 
-    // UP held for about 0.6 s. Whether the menu opens: it takes back the kick or turn its press made.
+    // UP held for about 0.6 s: the menu opens, on every screen (6.1). In play it takes back the kick
+    // or turn its press made; on the title and game-over screens the press did nothing, and the menu
+    // starts no game.
     function menu() as Boolean {
         if (!_g.playing()) {
-            return false;
+            release();
+            return true;
         }
         if (_kicked) {
             _g.undoKick();

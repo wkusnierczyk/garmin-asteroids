@@ -25,4 +25,6 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - Premium: *Nose up*, what tipping the watch towards you does in tilt and tap mode: brake, the
   default, or fire, as a held fire button does.
 - *Reset best score* on the watch's Settings menu, in Lite and Premium, after a confirmation.
+- A long UP opens the menu on the title and game-over screens too, with *Settings*, *About* and
+  *Quit*, so neither needs a game; a reset of the best score there makes it 0.
 - A development build with both editions, a switch between them, and instruments.

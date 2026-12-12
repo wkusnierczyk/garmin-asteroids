@@ -152,3 +152,6 @@ These are the hardware probes of `design/DESIGN.md`, 18.3. Photograph the page f
    touch off with the watch's own hot key (LIGHT + BACK), play to game over and quit: is touch still
    off? Last, with touch on, leave a game in play by the watch's own controls (a long START) rather
    than *Quit*: does touch work on the watch face?
+6. *The menu off a game*: hold UP on the title screen: does the menu (*Settings*, *About*, *Quit*)
+   open, with no game started, and does BACK go back to the title screen? The same on the game-over
+   screen. Does a short UP there do nothing?

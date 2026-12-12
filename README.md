@@ -35,9 +35,13 @@ firing, except on UP. The other two do nothing, though a long UP still opens the
 *Settings*, *Control mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has
 that mode's settings.
 
+Hold UP on the title or game-over screen for the menu there too: *Settings*, *About* and *Quit*,
+without starting a game. BACK goes back to the screen.
+
 The game keeps your best score on the watch, and shows it when a game is over. To start it over,
-open the menu, *Settings*, *Reset best score*, and confirm: the game you paused to do it keeps its
-score, which becomes the best, and raises it as you play on.
+open the menu, *Settings*, *Reset best score*, and confirm. From the title or game-over screen the
+best goes to 0; during a game, the game you paused to do it keeps its score, which becomes the best,
+and raises it as you play on.
 
 ## Editions
 

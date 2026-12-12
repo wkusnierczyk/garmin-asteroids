@@ -179,24 +179,28 @@ class Game {
     }
 
     // The score, if it is the best one. A game counts however it ends: the last life lost, Restart,
-    // or the app left.
+    // or the app left. Only a game in progress: the one over was counted as it ended, and a reset
+    // since must not bring it back (14).
     function keepBest() as Void {
-        if (score > best) {
+        if (playing() && score > best) {
             best = score;
             HighScore.save(best);
         }
     }
 
-    // The best score as it stands while a game is played: the game's score once it beats the stored
-    // one, which is stored only when the game ends (14).
+    // The best score as it stands: while a game is played, the game's score once it beats the stored
+    // one, which is stored only when the game ends; on the title and game-over screens, the stored one
+    // (14).
     function record() as Number {
-        return score > best ? score : best;
+        return playing() && score > best ? score : best;
     }
 
     // The best score over all games starts again, on the watch's Settings menu (14). The game under
     // the menu is not reset: its score is the best from now on, and raises it as it grows (owner).
+    // With no game in progress, from the title or game-over screen, the best is 0: the game over
+    // does not come back as the best.
     function resetBest() as Void {
-        best = score;
+        best = playing() ? score : 0;
         HighScore.save(best);
     }
 
@@ -463,8 +467,9 @@ class Game {
                     _shakeT = LATE_SHAKE;
                     state = PLAY;
                 } else {
-                    state = OVER;
+                    // Counted while it is still the game in progress.
                     keepBest();
+                    state = OVER;
                 }
             }
         }
