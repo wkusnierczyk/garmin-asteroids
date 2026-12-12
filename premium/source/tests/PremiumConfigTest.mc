@@ -92,13 +92,14 @@ class PremiumConfigTest {
         return true;
     }
 
-    // The assists act only with Auto mode on; off, each keeps its own setting (13, #56).
+    // The assists, Auto-shield among them, act only with Auto mode on; off, each keeps its own
+    // setting (13, #56, #70).
     (:test)
     static function autoModeGatesTheAssists(logger as Test.Logger) as Boolean {
-        var keys = ["autoMode", "autoShoot", "autoRotate", "autoThrust"] as Array<String>;
+        var keys = ["autoMode", "autoShoot", "autoRotate", "autoThrust", "shield"] as Array<String>;
         var was = [] as Array<Number>;
         for (var k = 0; k < keys.size(); k++) {
-            was.add(PropertyUtils.getChoice(keys[k], SettingRows.defaultOf(keys[k]), 2));
+            was.add(PropertyUtils.getChoice(keys[k], SettingRows.defaultOf(keys[k]), SettingRows.valuesOf(SettingRows.indexOf(keys[k])).size()));
         }
         try {
             for (var mode = 0; mode < 2; mode++) {
@@ -120,9 +121,19 @@ class PremiumConfigTest {
                 var one = new PremiumConfig();
                 Test.assertEqual(one.autoShoot, mode == 1);
                 Test.assert(!one.autoRotate && !one.autoThrust);
+                // Auto-shield too: Auto mode off means no shield, whatever its own value (#70).
+                var shields = [0, 1, 2, Config.PERMANENT];
+                for (var v = 0; v < shields.size(); v++) {
+                    Properties.setValue("shield", v);
+                    var cfg = new PremiumConfig();
+                    Check.equal(cfg.shield, mode == 1 ? shields[v] : 0, "Auto-shield " + v + " with Auto mode " + mode);
+                    Test.assertEqual(cfg.timedShield(), mode == 1 && (v == 1 || v == 2));
+                }
             }
-            // Off by default: a watch with nothing stored plays with no assist.
-            Check.equal(SettingRows.defaultOf("autoMode"), 0, "Auto mode's default");
+            // Out of the box (#70): Auto mode on, Auto-shield 2 s, the other three off, so that a
+            // watch with nothing stored plays with the shield and no other assist.
+            Check.equal(SettingRows.defaultOf("autoMode"), 1, "Auto mode's default");
+            Check.equal(SettingRows.defaultOf("shield"), 2, "Auto-shield's default");
         } finally {
             for (var k = 0; k < keys.size(); k++) {
                 Properties.setValue(keys[k], was[k]);
@@ -150,10 +161,14 @@ class PremiumConfigTest {
         }
         var ranges = [0.5, 1.0, 1.5, 2.0];
         var shields = [0, 1, 2, Config.PERMANENT];
+        // Auto-shield acts with Auto mode on (#70).
+        var auto = PropertyUtils.getChoice("autoMode", SettingRows.defaultOf("autoMode"), 2);
+        Properties.setValue("autoMode", 1);
         for (var v = 0; v < 4; v++) {
             Test.assertEqual(with("range", v).range, ranges[v]);
             Test.assertEqual(with("shield", v).shield, shields[v]);
         }
+        Properties.setValue("autoMode", auto);
         return true;
     }
 

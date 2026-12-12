@@ -257,13 +257,14 @@ const CHOICES = [['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['KICK', 'Thrust'
 const LEVEL_FALLBACK = ['START', 'DOWN', 'UP', 'BACK'];
 function presetKey(layout, btn) { return layout.toLowerCase() + PRESET_BUTTONS[btn]; }
 const DEFAULTS = { steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', noseUp: 'brake', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
-  fireMode: 'single', range: '1.5', selfShoot: 'off', autoMode: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
+  fireMode: 'single', range: '1.5', selfShoot: 'off', autoMode: 'on', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
 for (const [L, p] of Object.entries(PRESETS)) {
   for (const b of Object.keys(p)) DEFAULTS[presetKey(L, b)] = p[b];
   DEFAULTS[L.toLowerCase() + 'Reset'] = 'keep';
 }
 const S = Object.assign({}, DEFAULTS);
 // Stored by name: Auto mode (#56) and Fire (#60) are new keys, absent from what v3 stored, and so take their defaults.
+// Auto mode's default is on since #70; an Auto mode stored off stays off, and with it the shield.
 const STORE_KEY = 'rockits-settings-v3'; // v3: two control modes, four choices a button (#37); v2: presets (#28)
 try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
 // A value no choice has reads as the default, as on the watch; level and fire never on one button.
@@ -294,7 +295,8 @@ if (S.fireMode !== 'single' && S.fireMode !== 'continuous') S.fireMode = DEFAULT
 function levelBesides(fire) { return LEVEL_FALLBACK.find(b => b !== fire); }
 if (S.tiltLevel === S.tiltFire) S.tiltLevel = levelBesides(S.tiltFire);
 // Lite build: fixed values, no settings. Keys not listed here are simulator knobs, not game settings.
-// Auto mode shows on, with every assist off, as Lite's watch menu shows it (#56): no assist acts.
+// Auto mode shows on, Premium's default, with every assist off, Auto-shield included, as Lite's watch
+// menu shows it (#56, #70): no assist acts.
 const LITE = {
   steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', noseUp: 'brake', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
   fireMode: 'single', range: '1.5', selfShoot: 'off', autoMode: 'on', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
@@ -336,14 +338,12 @@ const SCHEMA = [
   { key: 'range', label: 'Shot range', opts: [['0.5', '0.5 × radius'], ['1', '1 × radius'], ['1.5', '1.5 × radius'], ['2', '2 × radius, diameter']] },
   { key: 'selfShoot', label: 'Own bullets hit ship', opts: [['off', 'Off'], ['on', 'On']] },
 
-  { group: 'Autopilot', hint: 'The assists act only with Auto mode on, and keep their own values while it is off. Each steps aside while you steer yourself.' },
+  { group: 'Autopilot', hint: 'The assists act only with Auto mode on, and keep their own values while it is off: with Auto mode off there is no shield either. Each steps aside while you steer yourself. Auto-shield raises the shield when a contact is foreseen; recharge and bounce show while there is one.' },
   { key: 'autoMode', label: 'Auto mode', opts: [['off', 'Off'], ['on', 'On']] },
   { key: 'autoShoot', label: 'Auto-shoot', opts: [['off', 'Off'], ['on', 'Fire when a shot will connect']], hide: 'auto' },
   { key: 'autoRotate', label: 'Auto-rotate', opts: [['off', 'Off'], ['on', 'Aim at nearest threat']], hide: 'auto' },
   { key: 'autoThrust', label: 'Auto-thrust', opts: [['off', 'Off'], ['on', 'Kick to escape']], needs: 'move', hide: 'auto' },
-
-  { group: 'Shield' },
-  { key: 'shield', label: 'Shield duration', opts: [['off', 'Off'], ['1', '1 s'], ['2', '2 s'], ['perm', 'Permanent']] },
+  { key: 'shield', label: 'Auto-shield', opts: [['off', 'Off'], ['1', '1 s'], ['2', '2 s'], ['perm', 'Permanent']], hide: 'auto' },
   { key: 'recharge', label: 'Shield recharge', opts: [['2', '2 s'], ['4', '4 s'], ['8', '8 s']], needs: 'timed', hide: 'shield' },
   { key: 'bounce', label: 'Shield bounce', opts: [['rigid', 'Rigid ship'], ['mass', 'By mass']], hide: 'shield' },
 
@@ -530,10 +530,10 @@ function refreshSettingsUI() {
   document.getElementById('tilt-up').textContent = 'pitch up · ' + (S.noseUp === 'fire' ? 'fire' : 'brake');
   for (const f of SCHEMA) {
     if (!f.key) continue;
-    const off = (tier === 'lite' && !f.sim) || (f.needs === 'buttons' && S.steer === 'tilt') || (f.needs === 'tilt' && S.steer !== 'tilt') || (f.needs === 'kick' && S.thrust !== 'kick') || (f.needs === 'move' && !moving()) || (f.needs === 'timed' && !timedShield()) || (f.needs === 'shield' && S.shield === 'off') || (f.needs === 'ast' && S.asteroids === 'off');
+    const off = (tier === 'lite' && !f.sim) || (f.needs === 'buttons' && S.steer === 'tilt') || (f.needs === 'tilt' && S.steer !== 'tilt') || (f.needs === 'kick' && S.thrust !== 'kick') || (f.needs === 'move' && !moving()) || (f.needs === 'timed' && !timedShield()) || (f.needs === 'shield' && shieldOf() === 'off') || (f.needs === 'ast' && S.asteroids === 'off');
     fieldEls[f.key].classList.toggle('off', off);
     // A row that cannot act is hidden, as on the watch, and comes back in its place (#56).
-    fieldEls[f.key].hidden = (f.hide === 'auto' && S.autoMode !== 'on') || (f.hide === 'shield' && S.shield === 'off') || (f.hide === 'tilt' && S.steer === 'tilt');
+    fieldEls[f.key].hidden = (f.hide === 'auto' && S.autoMode !== 'on') || (f.hide === 'shield' && shieldOf() === 'off') || (f.hide === 'tilt' && S.steer === 'tilt');
     // The level and fire buttons each leave out the other's (#37).
     const taken = f.key === 'tiltLevel' ? S.tiltFire : f.key === 'tiltFire' ? S.tiltLevel : null;
     fieldEls[f.key].querySelectorAll('input').forEach(i => { i.disabled = off || i.value === taken; i.checked = S[f.key] === i.value; });
@@ -570,7 +570,7 @@ function setSetting(key, val) {
   }
   if (key === 'display') resizeCanvas();
   if (!moving()) { G.vx = 0; G.vy = 0; G.sx = 0; G.sy = 0; }
-  if (key === 'shield' || key === 'recharge') G.shield = { st: 'ready', t: 0, max: 0 };
+  if (key === 'shield' || key === 'recharge' || key === 'autoMode') G.shield = { st: 'ready', t: 0, max: 0 };
   if (key === 'asteroids') {
     if (val === 'off') G.ast = [];
     else if (G.state === 'title') titleDemo();
@@ -780,11 +780,13 @@ function startWave() {
 function resetShip() { G.sx = 0; G.sy = 0; G.vx = 0; G.vy = 0; G.flameT = 0; G.tiltAcc = 0; G.thrust = 0; G.shield = { st: 'ready', t: 0, max: 0 }; }
 
 // ---------- shield ----------
-function timedShield() { return S.shield === '1' || S.shield === '2'; }
+// The shield in effect: Auto-shield is an assist, so with Auto mode off there is none (10, #70).
+function shieldOf() { return S.autoMode === 'on' ? S.shield : 'off'; }
+function timedShield() { const d = shieldOf(); return d === '1' || d === '2'; }
 function activateShield(src) {
   const sh = G.shield;
   if (!timedShield() || sh.st !== 'ready') return false;
-  sh.st = 'active'; sh.t = +S.shield; sh.max = +S.shield;
+  sh.st = 'active'; sh.t = +shieldOf(); sh.max = +shieldOf();
   if (src === 'auto') log('app', '', 'contact predicted → shield on');
   return true;
 }
@@ -993,8 +995,8 @@ function killShip(cause) {
 }
 function updateShield(dt) {
   const sh = G.shield;
-  if (S.shield === 'perm') { sh.st = 'active'; return; }
-  if (S.shield === 'off') { sh.st = 'ready'; return; }
+  if (shieldOf() === 'perm') { sh.st = 'active'; return; }
+  if (shieldOf() === 'off') { sh.st = 'ready'; return; }
   if (sh.st === 'active') {
     sh.t -= dt;
     if (sh.t <= 0) { sh.st = 'recharging'; sh.t = +S.recharge; sh.max = +S.recharge; log('app', '', 'shield down, recharging ' + S.recharge + ' s'); }
@@ -1586,7 +1588,7 @@ function telemetry() {
   $('st-glide').textContent = !kick ? '–' : tau ? (KICK * tau).toFixed(2) + ' R' : 'unbounded';
   $('st-b').textContent = G.bul.length + ' / ' + MAX_BULLETS + ' · ' + G.ast.length;
   const sh = G.shield;
-  $('st-sh').textContent = S.shield === 'off' ? 'off' : S.shield === 'perm' ? 'permanent'
+  $('st-sh').textContent = shieldOf() === 'off' ? 'off' : shieldOf() === 'perm' ? 'permanent'
     : sh.st === 'active' ? 'on · ' + sh.t.toFixed(1) + ' s'
     : sh.st === 'recharging' ? 'recharging · ' + sh.t.toFixed(1) + ' s' : 'ready';
   $('st-h').textContent = G.h + ' / ' + N() + ' · ' + (G.h * 360 / N()).toFixed(1) + '°';

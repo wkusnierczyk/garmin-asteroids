@@ -15,6 +15,6 @@ Your watch's own hot keys come before the game, and a game cannot turn them off.
 
 Your data stays on your watch. Rockits keeps one thing, your best score, and keeps it on the watch. It asks for no permissions, has no internet access and no analytics, and sends nothing anywhere.
 
-Rockits Premium, the paid edition, adds a shield that goes up by itself, rocks that bounce off each other or break each other up, steering by tilting the watch and firing by a tap, shaking the watch to lay a wave out again, three assists (auto-shoot, auto-rotate, auto-thrust), four button layouts, this one and three more, each of whose buttons you can change, and a setting for each of these and more, on the watch and in the Connect IQ app. In Rockits, the menu's Settings list them, marked Premium.
+Rockits Premium, the paid edition, adds Auto mode with four assists (a shield that goes up by itself, auto-shoot, auto-rotate, auto-thrust), rocks that bounce off each other or break each other up, steering by tilting the watch and firing by a tap, shaking the watch to lay a wave out again, four button layouts, this one and three more, each of whose buttons you can change, and a setting for each of these and more, on the watch and in the Connect IQ app. In Rockits, the menu's Settings list them, marked Premium.
 
 About, in the menu, shows the version, the build and how to reach the developer.
