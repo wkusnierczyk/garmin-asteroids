@@ -37,8 +37,9 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - Premium: *Auto mode*; the assists act only while it is on, and keep their own settings while it
   is off.
 - The watch's Settings menu hides the rows that cannot act and brings them back in their place: the
-  assists with *Auto mode* off, the shield's recharge and bounce with no shield, *Thrust* and
-  *Kick fires* in tilt and tap mode. *Shot range* reads `0.5 × radius` to `2 × radius`.
+  assists with *Auto mode* off, the shield's recharge and bounce with no shield (recharge with a
+  permanent one too), *Thrust* and *Kick fires* in tilt and tap mode. *Shot range* reads
+  `0.5 × radius` to `2 × radius`.
 - Premium: *Fire*, single or continuous. *Single*, the default, is a shot a press and a hold keeps
   firing; *Continuous*: a press on the fire button switches continuous fire on and the next press off,
   so that firing needs no hold (on some watches a long START opens the watch's own controls). Lite

@@ -1253,7 +1253,7 @@ private function escape(g as Game) as Void {
 ```
 
 `autoKick` makes `Render` draw that kick's flame orange instead of red, so the player sees which kicks
-were the assist's. The three assists interact through the heading: auto-rotate turns toward a threat to
+were the assist's. The steering assists, auto-rotate and auto-thrust, interact through the heading: auto-rotate turns toward a threat to
 shoot it, and from that heading a kick would close the gap, so auto-thrust holds back. Combined,
 auto-rotate decides what auto-thrust can do, which is why they are separate settings.
 

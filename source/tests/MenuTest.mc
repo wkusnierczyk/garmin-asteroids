@@ -113,7 +113,7 @@ class MenuTest {
 
     // Premium's rows that cannot act are hidden, and come back in their place (16.3, #56, #70): the
     // four assists with Auto mode off, recharge and bounce with Auto-shield off or Auto mode off,
-    // Thrust and Kick fires in tilt and tap mode. The open menu follows select at once, and a change
+    // recharge with a permanent shield too, Thrust and Kick fires in tilt and tap mode. The open menu follows select at once, and a change
     // from the phone too.
     (:test)
     static function rowsThatCannotActAreHidden(logger as Test.Logger) as Boolean {
@@ -162,6 +162,22 @@ class MenuTest {
             Check.equal(view.findItemById("recharge"), shield + 1, "recharge");
             Check.equal(view.findItemById("bounce"), shield + 2, "bounce");
             Check.equal(view.focused(), shield, "the focus on Auto-shield");
+            Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
+
+            // 2 s, then permanent: a permanent shield never recharges, so recharge goes, bounce stays.
+            SettingsMenu.step("shield");
+            Check.equal(view.findItemById("recharge"), shield + 1, "recharge with 2 s");
+            SettingsMenu.step("shield");
+            Test.assertMessage(view.findItemById("recharge") < 0, "recharge hidden with a permanent shield");
+            Check.equal(view.findItemById("bounce"), shield + 1, "bounce with a permanent shield");
+            Check.equal(view.focused(), shield, "the focus on Auto-shield");
+            Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
+            // Off, then 1 s again: both go, and both come back.
+            SettingsMenu.step("shield");
+            Test.assert(view.findItemById("recharge") < 0 && view.findItemById("bounce") < 0);
+            SettingsMenu.step("shield");
+            Check.equal(view.findItemById("recharge"), shield + 1, "recharge back");
+            Check.equal(view.findItemById("bounce"), shield + 2, "bounce back");
             Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
 
             // Auto mode off with Auto-shield on: the four assists, recharge and bounce all go.

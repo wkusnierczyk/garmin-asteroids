@@ -263,10 +263,22 @@ for (const [L, p] of Object.entries(PRESETS)) {
   DEFAULTS[L.toLowerCase() + 'Reset'] = 'keep';
 }
 const S = Object.assign({}, DEFAULTS);
-// Stored by name: Auto mode (#56) and Fire (#60) are new keys, absent from what v3 stored, and so take their defaults.
-// Auto mode's default is on since #70; an Auto mode stored off stays off, and with it the shield.
-const STORE_KEY = 'rockits-settings-v3'; // v3: two control modes, four choices a button (#37); v2: presets (#28)
-try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
+// Stored by name: Fire (#60) is a new key, absent from what v3 stored, and so takes its default.
+// v4: Auto mode on by default, with the shield under it (#70); v3: two control modes, four choices a button (#37); v2: presets (#28)
+const STORE_KEY = 'rockits-settings-v4', STORE_KEY_V3 = 'rockits-settings-v3';
+try {
+  let saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null');
+  // Once, from v3: it stored every setting, defaults included, so Auto mode reads off there without
+  // the player choosing it, and off now means no shield. It comes over on, and where it was off, as
+  // before #70, the other three assists come over off, so that the game plays as it did; saved as v4.
+  const old = saved ? null : JSON.parse(localStorage.getItem(STORE_KEY_V3) || 'null');
+  if (old) {
+    if (old.autoMode !== 'on') Object.assign(old, { autoShoot: 'off', autoRotate: 'off', autoThrust: 'off' });
+    saved = Object.assign(old, { autoMode: 'on' });
+    localStorage.setItem(STORE_KEY, JSON.stringify(saved));
+  }
+  if (saved) Object.assign(S, saved);
+} catch (e) {}
 // A value no choice has reads as the default, as on the watch; level and fire never on one button.
 for (const L of Object.keys(PRESETS)) for (const b of Object.keys(PRESET_BUTTONS)) {
   if (!CHOICES.some(([v]) => v === S[presetKey(L, b)])) S[presetKey(L, b)] = PRESETS[L][b];
@@ -338,13 +350,13 @@ const SCHEMA = [
   { key: 'range', label: 'Shot range', opts: [['0.5', '0.5 × radius'], ['1', '1 × radius'], ['1.5', '1.5 × radius'], ['2', '2 × radius, diameter']] },
   { key: 'selfShoot', label: 'Own bullets hit ship', opts: [['off', 'Off'], ['on', 'On']] },
 
-  { group: 'Autopilot', hint: 'The assists act only with Auto mode on, and keep their own values while it is off: with Auto mode off there is no shield either. Each steps aside while you steer yourself. Auto-shield raises the shield when a contact is foreseen; recharge and bounce show while there is one.' },
+  { group: 'Autopilot', hint: 'The assists act only with Auto mode on, and keep their own values while it is off: with Auto mode off there is no shield either. Each steps aside while you steer yourself. Auto-shield raises the shield when a contact is foreseen; bounce shows while there is one, recharge while it is timed.' },
   { key: 'autoMode', label: 'Auto mode', opts: [['off', 'Off'], ['on', 'On']] },
   { key: 'autoShoot', label: 'Auto-shoot', opts: [['off', 'Off'], ['on', 'Fire when a shot will connect']], hide: 'auto' },
   { key: 'autoRotate', label: 'Auto-rotate', opts: [['off', 'Off'], ['on', 'Aim at nearest threat']], hide: 'auto' },
   { key: 'autoThrust', label: 'Auto-thrust', opts: [['off', 'Off'], ['on', 'Kick to escape']], needs: 'move', hide: 'auto' },
   { key: 'shield', label: 'Auto-shield', opts: [['off', 'Off'], ['1', '1 s'], ['2', '2 s'], ['perm', 'Permanent']], hide: 'auto' },
-  { key: 'recharge', label: 'Shield recharge', opts: [['2', '2 s'], ['4', '4 s'], ['8', '8 s']], needs: 'timed', hide: 'shield' },
+  { key: 'recharge', label: 'Shield recharge', opts: [['2', '2 s'], ['4', '4 s'], ['8', '8 s']], hide: 'timed' },
   { key: 'bounce', label: 'Shield bounce', opts: [['rigid', 'Rigid ship'], ['mass', 'By mass']], hide: 'shield' },
 
   { group: 'World' },
@@ -533,7 +545,7 @@ function refreshSettingsUI() {
     const off = (tier === 'lite' && !f.sim) || (f.needs === 'buttons' && S.steer === 'tilt') || (f.needs === 'tilt' && S.steer !== 'tilt') || (f.needs === 'kick' && S.thrust !== 'kick') || (f.needs === 'move' && !moving()) || (f.needs === 'timed' && !timedShield()) || (f.needs === 'shield' && shieldOf() === 'off') || (f.needs === 'ast' && S.asteroids === 'off');
     fieldEls[f.key].classList.toggle('off', off);
     // A row that cannot act is hidden, as on the watch, and comes back in its place (#56).
-    fieldEls[f.key].hidden = (f.hide === 'auto' && S.autoMode !== 'on') || (f.hide === 'shield' && shieldOf() === 'off') || (f.hide === 'tilt' && S.steer === 'tilt');
+    fieldEls[f.key].hidden = (f.hide === 'auto' && S.autoMode !== 'on') || (f.hide === 'shield' && shieldOf() === 'off') || (f.hide === 'timed' && !timedShield()) || (f.hide === 'tilt' && S.steer === 'tilt');
     // The level and fire buttons each leave out the other's (#37).
     const taken = f.key === 'tiltLevel' ? S.tiltFire : f.key === 'tiltFire' ? S.tiltLevel : null;
     fieldEls[f.key].querySelectorAll('input').forEach(i => { i.disabled = off || i.value === taken; i.checked = S[f.key] === i.value; });

@@ -163,12 +163,15 @@ class PremiumConfigTest {
         var shields = [0, 1, 2, Config.PERMANENT];
         // Auto-shield acts with Auto mode on (#70).
         var auto = PropertyUtils.getChoice("autoMode", SettingRows.defaultOf("autoMode"), 2);
-        Properties.setValue("autoMode", 1);
-        for (var v = 0; v < 4; v++) {
-            Test.assertEqual(with("range", v).range, ranges[v]);
-            Test.assertEqual(with("shield", v).shield, shields[v]);
+        try {
+            Properties.setValue("autoMode", 1);
+            for (var v = 0; v < 4; v++) {
+                Test.assertEqual(with("range", v).range, ranges[v]);
+                Test.assertEqual(with("shield", v).shield, shields[v]);
+            }
+        } finally {
+            Properties.setValue("autoMode", auto);
         }
-        Properties.setValue("autoMode", auto);
         return true;
     }
 

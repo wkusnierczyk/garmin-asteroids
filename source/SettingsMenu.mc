@@ -19,7 +19,7 @@ import Toybox.WatchUi;
 //
 // A row that cannot act is hidden, and comes back in its place when it can (#56): the four assists,
 // Auto-shield among them (#70), with Auto mode off, Shield recharge and Shield bounce with no shield,
-// Thrust and Kick fires in tilt and tap mode. Each follows the row that governs it, so nothing above
+// Shield recharge with a permanent one too, Thrust and Kick fires in tilt and tap mode. Each follows the row that governs it, so nothing above
 // that row moves.
 module SettingsMenu {
 
@@ -228,9 +228,9 @@ module SettingsMenu {
     }
 
     // Whether a setting's row shows: the watch has what it needs, and it can act as the settings
-    // stand (#56). The assists, Auto-shield among them (#70), act only with Auto mode on, recharge and
-    // bounce only with a shield, which needs both, and in tilt and tap mode the ship thrusts by pitch,
-    // so Thrust and Kick fires do nothing.
+    // stand (#56). The assists, Auto-shield among them (#70), act only with Auto mode on, bounce only
+    // with a shield, which needs both, recharge only with a timed one, 1 s or 2 s, and in tilt and tap
+    // mode the ship thrusts by pitch, so Thrust and Kick fires do nothing.
     function shown(key as String, premium as Boolean) as Boolean {
         if (!offered(key)) {
             return false;
@@ -239,7 +239,11 @@ module SettingsMenu {
         if (key.equals("autoShoot") || key.equals("autoRotate") || key.equals("autoThrust") || key.equals("shield")) {
             return auto;
         }
-        if (key.equals("recharge") || key.equals("bounce")) {
+        if (key.equals("recharge")) {
+            var shield = valueOfKey("shield", premium);
+            return auto && (shield == 1 || shield == 2);
+        }
+        if (key.equals("bounce")) {
             return auto && valueOfKey("shield", premium) != 0;
         }
         if (key.equals("thrust") || key.equals("kickTiming")) {
