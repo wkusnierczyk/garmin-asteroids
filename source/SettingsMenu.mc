@@ -14,12 +14,14 @@ import Toybox.WatchUi;
 //   Buttons ▸ (in buttons mode) or Tilt and tap ▸ (in tilt and tap mode), in the same place
 //     Buttons: Button layout, Customise layout <current> ▸ (UP, START, DOWN, BACK, Reset to defaults);
 //       a button's choice swaps with the button that had it, so each action is on one button
-//     Tilt and tap: Nose up, Level button, Fire button
+//     Tilt and tap: Nose up, Level button, Fire button; each button's choice swaps with the other's
+//       when it is that one's, so the two are never the same button
 //   the other settings, Reset best score
 //
-// A row that cannot act is hidden, and comes back in its place when it can (#56): the three assists
-// with Auto mode off, Shield recharge and Shield bounce with the shield off, Thrust and Kick fires in
-// tilt and tap mode. Each follows the row that governs it, so nothing above that row moves.
+// A row that cannot act is hidden, and comes back in its place when it can (#56): the four assists,
+// Auto-shield among them (#70), with Auto mode off, Shield recharge and Shield bounce with no shield,
+// Shield recharge with a permanent one too, Thrust and Kick fires in tilt and tap mode. Each follows the row that governs it, so nothing above
+// that row moves.
 module SettingsMenu {
 
     // A menu's items, each a setting's row or one of these, which are no setting.
@@ -63,15 +65,11 @@ module SettingsMenu {
             : liteValueOf(row);
     }
 
-    // What Lite shows, Premium's default but in two rows (16.3, #56): Auto mode on, so that the three
-    // assists show below it as a teaser, each off; and the shield off, as Lite plays, so that its
-    // recharge and bounce are hidden.
+    // What Lite shows, Premium's default but in one row (16.3, #56, #70): Auto mode on, Premium's
+    // default, so that the four assists show below it as a teaser, each off; Auto-shield is the one
+    // whose default is not, off as Lite plays, so that its recharge and bounce are hidden.
     function liteValueOf(row as Number) as Number {
-        var key = SettingRows.KEYS[row];
-        if (key.equals("autoMode")) {
-            return 1;
-        }
-        if (key.equals("shield")) {
+        if (SettingRows.KEYS[row].equals("shield")) {
             return 0;
         }
         return SettingRows.DEFAULTS[row];
@@ -231,17 +229,23 @@ module SettingsMenu {
     }
 
     // Whether a setting's row shows: the watch has what it needs, and it can act as the settings
-    // stand (#56). The assists act only with Auto mode on, recharge and bounce only with a shield,
-    // and in tilt and tap mode the ship thrusts by pitch, so Thrust and Kick fires do nothing.
+    // stand (#56). The assists, Auto-shield among them (#70), act only with Auto mode on, bounce only
+    // with a shield, which needs both, recharge only with a timed one, 1 s or 2 s, and in tilt and tap
+    // mode the ship thrusts by pitch, so Thrust and Kick fires do nothing.
     function shown(key as String, premium as Boolean) as Boolean {
         if (!offered(key)) {
             return false;
         }
-        if (key.equals("autoShoot") || key.equals("autoRotate") || key.equals("autoThrust")) {
-            return valueOfKey("autoMode", premium) == 1;
+        var auto = valueOfKey("autoMode", premium) == 1;
+        if (key.equals("autoShoot") || key.equals("autoRotate") || key.equals("autoThrust") || key.equals("shield")) {
+            return auto;
         }
-        if (key.equals("recharge") || key.equals("bounce")) {
-            return valueOfKey("shield", premium) != 0;
+        if (key.equals("recharge")) {
+            var shield = valueOfKey("shield", premium);
+            return auto && (shield == 1 || shield == 2);
+        }
+        if (key.equals("bounce")) {
+            return auto && valueOfKey("shield", premium) != 0;
         }
         if (key.equals("thrust") || key.equals("kickTiming")) {
             return !tiltMode(premium);
@@ -249,21 +253,12 @@ module SettingsMenu {
         return true;
     }
 
-    // The values select steps through: all of a setting's, but the level button's leave out the
-    // fire button's and the other way round, so the two are never the same (#37).
+    // The values select steps through: all of a setting's. The level and fire buttons offer every
+    // button too, and a choice the other has swaps the two (#69).
     function choicesOf(row as Number, premium as Boolean) as Array<Number> {
-        var key = SettingRows.KEYS[row];
-        var taken = -1;
-        if (key.equals("tiltLevel")) {
-            taken = valueOfKey("tiltFire", premium);
-        } else if (key.equals("tiltFire")) {
-            taken = valueOfKey("tiltLevel", premium);
-        }
         var choices = [] as Array<Number>;
         for (var v = 0; v < SettingRows.valuesOf(row).size(); v++) {
-            if (v != taken) {
-                choices.add(v);
-            }
+            choices.add(v);
         }
         return choices;
     }
@@ -280,22 +275,45 @@ module SettingsMenu {
         return choices[0];
     }
 
-    // A layout's button about to take a choice: the button of its layout that has the choice takes
-    // this one's, so that each action stays on one button (6.2, #65).
+    // The settings that never share a value with a setting: a layout's other buttons, each action
+    // on one of them (6.2, #65), and tilt and tap mode's other button, the level and fire buttons
+    // never the same one (#69). None for any other setting.
+    function peersOf(key as String) as Array<String> {
+        if (key.equals("tiltLevel")) {
+            return ["tiltFire"] as Array<String>;
+        }
+        if (key.equals("tiltFire")) {
+            return ["tiltLevel"] as Array<String>;
+        }
+        var peers = [] as Array<String>;
+        if (inLayout(key) && Layouts.BUTTONS.indexOf(key.substring(1, null) as String) >= 0) {
+            var prefix = key.substring(0, 1) as String;
+            for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
+                var other = prefix + Layouts.BUTTONS[b];
+                if (!other.equals(key)) {
+                    peers.add(other);
+                }
+            }
+        }
+        return peers;
+    }
+
+    // A setting about to take a value: the peer that has the value takes this one's, so that a
+    // layout keeps each action on one button and the level and fire buttons stay apart (6.2, #65,
+    // #69).
     function swap(key as String, next as Number, premium as Boolean) as Void {
-        var prefix = key.substring(0, 1) as String;
-        for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
-            var other = prefix + Layouts.BUTTONS[b];
-            if (!other.equals(key) && valueOfKey(other, premium) == next) {
-                Properties.setValue(other, valueOfKey(key, premium));
+        var peers = peersOf(key);
+        for (var p = 0; p < peers.size(); p++) {
+            if (valueOfKey(peers[p], premium) == next) {
+                Properties.setValue(peers[p], valueOfKey(key, premium));
                 return;
             }
         }
     }
 
-    // Select on a setting's row: its next value, stored and applied; on a layout's button, the
-    // button that had the value takes its old one; on a layout's reset, its default buttons. A
-    // locked row writes nothing.
+    // Select on a setting's row: its next value, stored and applied; on a layout's button or the
+    // level or fire button, the peer that had the value takes its old one; on a layout's reset, its
+    // default buttons. A locked row writes nothing.
     function step(key as String) as Boolean {
         var premium = Edition.isPremium();
         var row = SettingRows.indexOf(key);
@@ -309,9 +327,7 @@ module SettingsMenu {
         } else {
             try {
                 var next = nextOf(row, premium);
-                if (inLayout(key)) {
-                    swap(key, next, premium);
-                }
+                swap(key, next, premium);
                 Properties.setValue(key, next);
             } catch (e) {
                 return false;

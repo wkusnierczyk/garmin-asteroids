@@ -53,9 +53,11 @@ you fire instead, as a held fire button does, with no brake. The layout is not u
 levels, START unless you choose another: a press takes the way you hold the watch now as level, so
 that the ship keeps still there. One button fires, DOWN unless you choose another; hold it to keep
 firing, except on UP; with *Fire* at *Continuous*, a press starts firing and the next stops it. The
-other two do nothing, though a long UP still opens the menu. On the watch, *Settings*, *Control
-mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has that mode's
-settings.
+two are never the same button: on the watch, giving one the other's button swaps them; on the phone,
+the one set to the other's button keeps it, and the other takes the button it had when the game next
+reads the settings. The other two do nothing, though a long UP still opens the menu. On the watch,
+*Settings*, *Control mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has
+that mode's settings.
 
 Hold UP in a game to pause it: *Resume*, *Restart*, *Settings*, *About* and *Quit*. Hold UP on the
 title or game-over screen for the menu there too: *Settings*, *About* and *Quit*, without starting a
@@ -68,8 +70,9 @@ and raises it as you play on.
 
 ## Editions
 
-**Lite** is the game. **Premium** adds a shield, rocks that bounce off each other, steering by tilt,
-shaking the watch for a new layout, three assists, *Fire* (continuous fire, a press to start and one
+**Lite** is the game. **Premium** adds *Auto mode* with four assists, a shield that goes up by itself
+among them, rocks that bounce off each other, steering by tilt, shaking the watch for a new layout,
+*Fire* (continuous fire, a press to start and one
 to stop), and a setting for each of these and more. Both are built from this repository.
 
 ## Documentation

@@ -13,7 +13,8 @@ class PremiumConfig extends Config {
     static const RECHARGES = [2, 4, 8] as Array<Number>;
     static const DRAGS = [0.0, 4.0, 1.5] as Array<Float>;
     // In tilt and tap mode, the button the level button falls back to when the phone gave it the
-    // fire button's: the first of START, DOWN, UP and BACK that fire does not have (#37).
+    // fire button's and the game cannot tell which of the two the phone changed: the first of START,
+    // DOWN, UP and BACK that fire does not have (#37, #69).
     static const LEVEL_FALLBACK = [1, 2, 0, 3] as Array<Number>;
 
     // The level button for a fire button, when the two would be the same.
@@ -78,6 +79,55 @@ class PremiumConfig extends Config {
         return kept as Array<Number>;
     }
 
+    // Where the game keeps tilt and tap mode's level and fire buttons as it last read them, so that
+    // it can tell which of the two the phone changed (#69).
+    static const TILT_SEEN = "tiltSeen";
+
+    // The level and fire buttons, never the same one (6.2, #69), from their buttons as stored and as
+    // last read, or null with none. Set to the same one, the button whose value is not what was last
+    // read keeps it, and the other takes the button it gave up: the two swap. With nothing read
+    // before, or both changed, fire keeps it and the level button takes levelBesides.
+    static function apart(level as Number, fire as Number, last as Array<Number>?) as Array<Number> {
+        if (level != fire) {
+            return [level, fire] as Array<Number>;
+        }
+        if (last != null) {
+            var levelChanged = last[0] != level;
+            var fireChanged = last[1] != fire;
+            if (levelChanged && !fireChanged) {
+                return [level, last[0]] as Array<Number>;
+            }
+            if (fireChanged && !levelChanged) {
+                return [last[1], fire] as Array<Number>;
+            }
+        }
+        return [levelBesides(fire), fire] as Array<Number>;
+    }
+
+    // The level and fire buttons as last read, or null if none were or what is kept is not two
+    // different buttons.
+    static function tiltSeen() as Array<Number>? {
+        var kept = null;
+        try {
+            kept = Storage.getValue(TILT_SEEN);
+        } catch (e) {
+        }
+        if (!(kept instanceof Array) || kept.size() != 2) {
+            return null;
+        }
+        for (var i = 0; i < 2; i++) {
+            var button = kept[i];
+            if (!(button instanceof Number) || button < 0 || button >= Layouts.BUTTONS.size()) {
+                return null;
+            }
+        }
+        var buttons = kept as Array<Number>;
+        if (buttons[0] == buttons[1]) {
+            return null;
+        }
+        return buttons;
+    }
+
     function initialize() {
         Config.initialize();
         // Never without the accelerometer: tilt mode has no button that turns (11.2).
@@ -126,14 +176,29 @@ class PremiumConfig extends Config {
             } catch (e) {
             }
         }
-        // Never the same button: the watch's menu cannot set them so, the phone can. Fire keeps it,
-        // and the level button moves, stored so that the watch's menu shows it (#37).
-        tiltFire = read("tiltFire", 4);
-        tiltLevel = read("tiltLevel", 4);
-        if (tiltLevel == tiltFire) {
-            tiltLevel = levelBesides(tiltFire);
+        // Never the same button: the watch's menu swaps them, the phone can set them so. The one the
+        // phone changed keeps it, the other takes the button that one had, stored so that the
+        // watch's menu and the phone show it (#69). As for the layouts, a repair not stored keeps
+        // the record as it was.
+        var tiltBefore = tiltSeen();
+        var asRead = [read("tiltLevel", 4), read("tiltFire", 4)] as Array<Number>;
+        var tilts = apart(asRead[0], asRead[1], tiltBefore);
+        tiltLevel = tilts[0];
+        tiltFire = tilts[1];
+        var tiltKeys = ["tiltLevel", "tiltFire"] as Array<String>;
+        var tiltStored = true;
+        for (var i = 0; i < 2; i++) {
+            if (tilts[i] != asRead[i]) {
+                try {
+                    Properties.setValue(tiltKeys[i], tilts[i]);
+                } catch (e) {
+                    tiltStored = false;
+                }
+            }
+        }
+        if (tiltStored && (tiltBefore == null || !tiltBefore.toString().equals(tilts.toString()))) {
             try {
-                Properties.setValue("tiltLevel", tiltLevel);
+                Storage.setValue(TILT_SEEN, tilts as Array<Storage.ValueType>);
             } catch (e) {
             }
         }
@@ -145,12 +210,13 @@ class PremiumConfig extends Config {
         continuousFire = read("fireMode", 2) == 1;
         range = RANGES[read("range", 4)];
         selfShoot = read("selfShoot", 2) == 1;
-        // The assists act only with Auto mode on; off, each keeps its own setting (13, #56).
+        // The assists, Auto-shield among them, act only with Auto mode on; off, each keeps its own
+        // setting (13, #56, #70).
         var auto = read("autoMode", 2) == 1;
         autoShoot = auto && read("autoShoot", 2) == 1;
         autoRotate = auto && read("autoRotate", 2) == 1;
         autoThrust = auto && read("autoThrust", 2) == 1;
-        shield = SHIELDS[read("shield", 4)];
+        shield = auto ? SHIELDS[read("shield", 4)] : 0;
         recharge = RECHARGES[read("recharge", 3)];
         bounceByMass = read("bounce", 2) == 1;
         rocks = read("asteroids", 2) == 0;
