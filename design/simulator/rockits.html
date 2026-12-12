@@ -244,7 +244,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
 // The layouts' presets (6.2, #28; D, #55): each button's action by default, one of four choices (turn ↺,
 // turn ↻, thrust, fire; #37). The player's own are in S as <a|b|c|d><Up|Start|Down|Back>, as the watch
 // stores them, with <a|b|c|d>Reset to put one back. Tilt and tap mode uses no layout: it has a level
-// button and a fire button, tiltLevel and tiltFire, never the same one.
+// button and a fire button, tiltLevel and tiltFire, never the same one: a choice the other has swaps them (#69).
 const PRESETS = {
   A: { UP: 'ROT_L', START: 'ROT_R', DOWN: 'FIRE', BACK: 'KICK' },
   B: { UP: 'KICK', START: 'ROT_R', DOWN: 'ROT_L', BACK: 'FIRE' },
@@ -253,7 +253,8 @@ const PRESETS = {
 };
 const PRESET_BUTTONS = { UP: 'Up', START: 'Start', DOWN: 'Down', BACK: 'Back' };
 const CHOICES = [['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['KICK', 'Thrust'], ['FIRE', 'Fire']];
-// The level button the phone's settings fall back to when they give it the fire button's (#37).
+// The level button the phone's settings fall back to when they give it the fire button's and the game
+// cannot tell which of the two the phone changed (#37, #69).
 const LEVEL_FALLBACK = ['START', 'DOWN', 'UP', 'BACK'];
 function presetKey(layout, btn) { return layout.toLowerCase() + PRESET_BUTTONS[btn]; }
 const DEFAULTS = { steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', noseUp: 'brake', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
@@ -305,6 +306,9 @@ for (const k of ['tiltLevel', 'tiltFire']) if (!PRESET_BUTTONS[S[k]]) S[k] = DEF
 if (S.noseUp !== 'brake' && S.noseUp !== 'fire') S.noseUp = DEFAULTS.noseUp;
 if (S.fireMode !== 'single' && S.fireMode !== 'continuous') S.fireMode = DEFAULTS.fireMode;
 function levelBesides(fire) { return LEVEL_FALLBACK.find(b => b !== fire); }
+// The panel swaps, as the watch's menu does (setSetting), so only settings stored before that can have
+// the two on one button: fire keeps it, as the game does with nothing read before. The game, which also
+// reads what the phone set, lets the button the phone changed keep it (PremiumConfig.apart).
 if (S.tiltLevel === S.tiltFire) S.tiltLevel = levelBesides(S.tiltFire);
 // Lite build: fixed values, no settings. Keys not listed here are simulator knobs, not game settings.
 // Auto mode shows on, Premium's default, with every assist off, Auto-shield included, as Lite's watch
@@ -340,7 +344,7 @@ const SCHEMA = [
     { key: L.toLowerCase() + 'Reset', label: L + ': reset', opts: [['keep', 'Keep'], ['reset', 'Reset']], needs: 'buttons' },
   ]),
 
-  { group: 'Tilt and tap', hint: 'Control mode Tilt and tap uses no layout: roll turns, pitch down thrusts, a tap fires. Nose up brakes, or with Fire fires as a held fire button does, the first shot at once and then every 0.22 s, with no brake. The level button takes the attitude the wrist is in, on the press, as level; the fire button fires, and autofires held unless it is UP, or with Fire at Continuous a press switches continuous fire on and off. The other two buttons do nothing, but a long UP still opens the menu. The two are never the same button.' },
+  { group: 'Tilt and tap', hint: 'Control mode Tilt and tap uses no layout: roll turns, pitch down thrusts, a tap fires. Nose up brakes, or with Fire fires as a held fire button does, the first shot at once and then every 0.22 s, with no brake. The level button takes the attitude the wrist is in, on the press, as level; the fire button fires, and autofires held unless it is UP, or with Fire at Continuous a press switches continuous fire on and off. The other two buttons do nothing, but a long UP still opens the menu. The two are never the same button: choosing the other\'s swaps them.' },
   { key: 'noseUp', label: 'Nose up', opts: [['brake', 'Brake'], ['fire', 'Fire']], needs: 'tilt' },
   { key: 'tiltLevel', label: 'Level button', opts: [['UP', 'UP'], ['START', 'START'], ['DOWN', 'DOWN'], ['BACK', 'BACK']], needs: 'tilt' },
   { key: 'tiltFire', label: 'Fire button', opts: [['UP', 'UP'], ['START', 'START'], ['DOWN', 'DOWN'], ['BACK', 'BACK']], needs: 'tilt' },
@@ -546,9 +550,7 @@ function refreshSettingsUI() {
     fieldEls[f.key].classList.toggle('off', off);
     // A row that cannot act is hidden, as on the watch, and comes back in its place (#56).
     fieldEls[f.key].hidden = (f.hide === 'auto' && S.autoMode !== 'on') || (f.hide === 'shield' && shieldOf() === 'off') || (f.hide === 'timed' && !timedShield()) || (f.hide === 'tilt' && S.steer === 'tilt');
-    // The level and fire buttons each leave out the other's (#37).
-    const taken = f.key === 'tiltLevel' ? S.tiltFire : f.key === 'tiltFire' ? S.tiltLevel : null;
-    fieldEls[f.key].querySelectorAll('input').forEach(i => { i.disabled = off || i.value === taken; i.checked = S[f.key] === i.value; });
+    fieldEls[f.key].querySelectorAll('input').forEach(i => { i.disabled = off; i.checked = S[f.key] === i.value; });
   }
   layoutHint.textContent = S.steer === 'tilt'
     ? 'Tilt and tap: ' + S.tiltLevel + ' levels, ' + S.tiltFire + ' fires, the other two do nothing. Change them under Tilt and tap.'
@@ -589,8 +591,9 @@ function setSetting(key, val) {
     G.waveT = 0.5;
   }
   if (key === 'steer') { T.keys = { l: false, r: false, f: false, b: false }; T.pad = null; levelTilt(); }
-  if (key === 'tiltFire' && S.tiltLevel === val) S.tiltLevel = levelBesides(val); // never one button (#37)
-  if (key === 'tiltLevel' && S.tiltFire === val) S.tiltLevel = levelBesides(S.tiltFire);
+  // The level and fire buttons: the other, if it had the button, takes this one's (#69).
+  const peer = key === 'tiltLevel' ? 'tiltFire' : key === 'tiltFire' ? 'tiltLevel' : null;
+  if (peer && old !== val && S[peer] === val) S[peer] = old;
   clearHeld();
   saveSettings();
   refreshSettingsUI();

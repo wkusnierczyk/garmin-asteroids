@@ -9,15 +9,17 @@ import Toybox.Test;
 class PremiumConfigTest {
 
     // The config with one setting at one value, the stored setting left as it was, and the level
-    // button and the layouts' buttons too, which the config may move (#37, #65).
+    // and fire buttons and the layouts' buttons too, which the config may move (#37, #65, #69).
     private static function with(key as String, value as Number) as PremiumConfig {
         var was = PropertyUtils.getChoice(key, SettingRows.defaultOf(key), 99);
         var level = PropertyUtils.getChoice("tiltLevel", SettingRows.defaultOf("tiltLevel"), 99);
+        var fire = PropertyUtils.getChoice("tiltFire", SettingRows.defaultOf("tiltFire"), 99);
         var buttons = layouts();
         Properties.setValue(key, value);
         var cfg = new PremiumConfig();
         Properties.setValue(key, was);
         Properties.setValue("tiltLevel", level);
+        Properties.setValue("tiltFire", fire);
         setLayouts(buttons);
         return cfg;
     }
@@ -48,11 +50,21 @@ class PremiumConfigTest {
 
     // The layouts' buttons as last read, kept as they were before a test, or none.
     private static function restoreSeen(record as Storage.ValueType?) as Void {
+        restore(PremiumConfig.SEEN, record);
+    }
+
+    // A record kept in Storage put back as it was before a test, or none.
+    private static function restore(key as String, record as Storage.ValueType?) as Void {
         if (record == null) {
-            Storage.deleteValue(PremiumConfig.SEEN);
+            Storage.deleteValue(key);
         } else {
-            Storage.setValue(PremiumConfig.SEEN, record);
+            Storage.setValue(key, record);
         }
+    }
+
+    // The level and fire buttons as stored.
+    private static function tiltButtons() as Array<Number> {
+        return [Properties.getValue("tiltLevel") as Number, Properties.getValue("tiltFire") as Number] as Array<Number>;
     }
 
     // Every layout at its default, read once, so that what was last read is the defaults.
@@ -261,12 +273,12 @@ class PremiumConfigTest {
         return true;
     }
 
-    // Tilt and tap mode's buttons; set to the same one on the phone, fire keeps it and the level
-    // button takes the first of START, DOWN, UP and BACK that fire does not have, stored (#37).
+    // Tilt and tap mode's buttons, each on any button the other has not (#37).
     (:test)
     static function theTiltButtons(logger as Test.Logger) as Boolean {
         var level = PropertyUtils.getChoice("tiltLevel", 1, 4);
         var fire = PropertyUtils.getChoice("tiltFire", 2, 4);
+        var record = Storage.getValue(PremiumConfig.TILT_SEEN);
         try {
             Properties.setValue("tiltFire", 2);
             for (var b = 0; b < 4; b++) {
@@ -280,16 +292,108 @@ class PremiumConfigTest {
                     Check.equal(with("tiltFire", b).tiltFire, b, "fire on " + b);
                 }
             }
+        } finally {
+            restore(PremiumConfig.TILT_SEEN, record);
+            Properties.setValue("tiltLevel", level);
+            Properties.setValue("tiltFire", fire);
+        }
+        return true;
+    }
+
+    // Set to the same button on the phone, the one the phone changed keeps it and the other takes
+    // the button that one had: the two swap, for every pair and either button changed (#69).
+    (:test)
+    static function thePhonesTiltChangeKeepsItsButton(logger as Test.Logger) as Boolean {
+        for (var l = 0; l < 4; l++) {
+            for (var f = 0; f < 4; f++) {
+                if (l == f) {
+                    continue;
+                }
+                var seen = [l, f] as Array<Number>;
+                Test.assertEqual(PremiumConfig.apart(f, f, seen).toString(), [f, l].toString());
+                Test.assertEqual(PremiumConfig.apart(l, l, seen).toString(), [f, l].toString());
+                // Apart, nothing moves.
+                for (var b = 0; b < 4; b++) {
+                    if (b != f) {
+                        Test.assertEqual(PremiumConfig.apart(b, f, seen).toString(), [b, f].toString());
+                    }
+                }
+            }
+        }
+        return true;
+    }
+
+    // With nothing read before, or both changed to one button, fire keeps it and the level button
+    // takes the first of START, DOWN, UP and BACK that fire does not have (#37, #69).
+    (:test)
+    static function withNoTiltRecordFireKeepsIt(logger as Test.Logger) as Boolean {
+        var besides = [1, 2, 1, 1];
+        for (var b = 0; b < 4; b++) {
+            Test.assertEqual(PremiumConfig.apart(b, b, null).toString(), [besides[b], b].toString());
+        }
+        // Both changed, from START and DOWN to UP.
+        Test.assertEqual(PremiumConfig.apart(0, 0, [1, 2] as Array<Number>).toString(), [1, 0].toString());
+        return true;
+    }
+
+    // The phone's change made apart as the settings are read and stored, so that the watch's menu,
+    // the phone and the next read show it; with no record, fire keeps the button (#37, #69).
+    (:test)
+    static function thePhonesTiltButtonsAreMadeApartAndStored(logger as Test.Logger) as Boolean {
+        var level = PropertyUtils.getChoice("tiltLevel", 1, 4);
+        var fire = PropertyUtils.getChoice("tiltFire", 2, 4);
+        var record = Storage.getValue(PremiumConfig.TILT_SEEN);
+        try {
+            // Read START and DOWN; the phone gives the level button DOWN: fire takes START.
+            Properties.setValue("tiltLevel", 1);
+            Properties.setValue("tiltFire", 2);
+            new PremiumConfig();
+            Test.assertEqual((Storage.getValue(PremiumConfig.TILT_SEEN) as Array<Number>).toString(), [1, 2].toString());
+            Properties.setValue("tiltLevel", 2);
+            var cfg = new PremiumConfig();
+            Test.assertEqual([cfg.tiltLevel, cfg.tiltFire].toString(), [2, 1].toString());
+            Test.assertEqual(tiltButtons().toString(), [2, 1].toString());
+            Test.assertEqual((Storage.getValue(PremiumConfig.TILT_SEEN) as Array<Number>).toString(), [2, 1].toString());
+            // The phone gives the fire button BACK, then the level button's, DOWN: level takes BACK.
+            Properties.setValue("tiltFire", 3);
+            new PremiumConfig();
+            Properties.setValue("tiltFire", 2);
+            cfg = new PremiumConfig();
+            Test.assertEqual([cfg.tiltLevel, cfg.tiltFire].toString(), [3, 2].toString());
+            Test.assertEqual(tiltButtons().toString(), [3, 2].toString());
+            // Read again, nothing moves.
+            new PremiumConfig();
+            Test.assertEqual(tiltButtons().toString(), [3, 2].toString());
+            // With nothing read before, fire keeps it and the level button moves, stored.
             var besides = [1, 2, 1, 1];
             for (var b = 0; b < 4; b++) {
+                Storage.deleteValue(PremiumConfig.TILT_SEEN);
                 Properties.setValue("tiltLevel", b);
                 Properties.setValue("tiltFire", b);
-                var cfg = new PremiumConfig();
+                cfg = new PremiumConfig();
                 Check.equal(cfg.tiltFire, b, "fire keeps " + b);
                 Check.equal(cfg.tiltLevel, besides[b], "level moves from " + b);
-                Check.equal(Properties.getValue("tiltLevel") as Number, besides[b], "and is stored");
+                Test.assertEqual(tiltButtons().toString(), [besides[b], b].toString());
+                Test.assert(PremiumConfig.tiltSeen() != null);
             }
+            // What is kept and is not two different buttons counts as nothing read.
+            Storage.setValue(PremiumConfig.TILT_SEEN, [1] as Array<Storage.ValueType>);
+            Test.assert(PremiumConfig.tiltSeen() == null);
+            Storage.setValue(PremiumConfig.TILT_SEEN, [2, 2] as Array<Storage.ValueType>);
+            Test.assert(PremiumConfig.tiltSeen() == null);
+            Storage.setValue(PremiumConfig.TILT_SEEN, [1, 4] as Array<Storage.ValueType>);
+            Test.assert(PremiumConfig.tiltSeen() == null);
+            // Read with such a record and the two on one button, fire keeps it and the level button
+            // moves, stored, as with none.
+            Storage.setValue(PremiumConfig.TILT_SEEN, [2, 2] as Array<Storage.ValueType>);
+            Properties.setValue("tiltLevel", 3);
+            Properties.setValue("tiltFire", 3);
+            cfg = new PremiumConfig();
+            Test.assertEqual([cfg.tiltLevel, cfg.tiltFire].toString(), [besides[3], 3].toString());
+            Test.assertEqual(tiltButtons().toString(), [besides[3], 3].toString());
+            Test.assertEqual((Storage.getValue(PremiumConfig.TILT_SEEN) as Array<Number>).toString(), [besides[3], 3].toString());
         } finally {
+            restore(PremiumConfig.TILT_SEEN, record);
             Properties.setValue("tiltLevel", level);
             Properties.setValue("tiltFire", fire);
         }

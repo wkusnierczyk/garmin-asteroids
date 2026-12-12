@@ -14,7 +14,8 @@ import Toybox.WatchUi;
 //   Buttons ▸ (in buttons mode) or Tilt and tap ▸ (in tilt and tap mode), in the same place
 //     Buttons: Button layout, Customise layout <current> ▸ (UP, START, DOWN, BACK, Reset to defaults);
 //       a button's choice swaps with the button that had it, so each action is on one button
-//     Tilt and tap: Nose up, Level button, Fire button
+//     Tilt and tap: Nose up, Level button, Fire button; each button's choice swaps with the other's
+//       when it is that one's, so the two are never the same button
 //   the other settings, Reset best score
 //
 // A row that cannot act is hidden, and comes back in its place when it can (#56): the four assists,
@@ -252,21 +253,12 @@ module SettingsMenu {
         return true;
     }
 
-    // The values select steps through: all of a setting's, but the level button's leave out the
-    // fire button's and the other way round, so the two are never the same (#37).
+    // The values select steps through: all of a setting's. The level and fire buttons offer every
+    // button too, and a choice the other has swaps the two (#69).
     function choicesOf(row as Number, premium as Boolean) as Array<Number> {
-        var key = SettingRows.KEYS[row];
-        var taken = -1;
-        if (key.equals("tiltLevel")) {
-            taken = valueOfKey("tiltFire", premium);
-        } else if (key.equals("tiltFire")) {
-            taken = valueOfKey("tiltLevel", premium);
-        }
         var choices = [] as Array<Number>;
         for (var v = 0; v < SettingRows.valuesOf(row).size(); v++) {
-            if (v != taken) {
-                choices.add(v);
-            }
+            choices.add(v);
         }
         return choices;
     }
@@ -283,22 +275,45 @@ module SettingsMenu {
         return choices[0];
     }
 
-    // A layout's button about to take a choice: the button of its layout that has the choice takes
-    // this one's, so that each action stays on one button (6.2, #65).
+    // The settings that never share a value with a setting: a layout's other buttons, each action
+    // on one of them (6.2, #65), and tilt and tap mode's other button, the level and fire buttons
+    // never the same one (#69). None for any other setting.
+    function peersOf(key as String) as Array<String> {
+        if (key.equals("tiltLevel")) {
+            return ["tiltFire"] as Array<String>;
+        }
+        if (key.equals("tiltFire")) {
+            return ["tiltLevel"] as Array<String>;
+        }
+        var peers = [] as Array<String>;
+        if (inLayout(key) && Layouts.BUTTONS.indexOf(key.substring(1, null) as String) >= 0) {
+            var prefix = key.substring(0, 1) as String;
+            for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
+                var other = prefix + Layouts.BUTTONS[b];
+                if (!other.equals(key)) {
+                    peers.add(other);
+                }
+            }
+        }
+        return peers;
+    }
+
+    // A setting about to take a value: the peer that has the value takes this one's, so that a
+    // layout keeps each action on one button and the level and fire buttons stay apart (6.2, #65,
+    // #69).
     function swap(key as String, next as Number, premium as Boolean) as Void {
-        var prefix = key.substring(0, 1) as String;
-        for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
-            var other = prefix + Layouts.BUTTONS[b];
-            if (!other.equals(key) && valueOfKey(other, premium) == next) {
-                Properties.setValue(other, valueOfKey(key, premium));
+        var peers = peersOf(key);
+        for (var p = 0; p < peers.size(); p++) {
+            if (valueOfKey(peers[p], premium) == next) {
+                Properties.setValue(peers[p], valueOfKey(key, premium));
                 return;
             }
         }
     }
 
-    // Select on a setting's row: its next value, stored and applied; on a layout's button, the
-    // button that had the value takes its old one; on a layout's reset, its default buttons. A
-    // locked row writes nothing.
+    // Select on a setting's row: its next value, stored and applied; on a layout's button or the
+    // level or fire button, the peer that had the value takes its old one; on a layout's reset, its
+    // default buttons. A locked row writes nothing.
     function step(key as String) as Boolean {
         var premium = Edition.isPremium();
         var row = SettingRows.indexOf(key);
@@ -312,9 +327,7 @@ module SettingsMenu {
         } else {
             try {
                 var next = nextOf(row, premium);
-                if (inLayout(key)) {
-                    swap(key, next, premium);
-                }
+                swap(key, next, premium);
                 Properties.setValue(key, next);
             } catch (e) {
                 return false;

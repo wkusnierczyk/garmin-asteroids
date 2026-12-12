@@ -228,9 +228,12 @@ class MenuTest {
     // the property being undeclared, so it is the attempt that is watched.
     (:test)
     static function selectWritesOnlyLiveRows(logger as Test.Logger) as Boolean {
-        // A layout's button swaps with another, so all the way round one button leaves the others
-        // moved (#65): the layouts are put back at the end.
+        // A layout's button swaps with another, and the level and fire buttons with each other, so
+        // all the way round one button leaves the others moved (#65, #69): they are put back at the
+        // end.
         var layouts = layoutChoices();
+        var tilts = [SettingsMenu.valueOfKey("tiltLevel", Edition.isPremium()),
+            SettingsMenu.valueOfKey("tiltFire", Edition.isPremium())] as Array<Number>;
         for (var row = 0; row < SettingRows.KEYS.size(); row++) {
             SettingsMenu.tried = null;
             var was = SettingsMenu.valueOf(row, Edition.isPremium());
@@ -246,6 +249,8 @@ class MenuTest {
         }
         if (Edition.isPremium()) {
             setLayoutChoices(layouts);
+            Properties.setValue("tiltLevel", tilts[0]);
+            Properties.setValue("tiltFire", tilts[1]);
             (Application.getApp() as App).onSettingsChanged();
         }
         return true;
@@ -614,37 +619,58 @@ class MenuTest {
         return true;
     }
 
-    // The level button's choices leave out the fire button's, and the other way round, so select
-    // never makes them the same (#37).
+    // The level and fire buttons each offer every button, and a choice the other has swaps the two,
+    // so select never makes them the same and both rows show it (6.2, 16.3, #69). In Lite nothing
+    // moves: the rows are locked.
     (:test)
-    static function theTiltButtonsAreNeverTheSame(logger as Test.Logger) as Boolean {
+    static function theTiltButtonsSwap(logger as Test.Logger) as Boolean {
         var level = SettingRows.indexOf("tiltLevel");
         var fire = SettingRows.indexOf("tiltFire");
-        Test.assertEqual(SettingsMenu.choicesOf(level, false).toString(), [0, 1, 3].toString());
-        Test.assertEqual(SettingsMenu.choicesOf(fire, false).toString(), [0, 2, 3].toString());
+        Test.assertEqual(SettingsMenu.choicesOf(level, false).toString(), [0, 1, 2, 3].toString());
+        Test.assertEqual(SettingsMenu.choicesOf(fire, false).toString(), [0, 1, 2, 3].toString());
+        Test.assertEqual(SettingsMenu.peersOf("tiltLevel").toString(), ["tiltFire"].toString());
+        Test.assertEqual(SettingsMenu.peersOf("tiltFire").toString(), ["tiltLevel"].toString());
+        Test.assertEqual(SettingsMenu.peersOf("noseUp").size(), 0);
         if (!Edition.isPremium()) {
+            Check.equal(SettingsMenu.step("tiltLevel") ? 1 : 0, 0, "Lite's step");
             return true;
         }
         var was = [SettingsMenu.valueOf(level, true), SettingsMenu.valueOf(fire, true)];
+        var view = new SettingsMenuView("Tilt and tap", [SettingRows.indexOf("noseUp"), level, fire] as Array<Number>);
         try {
             Properties.setValue("tiltLevel", 1);
             Properties.setValue("tiltFire", 0);
-            Test.assertEqual(SettingsMenu.choicesOf(level, true).toString(), [1, 2, 3].toString());
-            var seen = [] as Array<Number>;
-            for (var i = 0; i < 3; i++) {
-                SettingsMenu.step("tiltLevel");
-                seen.add(SettingsMenu.valueOf(level, true));
+            SettingsMenu.open = view;
+            view.refresh();
+            var keys = ["tiltLevel", "tiltFire"] as Array<String>;
+            var rows = [level, fire] as Array<Number>;
+            // Each button all the way round, a step onto the other's button a swap.
+            for (var k = 0; k < 2; k++) {
+                var swapped = 0;
+                for (var n = 0; n < 4; n++) {
+                    var own = SettingsMenu.valueOf(rows[k], true);
+                    var other = SettingsMenu.valueOf(rows[1 - k], true);
+                    var next = (own + 1) % 4;
+                    SettingsMenu.step(keys[k]);
+                    Check.equal(SettingsMenu.valueOf(rows[k], true), next, keys[k] + " steps");
+                    Check.equal(SettingsMenu.valueOf(rows[1 - k], true), next == other ? own : other,
+                        keys[1 - k] + (next == other ? " takes the old one" : " stays"));
+                    if (next == other) {
+                        swapped++;
+                    }
+                    // Both rows show it at once.
+                    for (var r = 0; r < 2; r++) {
+                        Test.assertEqual(text(itemOf(view, r + 1).getSubLabel()),
+                            text(SettingsMenu.subLabel(rows[r], SettingsMenu.valueOf(rows[r], true), true)));
+                    }
+                }
+                Test.assertMessage(swapped > 0, keys[k] + " never swapped in a round");
             }
-            Test.assertEqual(seen.toString(), [2, 3, 1].toString());
-            seen = [] as Array<Number>;
-            for (var i = 0; i < 3; i++) {
-                SettingsMenu.step("tiltFire");
-                seen.add(SettingsMenu.valueOf(fire, true));
-            }
-            Test.assertEqual(seen.toString(), [2, 3, 0].toString());
         } finally {
+            SettingsMenu.open = null;
             Properties.setValue("tiltLevel", was[0]);
             Properties.setValue("tiltFire", was[1]);
+            (Application.getApp() as App).onSettingsChanged();
         }
         return true;
     }

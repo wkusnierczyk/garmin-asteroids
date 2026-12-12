@@ -47,6 +47,9 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - Premium: a layout always has each action on exactly one button, so none is without fire. On the
   watch, giving a button an action swaps it with the button that had it; set on the phone, the
   button changed keeps its action and the other takes the one left free.
+- Premium: tilt and tap mode's level and fire buttons swap, as a layout's buttons do. Each offers all
+  four buttons on the watch, and giving one the other's button swaps them; set to the same button on
+  the phone, the one changed keeps it and the other takes the button it had.
 - Premium: the shield is *Auto-shield*, the fourth assist under *Auto mode*, after auto-shoot,
   auto-rotate and auto-thrust, with *Shield recharge* and *Shield bounce* under it: *Auto mode* off
   means no shield. *Auto mode* is on as it comes, with *Auto-shield* at 2 s and the other three
