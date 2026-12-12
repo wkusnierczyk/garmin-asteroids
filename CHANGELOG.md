@@ -49,3 +49,7 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - Premium: tilt and tap mode's level and fire buttons swap, as a layout's buttons do. Each offers all
   four buttons on the watch, and giving one the other's button swaps them; set to the same button on
   the phone, the one changed keeps it and the other takes the button it had.
+- Waves start at one large rock and add one a wave, up to eight. The game times its own frames: when a
+  wave's 95th-percentile frame interval is over 90 ms, the next wave gets no more rocks than it, and
+  over 100 ms one fewer, so a watch that cannot keep up stops adding rocks where it still keeps the
+  game at real time. Every edition; the development build's *Instruments* show the cap.

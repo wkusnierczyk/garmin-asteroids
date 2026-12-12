@@ -14,7 +14,10 @@ Connect IQ store in two editions: the free [Lite](https://apps.garmin.com/apps/L
 paid [Premium](https://apps.garmin.com/apps/PREMIUM-APP-ID)". -->
 
 Your ship sits in the middle of the screen. Rocks drift in from the rim and split when you hit them.
-Whatever leaves the screen comes back on the opposite side, your bullets included.
+Whatever leaves the screen comes back on the opposite side, your bullets included. The first wave
+brings one large rock, and each wave after it one more, up to eight, and faster ones until the fifth.
+The game times its own frames: on a watch that cannot move more rocks in real time, the waves stop
+growing where it still can.
 
 | Button | Layout A (Lite, and Premium's default) | Layout B (Premium) | Layout C (Premium) | Layout D (Premium) |
 |:--|:--|:--|:--|:--|

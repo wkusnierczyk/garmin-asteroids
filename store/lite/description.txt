@@ -1,6 +1,6 @@
 Rockits is a rock-shooting arcade game for your Garmin watch, drawn in bright lines on black and played on the watch's buttons.
 
-Your ship sits in the middle of the round screen. Rocks drift in from the edge: shoot a large one and it splits in two, shoot a piece and it splits again, and the smallest shatter. Whatever leaves the screen comes back on the opposite side, your shots included. Each wave brings more rocks than the last, up to eight large ones, and until the fifth, faster ones. You have three ships; after a crash the next one blinks for a moment, safe, while you find your bearings.
+Your ship sits in the middle of the round screen. Rocks drift in from the edge: shoot a large one and it splits in two, shoot a piece and it splits again, and the smallest shatter. Whatever leaves the screen comes back on the opposite side, your shots included. Waves grow from one large rock to eight, as many as your watch keeps up with, and get faster until the fifth. You have three ships; after a crash the next one blinks for a moment, safe, while you find your bearings.
 
 Large rocks score 20, medium ones 50 and small ones 100. The game keeps your best score on the watch and shows it when a game is over. To start it over, open the menu, then Settings, Reset best score, and confirm.
 

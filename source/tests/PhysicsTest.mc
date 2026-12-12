@@ -63,10 +63,12 @@ class PhysicsTest {
 
     (:test)
     static function wavesGrowToTheirCaps(logger as Test.Logger) as Boolean {
-        var sizes = [3, 4, 5, 6, 7, 8, 8, 8];
+        var sizes = [1, 2, 3, 4, 5, 6, 7, 8, 8, 8];
         for (var i = 0; i < sizes.size(); i++) {
-            Check.equal(Rocks.waveSize(i + 1), sizes[i], "wave " + (i + 1));
+            Check.equal(Rocks.waveSize(i + 1, Rocks.WAVE_MAX), sizes[i], "wave " + (i + 1));
         }
+        Check.equal(Rocks.waveSize(3, 5), 3, "under the watch's cap");
+        Check.equal(Rocks.waveSize(9, 5), 5, "at the watch's cap");
         Check.near(Rocks.speedMul(1, true), 1.0, Check.CLOSE, "wave 1");
         Check.near(Rocks.speedMul(4, true), 1.3, Check.CLOSE, "wave 4");
         Check.near(Rocks.speedMul(5, true), 1.368421, Check.CLOSE, "wave 5, the cap");
