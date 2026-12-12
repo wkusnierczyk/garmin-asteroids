@@ -9,14 +9,173 @@ import Toybox.WatchUi;
 (:test)
 class MenuTest {
 
-    // Rows are made from (row, value, premium), so any build can check both editions' (16.3).
+    // Rows are made from (row, value, premium), so any build can check both editions' (16.3). Lite
+    // shows Premium's defaults, but Auto mode on and the shield off (#56).
     (:test)
     static function litesRowsShowPremiumsDefaultsLocked(logger as Test.Logger) as Boolean {
         for (var row = 0; row < SettingRows.KEYS.size(); row++) {
-            var value = SettingRows.DEFAULTS[row];
-            Check.equal(SettingsMenu.valueOf(row, false), value, SettingRows.KEYS[row]);
+            var key = SettingRows.KEYS[row];
+            var value = key.equals("autoMode") ? 1 : key.equals("shield") ? 0 : SettingRows.DEFAULTS[row];
+            Check.equal(SettingsMenu.valueOf(row, false), value, key);
             var plain = SettingsMenu.subLabel(row, value, true);
             Test.assertEqual(SettingsMenu.subLabel(row, value, false), plain + " · Premium");
+        }
+        Check.equal(SettingRows.defaultOf("autoMode"), 0, "Premium's Auto mode off by default");
+        Test.assert(SettingRows.defaultOf("shield") != 0);
+        return true;
+    }
+
+    // A change from the phone that takes rows away from under the focus: the focus goes to the row
+    // that governs them, never past the end (#56).
+    (:test)
+    static function theFocusFollowsAChangeFromThePhone(logger as Test.Logger) as Boolean {
+        if (!Edition.isPremium()) {
+            return true;
+        }
+        var was = SettingsMenu.valueOfKey("autoMode", true);
+        try {
+            Properties.setValue("autoMode", 1);
+            var view = new SettingsMenuView("Settings", null);
+            SettingsMenu.open = view;
+            var size = view.items().size();
+            view.focusOn(size - 1);
+            Test.assertEqual(itemOf(view, size - 1).getId() as String, About.ID);
+            // As the system calls it for a change made on the phone.
+            Properties.setValue("autoMode", 0);
+            (Application.getApp() as App).onSettingsChanged();
+            Check.equal(view.items().size(), size - 3, "the three assists gone");
+            Check.equal(view.focused(), view.findItemById("autoMode"), "the focus on Auto mode");
+            Test.assert(view.focused() < view.items().size());
+            // Nothing changed, nothing moves.
+            view.focusOn(2);
+            (Application.getApp() as App).onSettingsChanged();
+            Check.equal(view.focused(), 2, "the focus where it was");
+        } finally {
+            SettingsMenu.open = null;
+            Properties.setValue("autoMode", was);
+        }
+        return true;
+    }
+
+    // The ids of a menu's rows, as it shows them.
+    private static function idsOf(view as SettingsMenuView) as String {
+        var ids = [] as Array<String>;
+        for (var i = 0; view.getItem(i) != null; i++) {
+            ids.add(itemOf(view, i).getId() as String);
+        }
+        return ids.toString();
+    }
+
+    // The ids the rows of a list of items have.
+    private static function idsFor(items as Array<Number>) as String {
+        var ids = [] as Array<String>;
+        for (var i = 0; i < items.size(); i++) {
+            ids.add(SettingsMenu.itemFor(items[i], false).getId() as String);
+        }
+        return ids.toString();
+    }
+
+    // Lite's teaser (16.3, #56): Auto mode on and locked, the three assists below it each off and
+    // locked; the shield off and locked, and so no recharge or bounce; Thrust and Kick fires, as in
+    // buttons mode.
+    (:test)
+    static function litesTeaser(logger as Test.Logger) as Boolean {
+        var main = SettingsMenu.mainItems(false);
+        var auto = main.indexOf(SettingRows.indexOf("autoMode"));
+        Test.assert(auto > 0);
+        var assists = ["autoShoot", "autoRotate", "autoThrust"] as Array<String>;
+        for (var i = 0; i < assists.size(); i++) {
+            var row = SettingRows.indexOf(assists[i]);
+            Check.equal(main[auto + 1 + i], row, assists[i] + " below Auto mode");
+            Test.assertEqual(text(SettingsMenu.itemFor(row, false).getSubLabel()), "Off · Premium");
+        }
+        Test.assertEqual(text(SettingsMenu.itemFor(SettingRows.indexOf("autoMode"), false).getSubLabel()), "On · Premium");
+        var shield = SettingRows.indexOf("shield");
+        Check.equal(main[auto + 4], shield, "the shield after the assists");
+        Test.assertEqual(text(SettingsMenu.itemFor(shield, false).getSubLabel()), "Off · Premium");
+        Check.equal(main[auto + 5], SettingRows.indexOf("asteroids"), "no recharge or bounce: Rocks next");
+        Test.assert(main.indexOf(SettingRows.indexOf("recharge")) < 0 && main.indexOf(SettingRows.indexOf("bounce")) < 0);
+        Test.assert(main.indexOf(SettingRows.indexOf("thrust")) > 0 && main.indexOf(SettingRows.indexOf("kickTiming")) > 0);
+        if (!Edition.isPremium()) {
+            Test.assertEqual(idsOf(new SettingsMenuView("Settings", null)), idsFor(main));
+        }
+        return true;
+    }
+
+    // Premium's rows that cannot act are hidden, and come back in their place (16.3, #56): the
+    // assists with Auto mode off, recharge and bounce with the shield off, Thrust and Kick fires in
+    // tilt and tap mode. The open menu follows select at once, and a change from the phone too.
+    (:test)
+    static function rowsThatCannotActAreHidden(logger as Test.Logger) as Boolean {
+        if (!Edition.isPremium()) {
+            return true;
+        }
+        var keys = ["autoMode", "shield", "steer"] as Array<String>;
+        var was = [] as Array<Number>;
+        for (var k = 0; k < keys.size(); k++) {
+            was.add(SettingsMenu.valueOfKey(keys[k], true));
+        }
+        try {
+            Properties.setValue("autoMode", 0);
+            Properties.setValue("shield", 0);
+            Properties.setValue("steer", 0);
+            var view = new SettingsMenuView("Settings", null);
+            SettingsMenu.open = view;
+            var main = SettingsMenu.mainItems(true);
+            Test.assertEqual(idsOf(view), idsFor(main));
+            Test.assertEqual(view.items().toString(), main.toString());
+            var gone = ["autoShoot", "autoRotate", "autoThrust", "recharge", "bounce"] as Array<String>;
+            for (var i = 0; i < gone.size(); i++) {
+                Test.assertMessage(view.findItemById(gone[i]) < 0, gone[i] + " hidden");
+            }
+            var auto = view.findItemById("autoMode");
+            var size = view.items().size();
+
+            // Auto mode on: the three assists below it, the rows above it where they were.
+            SettingsMenu.step("autoMode");
+            Check.equal(view.findItemById("autoMode"), auto, "Auto mode in its place");
+            Check.equal(view.findItemById("autoShoot"), auto + 1, "Auto-shoot");
+            Check.equal(view.findItemById("autoRotate"), auto + 2, "Auto-rotate");
+            Check.equal(view.findItemById("autoThrust"), auto + 3, "Auto-thrust");
+            Check.equal(view.items().size(), size + 3, "three rows more");
+            Check.equal(view.focused(), auto, "the focus on Auto mode");
+            Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
+            Test.assertEqual(text(itemOf(view, auto).getSubLabel()), "On");
+
+            // A shield: its recharge and bounce below it.
+            SettingsMenu.step("shield");
+            var shield = view.findItemById("shield");
+            Check.equal(shield, auto + 4, "the shield after the assists");
+            Check.equal(view.findItemById("recharge"), shield + 1, "recharge");
+            Check.equal(view.findItemById("bounce"), shield + 2, "bounce");
+            Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
+
+            // Tilt and tap: Thrust and Kick fires go, the mode's submenu stays in its place.
+            if (Edition.hasAccelerometer()) {
+                Test.assert(view.findItemById("thrust") == 2 && view.findItemById("kickTiming") == 3);
+                SettingsMenu.step("steer");
+                Test.assert(view.findItemById("thrust") < 0 && view.findItemById("kickTiming") < 0);
+                Check.equal(view.focused(), 0, "the focus on Control mode");
+                Check.equal(view.findItemById(SettingsMenu.MODE_ID), 1, "the mode's submenu in its place");
+                Test.assertEqual(text(itemOf(view, 1).getLabel()), "Tilt and tap");
+                Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
+                SettingsMenu.step("steer");
+                Check.equal(view.findItemById("thrust"), 2, "Thrust back in its place");
+                Check.equal(view.findItemById("kickTiming"), 3, "Kick fires back in its place");
+            }
+
+            // A change from the phone: Auto mode and the shield off again.
+            Properties.setValue("autoMode", 0);
+            Properties.setValue("shield", 0);
+            SettingsMenu.refresh();
+            Test.assertEqual(idsOf(view), idsFor(main));
+            Test.assertEqual(view.items().toString(), main.toString());
+            Check.equal(view.items().size(), size, "as many rows as at first");
+        } finally {
+            SettingsMenu.open = null;
+            for (var k = 0; k < keys.size(); k++) {
+                Properties.setValue(keys[k], was[k]);
+            }
         }
         return true;
     }
@@ -64,11 +223,12 @@ class MenuTest {
 
     // The watch's menu (16.3): Control mode first, then the mode's submenu, the other settings,
     // Reset best score and About; Buttons holds the layout and Customise layout <current>, which holds the four buttons and
-    // Reset to defaults; the layouts' resets are the phone's alone. Lite shows the same, locked.
+    // Reset to defaults; the layouts' resets are the phone's alone. Lite shows the same, locked, its
+    // own way in buttons mode.
     (:test)
     static function theMenusTree(logger as Test.Logger) as Boolean {
         var premium = Edition.isPremium();
-        var main = SettingsMenu.mainItems();
+        var main = SettingsMenu.mainItems(false);
         var at = Edition.hasAccelerometer() ? 1 : 0;
         if (at == 1) {
             Check.equal(main[0], SettingRows.indexOf("steer"), "Control mode first");
@@ -83,8 +243,17 @@ class MenuTest {
             }
         }
         // Each layout's buttons and reset, the layout, nose up and the tilt buttons are in submenus or
-        // the phone's.
-        Check.equal(main.size(), SettingRows.KEYS.size() - 24 + 3 - (1 - at) * 2, "every other row");
+        // the phone's; Lite hides the shield's recharge and bounce.
+        Check.equal(main.size(), SettingRows.KEYS.size() - 24 + 3 - (1 - at) * 2 - 2, "every other row");
+        // In either edition, a row shows in the main list when it is in no submenu and can act.
+        var mains = [false, premium] as Array<Boolean>;
+        for (var e = 0; e < mains.size(); e++) {
+            var list = SettingsMenu.mainItems(mains[e]);
+            for (var row = 0; row < SettingRows.KEYS.size(); row++) {
+                var key = SettingRows.KEYS[row];
+                Test.assertMessage((list.indexOf(row) >= 0) == (!SettingsMenu.inSubmenu(key) && SettingsMenu.shown(key, mains[e])), key);
+            }
+        }
         Test.assertEqual(SettingsMenu.modeItems(false).toString(),
             [SettingRows.indexOf("layout"), SettingsMenu.CUSTOMISE].toString());
         var b = SettingsMenu.layoutItems(Config.LAYOUT_B);
@@ -119,7 +288,7 @@ class MenuTest {
         }
         var steer = SettingsMenu.valueOfKey("steer", true);
         var layout = SettingsMenu.valueOfKey("layout", true);
-        var view = new SettingsMenuView("Settings", SettingsMenu.mainItems());
+        var view = new SettingsMenuView("Settings", null);
         try {
             Properties.setValue("steer", 0);
             Properties.setValue("layout", Config.LAYOUT_A);
@@ -232,9 +401,8 @@ class MenuTest {
     static function resetBestAsksFirst(logger as Test.Logger) as Boolean {
         var game = SettingsMenu.game();
         var was = [game.best, HighScore.load(), game.score, game.state] as Array<Number>;
-        var main = SettingsMenu.mainItems();
-        var view = new SettingsMenuView("Settings", main);
-        var row = main.indexOf(SettingsMenu.RESET_BEST);
+        var view = new SettingsMenuView("Settings", null);
+        var row = view.items().indexOf(SettingsMenu.RESET_BEST);
         try {
             game.state = Game.PLAY;
             game.best = 340;

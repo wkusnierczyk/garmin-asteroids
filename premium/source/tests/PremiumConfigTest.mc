@@ -30,12 +30,48 @@ class PremiumConfigTest {
             Test.assertEqual(with("kickTiming", v).kickOnPress, on);
             Test.assertEqual(with("shake", v).shake, on);
             Test.assertEqual(with("selfShoot", v).selfShoot, on);
-            Test.assertEqual(with("autoShoot", v).autoShoot, on);
-            Test.assertEqual(with("autoRotate", v).autoRotate, on);
-            Test.assertEqual(with("autoThrust", v).autoThrust, on);
             Test.assertEqual(with("bounce", v).bounceByMass, on);
             Test.assertEqual(with("asteroids", v).rocks, !on);
             Test.assertEqual(with("difficulty", v).ramped, on);
+        }
+        return true;
+    }
+
+    // The assists act only with Auto mode on; off, each keeps its own setting (13, #56).
+    (:test)
+    static function autoModeGatesTheAssists(logger as Test.Logger) as Boolean {
+        var keys = ["autoMode", "autoShoot", "autoRotate", "autoThrust"] as Array<String>;
+        var was = [] as Array<Number>;
+        for (var k = 0; k < keys.size(); k++) {
+            was.add(PropertyUtils.getChoice(keys[k], SettingRows.defaultOf(keys[k]), 2));
+        }
+        try {
+            for (var mode = 0; mode < 2; mode++) {
+                Properties.setValue("autoMode", mode);
+                for (var v = 0; v < 2; v++) {
+                    var on = mode == 1 && v == 1;
+                    Properties.setValue("autoShoot", v);
+                    Properties.setValue("autoRotate", v);
+                    Properties.setValue("autoThrust", v);
+                    var cfg = new PremiumConfig();
+                    Test.assertEqual(cfg.autoShoot, on);
+                    Test.assertEqual(cfg.autoRotate, on);
+                    Test.assertEqual(cfg.autoThrust, on);
+                }
+                // One assist at a time reaches its own field alone.
+                Properties.setValue("autoShoot", 1);
+                Properties.setValue("autoRotate", 0);
+                Properties.setValue("autoThrust", 0);
+                var one = new PremiumConfig();
+                Test.assertEqual(one.autoShoot, mode == 1);
+                Test.assert(!one.autoRotate && !one.autoThrust);
+            }
+            // Off by default: a watch with nothing stored plays with no assist.
+            Check.equal(SettingRows.defaultOf("autoMode"), 0, "Auto mode's default");
+        } finally {
+            for (var k = 0; k < keys.size(); k++) {
+                Properties.setValue(keys[k], was[k]);
+            }
         }
         return true;
     }

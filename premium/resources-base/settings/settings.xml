@@ -228,6 +228,12 @@
             <listEntry value="1">@Strings.ValueOn</listEntry>
         </settingConfig>
     </setting>
+    <setting propertyKey="@Properties.autoMode" title="@Strings.SettingAutoMode">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ValueOff</listEntry>
+            <listEntry value="1">@Strings.ValueOn</listEntry>
+        </settingConfig>
+    </setting>
     <setting propertyKey="@Properties.autoShoot" title="@Strings.SettingAutoShoot">
         <settingConfig type="list">
             <listEntry value="0">@Strings.ValueOff</listEntry>

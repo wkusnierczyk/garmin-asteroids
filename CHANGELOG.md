@@ -31,3 +31,9 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
   with a 64-colour MIP screen (`docs/devices.md`).
 - A development build with both editions, a switch between them, and instruments.
 - A product page, the game's site: https://wkusnierczyk.github.io/garmin-rockits/.
+- Premium: *Auto mode*, off by default; the three assists act only while it is on, and keep their
+  own settings while it is off.
+- The watch's Settings menu hides the rows that cannot act and brings them back in their place: the
+  assists with *Auto mode* off, the shield's recharge and bounce with the shield off, *Thrust* and
+  *Kick fires* in tilt and tap mode. Lite shows *Auto mode* on, with the three assists under it, and
+  the shield off. *Shot range* reads `0.5 × radius` to `2 × radius`.

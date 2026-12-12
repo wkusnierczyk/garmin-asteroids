@@ -38,6 +38,7 @@ class Config {
     // A bullet's range, in radii.
     var range as Float = 1.5;
     var selfShoot as Boolean = false;
+    // The assists, each on only while Auto mode is on too (13): PremiumConfig reads the two into one.
     var autoShoot as Boolean = false;
     var autoRotate as Boolean = false;
     var autoThrust as Boolean = false;
