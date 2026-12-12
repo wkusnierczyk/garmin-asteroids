@@ -13,11 +13,11 @@ class Config {
     // A shield that never goes down; 0 is no shield, and any other value its seconds (10.1).
     static const PERMANENT = -1;
 
-    // The button layout (6.2): A, B, the default and Lite's, or C.
+    // The button layout (6.2): A, B, or C, the default and Lite's.
     static const LAYOUT_A = 0;
     static const LAYOUT_B = 1;
     static const LAYOUT_C = 2;
-    var layout as Number = LAYOUT_B;
+    var layout as Number = LAYOUT_C;
     // Steered by tilt, fired by tap (11).
     var tilt as Boolean = false;
     // A tap on UP kicks (7.1).

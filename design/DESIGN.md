@@ -1,8 +1,8 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.13 (layout C)  
-Date: 2026-12-11  
+Version: 1.13 (layout C, Lite's and the default)  
+Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
 Process: [garmin-playbook](https://github.com/wkusnierczyk/garmin-playbook), locally `~/dev/garmin/playbook`  
@@ -63,7 +63,7 @@ Two separate store listings with separate app IDs. Garmin's monetization has no 
 
 | Area | Lite | Premium |
 |---|---|---|
-| Controls | Layout B fixed, buttons only | Layout A or B, tilt and tap |
+| Controls | Layout C fixed, buttons only | Layout A, B or C, tilt and tap |
 | Thrust | Kick on tap, arcade drag | Kick timing, all three drag modes, thrust can be turned off |
 | Weapons | Range 1.5 R | Range ½, 1, 1.5 or 2 R, optional self-hit |
 | Waves | More asteroids and faster | Same, plus shake to restart the wave |
@@ -249,7 +249,7 @@ Holding a rotate button keeps turning, in both layouts, and leaving the game is 
 
 The game logic reads actions, never physical keys. A binding table maps key codes to actions per layout.
 
-| Button | Layout A | Layout B (default, Lite) | Layout C (Premium) |
+| Button | Layout A | Layout B | Layout C (default, Lite) |
 |---|---|---|---|
 | START (`KEY_ENTER`) | Fire | Rotate ↻ | Rotate ↻ |
 | BACK (`KEY_ESC`) | Rotate ↻ | Fire | Kick, on the press |
@@ -257,7 +257,7 @@ The game logic reads actions, never physical keys. A binding table maps key code
 | UP | Kick on tap, hold for menu | Kick on tap, hold for menu | Rotate ↺, hold for menu |
 | LIGHT | System | System | System |
 
-Layout C is the owner's (2026-12-12, #26): rotation matters most, so both rotate buttons are under the thumb, and the one long press it uses is DOWN's autofire. It turns by the press alone (§6.3). With thrust off, BACK does nothing in it.
+Layout C is the owner's (2026-12-12, #26), and Lite's only layout and Premium's default (#28): rotation matters most, so both rotate buttons are under the thumb, and the one long press it uses is DOWN's autofire. It turns by the press alone (§6.3). With thrust off, BACK does nothing in it.
 
 Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`. A new action means one more enum value and one more table entry per layout.
 
@@ -662,7 +662,7 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 
 | Key | Values (first is index 0) | Default | Depends on |
 |---|---|---|---|
-| layout | A, B, C | B | |
+| layout | A, B, C | C | |
 | steer | buttons, tilt | buttons | hidden without accelerometer |
 | thrust | off, kick | kick | |
 | kickTiming | release, press | release | thrust = kick |
@@ -989,7 +989,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 
 ### A.9 Lite fixed values
 
-layout B, steer buttons, thrust kick, kickTiming release, headings 32, shake off, range 1.5, selfShoot off, autoShoot off, autoRotate off, autoThrust off, shield off, asteroids on, astHits pass, difficulty speed, drag arcade.
+layout C, steer buttons, thrust kick, kickTiming release, headings 32, shake off, range 1.5, selfShoot off, autoShoot off, autoRotate off, autoThrust off, shield off, asteroids on, astHits pass, difficulty speed, drag arcade.
 
 ## 22. Appendix B. Algorithms
 

@@ -6,9 +6,18 @@ import Toybox.WatchUi;
 (:test)
 class InputTest {
 
+    // Layout B, which the tests of held keys and of the kick on UP are written for.
+    static function layoutB() as Config {
+        var cfg = new Config();
+        cfg.layout = Config.LAYOUT_B;
+        return cfg;
+    }
+
+    // C is the default and Lite's layout (6.2); then B's and A's bindings.
     (:test)
-    static function layoutBIsTheDefault(logger as Test.Logger) as Boolean {
-        var g = Check.emptyGame(new Config());
+    static function theLayouts(logger as Test.Logger) as Boolean {
+        Check.equal(new Config().layout, Config.LAYOUT_C, "the default");
+        var g = Check.emptyGame(layoutB());
         var input = new Input(g);
         Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.RIGHT, "START");
         Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.FIRE, "BACK");
@@ -27,7 +36,7 @@ class InputTest {
     // A tap turns one step; held past 0.15 s the ship goes on turning, 16 steps a second.
     (:test)
     static function rotationByTapAndByHold(logger as Test.Logger) as Boolean {
-        var g = Check.emptyGame(new Config());
+        var g = Check.emptyGame(layoutB());
         var input = new Input(g);
         input.pressed(WatchUi.KEY_ENTER, 0);
         g.update(0.05);
@@ -46,7 +55,7 @@ class InputTest {
 
     (:test)
     static function aShortTapKicksAndALongPressDoesNot(logger as Test.Logger) as Boolean {
-        var g = Check.emptyGame(new Config());
+        var g = Check.emptyGame(layoutB());
         var input = new Input(g);
         input.pressed(WatchUi.KEY_UP, 1000);
         Check.near(g.vy, 0.0, 0.0, "pressed");
@@ -65,7 +74,7 @@ class InputTest {
 
     (:test)
     static function aKickOnPressIsUndoneByTheMenu(logger as Test.Logger) as Boolean {
-        var cfg = new Config();
+        var cfg = layoutB();
         cfg.kickOnPress = true;
         var g = Check.emptyGame(cfg);
         var input = new Input(g);
@@ -93,7 +102,7 @@ class InputTest {
     // BACK leaves the app from the title and game-over screens and from nowhere else.
     (:test)
     static function backIsTheGamesDuringPlay(logger as Test.Logger) as Boolean {
-        var g = Check.emptyGame(new Config());
+        var g = Check.emptyGame(layoutB());
         var input = new Input(g);
         input.pressed(WatchUi.KEY_ESC, 0);
         Test.assert(input.back());
@@ -143,7 +152,7 @@ class InputTest {
 
     (:test)
     static function holdingFireRepeats(logger as Test.Logger) as Boolean {
-        var g = Check.emptyGame(new Config());
+        var g = Check.emptyGame(layoutB());
         var input = new Input(g);
         input.pressed(WatchUi.KEY_ESC, 0);
         Check.equal(g.w.bullets, 1, "at once");
@@ -159,7 +168,7 @@ class InputTest {
     // (design/DESIGN.md, 6.1). Each press turns its step, and the shield stays down.
     (:test)
     static function bothRotateButtonsOnlyTurn(logger as Test.Logger) as Boolean {
-        var cfg = new Config();
+        var cfg = layoutB();
         cfg.shield = 2;
         var g = Check.emptyGame(cfg);
         var input = new Input(g);

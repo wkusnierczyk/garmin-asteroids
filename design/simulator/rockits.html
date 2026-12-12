@@ -241,14 +241,14 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
 'use strict';
 
 // ---------- settings ----------
-const DEFAULTS = { layout: 'B', steer: 'buttons', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
+const DEFAULTS = { layout: 'C', steer: 'buttons', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
   range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
 const S = Object.assign({}, DEFAULTS);
 const STORE_KEY = 'rockits-settings-v1';
 try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
 // Lite build: fixed values, no settings. Keys not listed here are simulator knobs, not game settings.
 const LITE = {
-  layout: 'B', steer: 'buttons', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
+  layout: 'C', steer: 'buttons', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
   range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
   shield: 'off', recharge: '4', bounce: 'mass',
   asteroids: 'on', astHits: 'pass', difficulty: 'speed', drag: 'arcade',
@@ -458,7 +458,7 @@ for (const v of ['lite', 'premium']) {
 function refreshSettingsUI() {
   document.getElementById('set-tier-' + tier).checked = true;
   document.getElementById('tierhint').textContent = tier === 'lite'
-    ? 'Lite has no settings: layout B, kick thrust, arcade drag, faster waves, rocks pass through each other, no shield, assists, tilt or shake. Device knobs stay open for testing.'
+    ? 'Lite has no settings: layout C, kick thrust, arcade drag, faster waves, rocks pass through each other, no shield, assists, tilt or shake. Device knobs stay open for testing.'
     : 'Premium unlocks every setting below. Your choices are kept while you try Lite.';
   document.getElementById('tiltbox').hidden = S.steer !== 'tilt';
   for (const f of SCHEMA) {

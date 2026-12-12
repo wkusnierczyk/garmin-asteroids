@@ -27,6 +27,7 @@ module Golden {
 
     function config(n as Number) as Config {
         var cfg = new Config();
+        cfg.layout = Config.LAYOUT_B;
         return cfg;
     }
 
