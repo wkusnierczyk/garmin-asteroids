@@ -733,16 +733,24 @@ the frame reads it as one more held fire button, through the same `AUTOFIRE` gat
 ```monkey-c
 if (action == FIRE && _g.cfg.continuousFire) {
     // A press switches continuous fire on, with a shot at once, and the next press off; on
-    // any button that fires, UP's included (6.4). Not while the ship is down.
-    if (alive) {
-        _g.fireOn = !_g.fireOn;
-        if (_g.fireOn) {
-            _g.fire(Game.MIN_SHOT);
-        }
+    // any button that fires (6.4). Not while the ship is down. On UP it comes on at the
+    // release of a short press, as the kick does: a long UP opens the menu, and must not
+    // fire on the way.
+    if (alive && _g.fireOn) {
+        _g.fireOn = false;
+    } else if (alive && key == WatchUi.KEY_UP) {
+        _upFireAt = now;
+    } else if (alive) {
+        startFiring();
     }
     return true;
 }
 ```
+
+On UP the press only notes its time, and the release switches it on if the press was short and no
+menu came in between (`release`, which the menu calls, forgets the time), the way a kick on UP tells a
+tap from the menu ([section 12](#12-the-long-up)). Switched on at the press, a long UP would fire twice on its way to the
+menu.
 
 Because it is a held button, it goes where the held buttons go: `Game.clearHeld` clears it with
 them, so the pause menu, a lost ship, a new game, a shake and a change of settings each switch it off,

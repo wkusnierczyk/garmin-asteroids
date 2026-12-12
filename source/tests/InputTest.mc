@@ -378,8 +378,9 @@ class InputTest {
         return true;
     }
 
-    // Continuous fire governs whichever button fires (6.4, #60): on UP, where a hold never autofires,
-    // a press switches it on; tilt and tap mode's fire button too, and the tap stays a single shot.
+    // Continuous fire governs whichever button fires (6.4, #60): on UP, where a long press opens the
+    // menu, a short press switches it on at its release and a press switches it off; tilt and tap
+    // mode's fire button too, and the tap stays a single shot.
     (:test)
     static function continuousFireOnAnyFireButton(logger as Test.Logger) as Boolean {
         var cfg = new Config();
@@ -387,14 +388,31 @@ class InputTest {
         cfg.buttons = [Input.FIRE, Input.RIGHT, Input.LEFT, Input.KICK] as Array<Number>;
         var g = Check.emptyGame(cfg);
         var input = new Input(g);
+        // A long UP opens the menu and fires nothing on the way, though held 0.6 s.
         input.pressed(WatchUi.KEY_UP, 0);
-        input.released(WatchUi.KEY_UP, 100);
-        Test.assertMessage(g.fireOn, "UP switched it on");
+        Test.assertMessage(!g.fireOn, "not on UP's press");
+        Check.run(g, 12, 0.05);
+        Check.equal(g.w.bullets, 0, "nothing while UP is held");
+        Test.assert(input.menu());
+        input.released(WatchUi.KEY_UP, 700);
+        Test.assertMessage(!g.fireOn, "the menu came: not on");
+        Check.equal(g.w.bullets, 0, "no shot from the long UP");
+        // A short UP: on at its release, with a shot.
+        input.pressed(WatchUi.KEY_UP, 1000);
+        Check.equal(g.w.bullets, 0, "nothing on the press");
+        input.released(WatchUi.KEY_UP, 1100);
+        Test.assertMessage(g.fireOn, "a short UP switched it on at its release");
+        Check.equal(g.w.bullets, 1, "with a shot");
         Check.run(g, 5, 0.05);
         Check.equal(g.w.bullets, 2, "UP's continuous fire");
-        input.pressed(WatchUi.KEY_UP, 1000);
-        input.released(WatchUi.KEY_UP, 1100);
-        Test.assertMessage(!g.fireOn, "and off");
+        input.pressed(WatchUi.KEY_UP, 2000);
+        Test.assertMessage(!g.fireOn, "a press while on switches it off, on the press");
+        input.released(WatchUi.KEY_UP, 2100);
+        Test.assertMessage(!g.fireOn, "and its release leaves it off");
+        // A press of 0.4 s or longer is no short UP, even if the menu never came.
+        input.pressed(WatchUi.KEY_UP, 3000);
+        input.released(WatchUi.KEY_UP, 3500);
+        Test.assertMessage(!g.fireOn, "too long for a short UP");
         // Tilt and tap mode: the fire button, DOWN.
         var tilt = new Config();
         tilt.tilt = true;

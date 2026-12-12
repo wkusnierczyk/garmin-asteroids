@@ -232,7 +232,7 @@ The game listens to raw events rather than BehaviorDelegate's semantic callbacks
 
 | Event | Use |
 |---|---|
-| `onKeyPressed(key)` | Sets held state, fires the first rotation step or shot, starts kick timing |
+| `onKeyPressed(key)` | Sets held state, fires the first rotation step or shot, starts kick timing, or switches continuous fire on or off (§6.4) |
 | `onKeyReleased(key)` | Clears held state, completes a short-tap kick |
 | `onKey(key)` | Returns `true` for every bound key. |
 | `onBack()` | Returns `true` during play, which is what stops BACK, and a swipe, from closing the app. The system asks `onBack` first, and calls `onKey` for BACK only if it returns `false` (the SDK's `BehaviorDelegate` page); in the simulator it comes while the button is still down. A BACK pressed during play is the game's even if the game ends before `onBack` comes. |
@@ -270,7 +270,7 @@ Layout A is the owner's (#26): rotation matters most, so both rotate buttons are
 
 In Premium the player can change any button of any preset, on the phone and on the watch, and reset a preset to its default (16.1, 16.3). An action on two buttons works on both; a preset without fire or without a rotation is allowed. There is no *nothing* among the choices (#37), and a stored value that is no choice, from an older build, reads as that button's default. Values that are choices are not migrated: development builds stored actions where the positions of the four choices are now stored, so a layout changed on them reads differently and is to be reset once (no release stored them). What a button does with a long press is the button's, whatever action it has:
 
-- **UP:** a long press opens the pause menu (`onMenu`, §6.1), which undoes what the press did: a kick on press (§6.5) or a turn. A turn on UP is by the press alone, fire has no autofire (continuous fire works there, §6.4), and a kick tells a tap from the menu (§6.5).
+- **UP:** a long press opens the pause menu (`onMenu`, §6.1), which undoes what the press did: a kick on press (§6.5) or a turn. A turn on UP is by the press alone, fire has no autofire, continuous fire comes on at a short press's release (§6.4), and a kick tells a tap from the menu (§6.5).
 - **START:** a long press opens the watch's controls on the owner's watch (§6.1), so a turn on START is by the press alone, in every preset (owner, #28). Fire keeps its autofire, for a player without that hot key; with continuous fire (§6.4) it needs no hold.
 - **DOWN and BACK:** a turn keeps turning while held, fire autofires. A kick there is on the press: neither has a long press to tell it from. A long DOWN may be a player's Do Not Disturb hot key.
 - With thrust off, a kick does nothing.
@@ -298,7 +298,7 @@ Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`, with whet
 Premium's *Fire* setting, `fireMode` (owner, 2026-12-12, #60), chooses how the fire button fires, so that a player whose long START, or long DOWN, is a hot key can keep firing without a hold:
 
 - **Single** (the default, and Lite's): as above. Each press fires a shot, and a hold autofires on DOWN, BACK and START, not on UP.
-- **Continuous**: a press on the fire button switches continuous fire on, with a shot at once, and the next press switches it off. While it is on, a shot leaves every `AUTOFIRE` = 0.22 s within the bullet limit, as from a held fire button: it is one, held by the game, through the same gate as held fire, the tap, the autopilot and the nose (§11.1). A hold adds nothing, and on UP, where a hold never autofires, a press switches it on as on any other button.
+- **Continuous**: a press on the fire button switches continuous fire on, with a shot at once, and the next press switches it off. While it is on, a shot leaves every `AUTOFIRE` = 0.22 s within the bullet limit, as from a held fire button: it is one, held by the game, through the same gate as held fire, the tap, the autopilot and the nose (§11.1). A hold adds nothing. On UP it comes on at the release of a short press, shorter than `SHORT_TAP` = 400 ms with no menu since, as the kick on release does (§6.5): on the press, a long UP would fire on its way to the menu, about 0.6 s, which is the autofire on UP that §6.2 rules out. A press on UP switches it off at once, as on any other button.
 - It governs whichever button fires, in every layout, and tilt and tap mode's fire button (§6.2). The screen tap stays a single shot and *Nose up* fires while the nose is up (§11.1), whatever the setting.
 - **What switches it off** besides the button: what lets go of the held buttons, since it is one of them. The pause menu, and anything that hides the game's view; a lost ship, and so game over; a new game, which starts with it off; a shake's restart of the wave (§12.2); a change of settings, from the watch's menu or the phone. A wave's end and the next wave keep it on. A press while the ship is down switches nothing on: inputs are ignored then (§14).
 - **No mark.** The ship shows nothing new while it is on: the shots, one every 0.22 s, show it, and the HUD stays as it is (§15.3). The owner is to judge on the watch whether a mark is wanted.

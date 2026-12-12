@@ -23,6 +23,8 @@ class Input {
     private var _g as Game;
     // When UP went down, while a release may still kick.
     private var _upAt as Number? = null;
+    // When UP went down, while its release may switch continuous fire on (6.4).
+    private var _upFireAt as Number? = null;
     // UP is down and has kicked, and the menu would undo it.
     private var _kicked as Boolean = false;
     // UP is down and has turned the ship by this step, which the menu turns back.
@@ -136,12 +138,15 @@ class Input {
         sync();
         if (action == FIRE && _g.cfg.continuousFire) {
             // A press switches continuous fire on, with a shot at once, and the next press off; on
-            // any button that fires, UP's included (6.4). Not while the ship is down.
-            if (alive) {
-                _g.fireOn = !_g.fireOn;
-                if (_g.fireOn) {
-                    _g.fire(Game.MIN_SHOT);
-                }
+            // any button that fires (6.4). Not while the ship is down. On UP it comes on at the
+            // release of a short press, as the kick does: a long UP opens the menu, and must not
+            // fire on the way.
+            if (alive && _g.fireOn) {
+                _g.fireOn = false;
+            } else if (alive && key == WatchUi.KEY_UP) {
+                _upFireAt = now;
+            } else if (alive) {
+                startFiring();
             }
             return true;
         }
@@ -178,8 +183,22 @@ class Input {
                 _g.kick();
             }
         }
+        // Continuous fire on UP comes on at a short press's release, with no menu since (6.4).
+        if (action == FIRE && key == WatchUi.KEY_UP) {
+            var fireAt = _upFireAt;
+            _upFireAt = null;
+            if (fireAt != null && now - fireAt < SHORT_TAP && _g.state == Game.PLAY) {
+                startFiring();
+            }
+        }
         sync();
         return action != NONE && _g.playing();
+    }
+
+    // Continuous fire on, with a shot at once.
+    private function startFiring() as Void {
+        _g.fireOn = true;
+        _g.fire(Game.MIN_SHOT);
     }
 
     // The whole key event.
@@ -236,6 +255,7 @@ class Input {
     // Every button let go, as far as the game knows: the menu or another screen took over.
     function release() as Void {
         _upAt = null;
+        _upFireAt = null;
         _kicked = false;
         _upTurned = 0;
         for (var b = 0; b < _down.size(); b++) {
