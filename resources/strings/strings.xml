@@ -98,6 +98,9 @@
     <string id="Headings32">32</string>
     <string id="Headings64">64</string>
     <string id="SettingShake">Shake restarts wave</string>
+    <string id="SettingFireMode">Fire</string>
+    <string id="FireSingle">Single</string>
+    <string id="FireContinuous">Continuous</string>
     <string id="SettingRange">Shot range</string>
     <string id="RangeHalfR">0.5 × radius</string>
     <string id="Range1R">1 × radius</string>

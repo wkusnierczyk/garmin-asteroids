@@ -30,6 +30,7 @@
     <property id="kickTiming" type="number">0</property>
     <property id="headings" type="number">1</property>
     <property id="shake" type="number">1</property>
+    <property id="fireMode" type="number">0</property>
     <property id="range" type="number">2</property>
     <property id="selfShoot" type="number">0</property>
     <property id="autoMode" type="number">0</property>

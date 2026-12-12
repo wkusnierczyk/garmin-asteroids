@@ -66,7 +66,7 @@ class Input {
 
     // The game's held state, from every button that is down: a turn is held while any of its
     // buttons is, and keeps turning while one of them is DOWN or BACK (6.3); fire autofires while
-    // a button off UP holds it.
+    // a button off UP holds it, unless fire is continuous, where a hold adds nothing (6.4).
     private function sync() as Void {
         var left = false;
         var right = false;
@@ -85,7 +85,7 @@ class Input {
             } else if (action == RIGHT) {
                 right = true;
                 holdsRight = holdsRight || holds;
-            } else if (action == FIRE && b != 0) {
+            } else if (action == FIRE && b != 0 && !_g.cfg.continuousFire) {
                 fire = true;
             }
         }
@@ -134,6 +134,17 @@ class Input {
         // No autofire on UP, whose long press opens the menu, and only DOWN and BACK keep turning,
         // a long START being the watch's controls (6.2, 6.3): sync() knows.
         sync();
+        if (action == FIRE && _g.cfg.continuousFire) {
+            // A press switches continuous fire on, with a shot at once, and the next press off; on
+            // any button that fires, UP's included (6.4). Not while the ship is down.
+            if (alive) {
+                _g.fireOn = !_g.fireOn;
+                if (_g.fireOn) {
+                    _g.fire(Game.MIN_SHOT);
+                }
+            }
+            return true;
+        }
         if (action == FIRE) {
             _g.fire(Game.MIN_SHOT);
             return true;

@@ -29,6 +29,7 @@ class PremiumConfigTest {
             Test.assertEqual(with("thrust", v).thrust, on);
             Test.assertEqual(with("kickTiming", v).kickOnPress, on);
             Test.assertEqual(with("shake", v).shake, on);
+            Test.assertEqual(with("fireMode", v).continuousFire, on);
             Test.assertEqual(with("selfShoot", v).selfShoot, on);
             Test.assertEqual(with("bounce", v).bounceByMass, on);
             Test.assertEqual(with("asteroids", v).rocks, !on);

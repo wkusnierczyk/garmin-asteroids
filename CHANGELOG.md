@@ -37,3 +37,7 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
   assists with *Auto mode* off, the shield's recharge and bounce with the shield off, *Thrust* and
   *Kick fires* in tilt and tap mode. Lite shows *Auto mode* on, with the three assists under it, and
   the shield off. *Shot range* reads `0.5 × radius` to `2 × radius`.
+- Premium: *Fire*, single or continuous. *Single*, the default, is a shot a press and a hold keeps
+  firing; *Continuous*: a press on the fire button switches continuous fire on and the next press off,
+  so that firing needs no hold (on some watches a long START opens the watch's own controls). Lite
+  fires single.
