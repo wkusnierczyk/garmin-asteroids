@@ -70,10 +70,12 @@ def render(size):
     return image.resize((size, size), Image.LANCZOS)
 
 
-# Premium's mark, as fractions of the edge: the family's star, as Heartrate Time's cover and Matrix
-# Time's icons have it, smaller (0.11 of the edge, not 0.19), so that its disc clears the ship's nose.
+# Premium's mark, as fractions of the edge: the family's star, as large as Heartrate Time's cover and
+# Matrix Time's icons have it. Its disc hides the ship's nose, as it hides part of their pictures: the
+# two editions differ only by the star, and a ship moved clear of it would leave Lite's icon
+# unbalanced (owner, 2026-12-12, #53).
 GOLD = (0xFF, 0xC4, 0x2E)
-STAR_RADIUS = 0.11
+STAR_RADIUS = 0.19
 # From the top and right edges to the star's bounding circle.
 STAR_INSET = 0.04
 # The inner vertices, as a fraction of the outer radius.
