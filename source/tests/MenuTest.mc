@@ -25,6 +25,38 @@ class MenuTest {
         return true;
     }
 
+    // A change from the phone that takes rows away from under the focus: the focus goes to the row
+    // that governs them, never past the end (#56).
+    (:test)
+    static function theFocusFollowsAChangeFromThePhone(logger as Test.Logger) as Boolean {
+        if (!Edition.isPremium()) {
+            return true;
+        }
+        var was = SettingsMenu.valueOfKey("autoMode", true);
+        try {
+            Properties.setValue("autoMode", 1);
+            var view = new SettingsMenuView("Settings", null);
+            SettingsMenu.open = view;
+            var size = view.items().size();
+            view.focusOn(size - 1);
+            Test.assertEqual(itemOf(view, size - 1).getId() as String, About.ID);
+            // As the system calls it for a change made on the phone.
+            Properties.setValue("autoMode", 0);
+            (Application.getApp() as App).onSettingsChanged();
+            Check.equal(view.items().size(), size - 3, "the three assists gone");
+            Check.equal(view.focused(), view.findItemById("autoMode"), "the focus on Auto mode");
+            Test.assert(view.focused() < view.items().size());
+            // Nothing changed, nothing moves.
+            view.focusOn(2);
+            (Application.getApp() as App).onSettingsChanged();
+            Check.equal(view.focused(), 2, "the focus where it was");
+        } finally {
+            SettingsMenu.open = null;
+            Properties.setValue("autoMode", was);
+        }
+        return true;
+    }
+
     // The ids of a menu's rows, as it shows them.
     private static function idsOf(view as SettingsMenuView) as String {
         var ids = [] as Array<String>;
@@ -106,6 +138,7 @@ class MenuTest {
             Check.equal(view.findItemById("autoRotate"), auto + 2, "Auto-rotate");
             Check.equal(view.findItemById("autoThrust"), auto + 3, "Auto-thrust");
             Check.equal(view.items().size(), size + 3, "three rows more");
+            Check.equal(view.focused(), auto, "the focus on Auto mode");
             Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
             Test.assertEqual(text(itemOf(view, auto).getSubLabel()), "On");
 
@@ -122,6 +155,7 @@ class MenuTest {
                 Test.assert(view.findItemById("thrust") == 2 && view.findItemById("kickTiming") == 3);
                 SettingsMenu.step("steer");
                 Test.assert(view.findItemById("thrust") < 0 && view.findItemById("kickTiming") < 0);
+                Check.equal(view.focused(), 0, "the focus on Control mode");
                 Check.equal(view.findItemById(SettingsMenu.MODE_ID), 1, "the mode's submenu in its place");
                 Test.assertEqual(text(itemOf(view, 1).getLabel()), "Tilt and tap");
                 Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));

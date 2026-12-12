@@ -1028,7 +1028,18 @@ small one flies off fast
 
 Premium has three assists, each its own setting and all off by default
 ([design 13](../design/DESIGN.md#13-autopilot)): auto-shoot fires when a shot would hit, auto-rotate
-turns toward the most urgent threat, and auto-thrust kicks out of the way.
+turns toward the most urgent threat, and auto-thrust kicks out of the way. They act only while
+*Auto mode* is on, and keep their own settings while it is off (#56). `PremiumConfig` folds it into
+`cfg.autoShoot`, `cfg.autoRotate` and `cfg.autoThrust` as it reads the settings, so `Autopilot.step`
+never sees it:
+
+<!-- snippet: premium/source/PremiumConfig.mc -->
+```monkey-c
+var auto = read("autoMode", 2) == 1;
+autoShoot = auto && read("autoShoot", 2) == 1;
+autoRotate = auto && read("autoRotate", 2) == 1;
+autoThrust = auto && read("autoThrust", 2) == 1;
+```
 
 ### The solvers
 

@@ -325,8 +325,10 @@ class SettingsMenuView extends WatchUi.Menu2 {
     private var _items as Array<Number> = [] as Array<Number>;
     // The main list, whose rows follow the settings, rather than a submenu's fixed ones.
     private var _main as Boolean = false;
-    // Rows came or went since the focus was last kept.
+    // Rows came or went since select last kept the focus.
     private var _moved as Boolean = false;
+    // The row this view last put the focus on, or -1. Menu2 has no getFocus: a test reads this.
+    private var _focus as Number = -1;
 
     // A submenu with the items given, or with none given the main list.
     function initialize(title as String or ResourceId, items as Array<Number>?) {
@@ -337,6 +339,17 @@ class SettingsMenuView extends WatchUi.Menu2 {
         _moved = false;
     }
 
+    // The row this view last put the focus on, or -1 if none.
+    function focused() as Number {
+        return _focus;
+    }
+
+    // The focus on a row, which the view remembers.
+    function focusOn(at as Number) as Void {
+        _focus = at;
+        setFocus(at);
+    }
+
     // What each item is, in order.
     function items() as Array<Number> {
         return _items;
@@ -344,14 +357,15 @@ class SettingsMenuView extends WatchUi.Menu2 {
 
     // The rows made the items given. Menu2 has no insert: from the first item that differs, each row
     // is made again in its place, and the list grows or shrinks at its end. A row that comes or goes
-    // follows the one that governs it, so the rows above that one stay as they are.
-    private function show(items as Array<Number>, premium as Boolean) as Void {
+    // follows the one that governs it, so the rows above that one stay as they are. The first index
+    // that differs, or -1 if none does.
+    private function show(items as Array<Number>, premium as Boolean) as Number {
         var from = 0;
         while (from < _items.size() && from < items.size() && _items[from] == items[from]) {
             from++;
         }
         if (from == _items.size() && from == items.size()) {
-            return;
+            return -1;
         }
         for (var i = from; i < items.size(); i++) {
             var item = SettingsMenu.itemFor(items[i], premium);
@@ -366,15 +380,18 @@ class SettingsMenuView extends WatchUi.Menu2 {
         }
         _items = items;
         _moved = true;
+        return from;
     }
 
-    // The focus on a setting's row, once rows have come or gone.
+    // The focus on the row select stepped, once rows have come or gone: refresh() put it on the row
+    // before the first that changed, which in buttons and tilt and tap mode is the mode's submenu,
+    // not Control mode.
     function keepFocus(key as String) as Void {
         if (_moved) {
             _moved = false;
             var at = findItemById(key);
             if (at >= 0) {
-                setFocus(at);
+                focusOn(at);
             }
         }
     }
@@ -385,7 +402,17 @@ class SettingsMenuView extends WatchUi.Menu2 {
     function refresh() as Void {
         var premium = Edition.isPremium();
         if (_main) {
-            show(SettingsMenu.mainItems(premium), premium);
+            // Menu2 keeps its focus's index, which after rows came or went may be another row or
+            // past the end (a change from the phone). The focus goes to the row before the first
+            // that changed: the one that governs it.
+            var from = show(SettingsMenu.mainItems(premium), premium);
+            if (from >= 0) {
+                var at = from - 1;
+                if (at > _items.size() - 1) {
+                    at = _items.size() - 1;
+                }
+                focusOn(at < 0 ? 0 : at);
+            }
         }
         for (var i = 0; i < _items.size(); i++) {
             var item = getItem(i);
