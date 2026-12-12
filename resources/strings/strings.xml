@@ -77,6 +77,9 @@
     <string id="MenuNoseUp">Nose up</string>
     <string id="MenuLevelButton">Level button</string>
     <string id="MenuFireButton">Fire button</string>
+    <!-- Reset best score, a row of the watch menu in every edition (14), and its question. -->
+    <string id="MenuResetBest">Reset best score</string>
+    <string id="ResetBestConfirm">Reset the best score?</string>
     <!-- An action Lite only shows, under its name. -->
     <string id="LockedAction">Premium</string>
     <string id="SettingThrust">Thrust</string>

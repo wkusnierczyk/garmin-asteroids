@@ -5,16 +5,16 @@ import Toybox.WatchUi;
 
 
 // The settings on the watch (design/DESIGN.md, 16.3): one row per setting with its value under
-// its name, the controls in submenus, and About last. Select steps a live row to its next value. In
-// Lite every row is locked: it shows Premium's default, marked, and select does nothing. Every row
-// is a plain MenuItem, the one kind the watches draw as it should be (the playbook's settings
-// reference).
+// its name, the controls in submenus, then Reset best score and About. Select steps a live row to its
+// next value. In Lite every setting's row is locked: it shows Premium's default, marked, and select
+// does nothing; Reset best score is live in every edition. Every row is a plain MenuItem, the one
+// kind the watches draw as it should be (the playbook's settings reference).
 //
 //   Control mode
 //   Buttons ▸ (in buttons mode) or Tilt and tap ▸ (in tilt and tap mode), in the same place
 //     Buttons: Button layout, Customise layout <current> ▸ (UP, START, DOWN, BACK, Reset to defaults)
 //     Tilt and tap: Nose up, Level button, Fire button
-//   the other settings, About
+//   the other settings, Reset best score, About
 module SettingsMenu {
 
     // A menu's items, each a setting's row or one of these, which are no setting.
@@ -23,12 +23,15 @@ module SettingsMenu {
     // Customise layout <current>.
     const CUSTOMISE = -2;
     const ABOUT = -3;
+    // Reset best score: an action, live in every edition (14).
+    const RESET_BEST = -4;
     // Reset to defaults, of layout RESET - item: A's is RESET, B's RESET - 1, C's RESET - 2.
     const RESET = -10;
 
-    // The ids of the submenus' items.
+    // The ids of the submenus' rows and of Reset best score.
     const MODE_ID = "controls";
     const CUSTOMISE_ID = "customise";
+    const RESET_BEST_ID = "resetBest";
 
     // The open menu, so that a change made elsewhere shows at once.
     var open as SettingsMenuView? = null;
@@ -109,6 +112,9 @@ module SettingsMenu {
         if (item == ABOUT) {
             return Rez.Strings.AboutTitle;
         }
+        if (item == RESET_BEST) {
+            return Rez.Strings.MenuResetBest;
+        }
         return Rez.Strings.MenuResetDefaults;
     }
 
@@ -126,9 +132,28 @@ module SettingsMenu {
         if (item == ABOUT) {
             return new WatchUi.MenuItem(Rez.Strings.AboutTitle, Rez.Strings.AboutSubLabel, About.ID, null);
         }
+        if (item == RESET_BEST) {
+            return new WatchUi.MenuItem(labelOf(item, premium), bestLabel(), RESET_BEST_ID, null);
+        }
         // Reset to defaults: an action, which Lite shows locked.
         return new WatchUi.MenuItem(labelOf(item, premium), premium ? null : Rez.Strings.LockedAction,
             Layouts.PREFIXES[RESET - item] + "Reset", null);
+    }
+
+    // The app's game, which holds the best score.
+    function game() as Game {
+        return (Application.getApp() as App).game;
+    }
+
+    // Reset best score's sub-label: the best score it would reset, as the game-over screen shows it.
+    function bestLabel() as String {
+        return Lang.format(Application.loadResource(Rez.Strings.BestScore) as String, [game().best]);
+    }
+
+    // The best score back to 0, stored and in the game, and the open menu shows it.
+    function resetBest() as Void {
+        game().resetBest();
+        refresh();
     }
 
     // Whether a key is one of a layout's buttons or its reset (6.2).
@@ -147,7 +172,7 @@ module SettingsMenu {
             || inLayout(key);
     }
 
-    // The main list: Control mode, the mode's submenu, the other settings, About.
+    // The main list: Control mode, the mode's submenu, the other settings, Reset best score, About.
     function mainItems() as Array<Number> {
         var items = [] as Array<Number>;
         for (var row = 0; row < SettingRows.KEYS.size(); row++) {
@@ -159,6 +184,7 @@ module SettingsMenu {
                 items.add(MODE);
             }
         }
+        items.add(RESET_BEST);
         items.add(ABOUT);
         return items;
     }
@@ -262,7 +288,7 @@ class SettingsMenuView extends WatchUi.Menu2 {
     }
 
     // The values under the rows, and the names that follow a setting: the mode's submenu follows
-    // Control mode, Customise layout follows Button layout.
+    // Control mode, Customise layout follows Button layout; and the best score under its reset.
     function refresh() as Void {
         var premium = Edition.isPremium();
         for (var i = 0; i < _items.size(); i++) {
@@ -272,6 +298,8 @@ class SettingsMenuView extends WatchUi.Menu2 {
                 item.setSubLabel(SettingsMenu.subLabel(code, SettingsMenu.valueOf(code, premium), premium));
             } else if (item != null && (code == SettingsMenu.MODE || code == SettingsMenu.CUSTOMISE)) {
                 item.setLabel(SettingsMenu.labelOf(code, premium));
+            } else if (item != null && code == SettingsMenu.RESET_BEST) {
+                item.setSubLabel(SettingsMenu.bestLabel());
             }
         }
     }
@@ -305,6 +333,9 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
             push(item, SettingsMenu.modeItems(premium));
         } else if (id.equals(SettingsMenu.CUSTOMISE_ID)) {
             push(item, SettingsMenu.layoutItems(SettingsMenu.valueOfKey("layout", premium)));
+        } else if (id.equals(SettingsMenu.RESET_BEST_ID)) {
+            WatchUi.pushView(new WatchUi.Confirmation(Application.loadResource(Rez.Strings.ResetBestConfirm) as String),
+                new ResetBestDelegate(), WatchUi.SLIDE_IMMEDIATE);
         } else {
             SettingsMenu.step(id);
         }
@@ -312,6 +343,23 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
 
     private function push(item as WatchUi.MenuItem, items as Array<Number>) as Void {
         WatchUi.pushView(new SettingsMenuView(item.getLabel(), items), new SettingsMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
+    }
+
+}
+
+
+// Reset best score's question: yes resets it, no leaves it. The confirmation goes by itself.
+class ResetBestDelegate extends WatchUi.ConfirmationDelegate {
+
+    function initialize() {
+        ConfirmationDelegate.initialize();
+    }
+
+    function onResponse(response as WatchUi.Confirm) as Boolean {
+        if (response == WatchUi.CONFIRM_YES) {
+            SettingsMenu.resetBest();
+        }
+        return true;
     }
 
 }

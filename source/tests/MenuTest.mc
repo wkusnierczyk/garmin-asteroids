@@ -62,8 +62,8 @@ class MenuTest {
         return view.getItem(i) as WatchUi.MenuItem;
     }
 
-    // The watch's menu (16.3): Control mode first, then the mode's submenu, the other settings and
-    // About; Buttons holds the layout and Customise layout <current>, which holds the four buttons and
+    // The watch's menu (16.3): Control mode first, then the mode's submenu, the other settings,
+    // Reset best score and About; Buttons holds the layout and Customise layout <current>, which holds the four buttons and
     // Reset to defaults; the layouts' resets are the phone's alone. Lite shows the same, locked.
     (:test)
     static function theMenusTree(logger as Test.Logger) as Boolean {
@@ -75,6 +75,7 @@ class MenuTest {
         }
         Check.equal(main[at], SettingsMenu.MODE, "the mode's submenu next");
         Check.equal(main[at + 1], SettingRows.indexOf("thrust"), "then the rest");
+        Check.equal(main[main.size() - 2], SettingsMenu.RESET_BEST, "Reset best score before it");
         Check.equal(main[main.size() - 1], SettingsMenu.ABOUT, "About last");
         for (var i = 0; i < main.size(); i++) {
             if (main[i] >= 0) {
@@ -83,7 +84,7 @@ class MenuTest {
         }
         // Each layout's buttons and reset, the layout, nose up and the tilt buttons are in submenus or
         // the phone's.
-        Check.equal(main.size(), SettingRows.KEYS.size() - 19 + 2 - (1 - at) * 2, "every other row");
+        Check.equal(main.size(), SettingRows.KEYS.size() - 19 + 3 - (1 - at) * 2, "every other row");
         Test.assertEqual(SettingsMenu.modeItems(false).toString(),
             [SettingRows.indexOf("layout"), SettingsMenu.CUSTOMISE].toString());
         var b = SettingsMenu.layoutItems(Config.LAYOUT_B);
@@ -165,6 +166,59 @@ class MenuTest {
         } finally {
             SettingsMenu.open = null;
             Layouts.reset(Config.LAYOUT_A);
+        }
+        return true;
+    }
+
+    // Reset best score is live in every edition, Lite too: its name, and the best score under it
+    // (14, 16.3).
+    (:test)
+    static function resetBestIsLiveInEveryEdition(logger as Test.Logger) as Boolean {
+        var game = SettingsMenu.game();
+        var was = game.best;
+        try {
+            game.best = 12340;
+            var premiums = [false, true] as Array<Boolean>;
+            for (var i = 0; i < premiums.size(); i++) {
+                var item = SettingsMenu.itemFor(SettingsMenu.RESET_BEST, premiums[i]);
+                Test.assertEqual(item.getId() as String, SettingsMenu.RESET_BEST_ID);
+                Test.assertEqual(text(item.getLabel()), "Reset best score");
+                Test.assertEqual(text(item.getSubLabel()), "Best 12340");
+            }
+        } finally {
+            game.best = was;
+        }
+        return true;
+    }
+
+    // Its question: no leaves the best score, yes puts it to 0, stored and in the game, and the open
+    // menu's row shows it at once.
+    (:test)
+    static function resetBestAsksFirst(logger as Test.Logger) as Boolean {
+        var game = SettingsMenu.game();
+        var was = [game.best, HighScore.load()] as Array<Number>;
+        var main = SettingsMenu.mainItems();
+        var view = new SettingsMenuView("Settings", main);
+        var row = main.indexOf(SettingsMenu.RESET_BEST);
+        try {
+            game.best = 340;
+            HighScore.save(340);
+            SettingsMenu.open = view;
+            view.refresh();
+            Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 340");
+            var delegate = new ResetBestDelegate();
+            Test.assert(delegate.onResponse(WatchUi.CONFIRM_NO));
+            Check.equal(game.best, 340, "no: the game's");
+            Check.equal(HighScore.load(), 340, "no: stored");
+            Test.assert(delegate.onResponse(WatchUi.CONFIRM_YES));
+            Check.equal(game.best, 0, "yes: the game's");
+            Check.equal(HighScore.load(), 0, "yes: stored");
+            Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 0");
+        } finally {
+            SettingsMenu.open = null;
+            game.best = was[0];
+            game.discounted = false;
+            HighScore.save(was[1]);
         }
         return true;
     }
