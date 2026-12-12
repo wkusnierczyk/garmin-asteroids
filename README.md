@@ -24,7 +24,10 @@ Whatever leaves the screen comes back on the opposite side, your bullets include
 | BACK | thrust: kicks the ship forward | fires; hold to keep firing | turns clockwise; hold to keep turning | the same as in A |
 
 In Premium each layout is a preset: any of its buttons can be changed to *Turn left*, *Turn right*,
-*Thrust* or *Fire*, on the phone or on the watch, and the preset reset to the table's. A long UP always opens the menu, so on UP a turn is a step a
+*Thrust* or *Fire*, on the phone or on the watch, and the preset reset to the table's. Each action is
+always on exactly one button: on the watch, giving a button an action swaps it with the button that
+had it. On the phone, a button set to another's action keeps it, and the other button takes the
+action left free when the game next reads the settings. A long UP always opens the menu, so on UP a turn is a step a
 press and fire has no autofire; a turn on START is a step a press too. Holds keep turning and firing
 on DOWN and BACK.
 
