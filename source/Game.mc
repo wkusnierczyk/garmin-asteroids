@@ -75,6 +75,9 @@ class Game {
     // The held buttons, by action.
     var heldLeft as Boolean = false;
     var heldRight as Boolean = false;
+    // Whether the button that holds each direction keeps turning (6.3).
+    var holdsLeft as Boolean = false;
+    var holdsRight as Boolean = false;
     var heldFire as Boolean = false;
     private var _holdT as Float = 0.0;
     private var _rotAcc as Float = 0.0;
@@ -202,6 +205,8 @@ class Game {
     function clearHeld() as Void {
         heldLeft = false;
         heldRight = false;
+        holdsLeft = false;
+        holdsRight = false;
         heldFire = false;
     }
 
@@ -225,6 +230,16 @@ class Game {
 
     // A fixed change of velocity along the heading (7.1).
     function kick() as Void {
+        push(false);
+    }
+
+    // UP's kick on its press, which the menu its long press opens takes back (6.5). Only this one
+    // is remembered for that: a kick from another button or the autopilot meanwhile is not.
+    function kickToUndo() as Void {
+        push(true);
+    }
+
+    private function push(undoable as Boolean) as Void {
         var wasX = vx;
         var wasY = vy;
         vx += Physics.KICK * headings.dx[h];
@@ -235,8 +250,10 @@ class Game {
             vx = 0.0;
             vy = 0.0;
         }
-        kickX = vx - wasX;
-        kickY = vy - wasY;
+        if (undoable) {
+            kickX = vx - wasX;
+            kickY = vy - wasY;
+        }
         flameT = FLAME;
         autoKick = false;
         Feedback.kick();
@@ -309,9 +326,8 @@ class Game {
             _rotAcc = 0.0;
             _lastTurn = turn;
         }
-        // Layout C turns by the press alone: a long UP opens the menu, a long START the watch's
-        // controls (6.3).
-        if (turn != 0 && cfg.layout != Config.LAYOUT_C) {
+        // Only a direction held on DOWN or BACK keeps turning (6.3).
+        if (turn != 0 && (turn > 0 ? holdsRight : holdsLeft)) {
             _holdT += dt;
             if (_holdT > ROT_DELAY) {
                 // A whole turn every 2 s, at any count of steps.

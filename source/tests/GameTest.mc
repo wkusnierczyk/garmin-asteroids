@@ -41,7 +41,7 @@ class GameTest {
         g.vx = 0.5;
         g.vy = -0.2;
         g.h = 5;
-        g.kick();
+        g.kickToUndo();
         g.undoKick();
         Check.near(g.vx, 0.5, 0.000001, "x");
         Check.near(g.vy, -0.2, 0.000001, "y");

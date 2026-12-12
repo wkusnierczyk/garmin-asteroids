@@ -59,4 +59,27 @@ class PremiumConfigTest {
         return true;
     }
 
+    // A layout's buttons come from its own keys, and a reset set on the phone puts them back and is
+    // itself put back to keep (16.3).
+    (:test)
+    static function presetsAndTheirReset(logger as Test.Logger) as Boolean {
+        var layout = PropertyUtils.getChoice("layout", 0, 3);
+        try {
+            Properties.setValue("layout", Config.LAYOUT_B);
+            Properties.setValue("bUp", Input.FIRE);
+            var cfg = new PremiumConfig();
+            Check.equal(cfg.buttons[0], Input.FIRE, "B's UP as set");
+            Check.equal(cfg.buttons[1], Input.RIGHT, "B's START as by default");
+            Properties.setValue("bReset", 1);
+            cfg = new PremiumConfig();
+            Check.equal(cfg.buttons[0], Input.KICK, "B's UP reset");
+            Check.equal(Properties.getValue("bReset") as Number, 0, "the reset back to keep");
+        } finally {
+            // As it was, whatever failed.
+            Layouts.reset(Config.LAYOUT_B);
+            Properties.setValue("layout", layout);
+        }
+        return true;
+    }
+
 }

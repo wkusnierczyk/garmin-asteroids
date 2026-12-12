@@ -9,14 +9,14 @@ class InputTest {
     // Layout B, which the tests of held keys and of the kick on UP are written for.
     static function layoutB() as Config {
         var cfg = new Config();
-        cfg.layout = Config.LAYOUT_B;
+        cfg.setLayout(Config.LAYOUT_B);
         return cfg;
     }
 
-    // C is the default and Lite's layout (6.2); then B's and A's bindings.
+    // A is the default and Lite's layout (6.2); then B's and C's bindings.
     (:test)
     static function theLayouts(logger as Test.Logger) as Boolean {
-        Check.equal(new Config().layout, Config.LAYOUT_C, "the default");
+        Check.equal(new Config().layout, Config.LAYOUT_A, "the default");
         var g = Check.emptyGame(layoutB());
         var input = new Input(g);
         Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.RIGHT, "START");
@@ -24,11 +24,11 @@ class InputTest {
         Check.equal(input.actionOf(WatchUi.KEY_DOWN), Input.LEFT, "DOWN");
         Check.equal(input.actionOf(WatchUi.KEY_UP), Input.KICK, "UP");
         var cfg = new Config();
-        cfg.layout = Config.LAYOUT_A;
+        cfg.setLayout(Config.LAYOUT_C);
         cfg.thrust = false;
         g.configure(cfg);
-        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.FIRE, "START in A");
-        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.RIGHT, "BACK in A");
+        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.FIRE, "START in C");
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.RIGHT, "BACK in C");
         Check.equal(input.actionOf(WatchUi.KEY_UP), Input.NONE, "UP without thrust");
         return true;
     }
@@ -180,12 +180,11 @@ class InputTest {
         return true;
     }
 
-    // Layout C (6.2): UP and START turn, DOWN fires, BACK kicks on the press. A held rotate button
+    // Layout A (6.2): UP and START turn, DOWN fires, BACK kicks on the press. A held rotate button
     // turns its one step only, since a long UP opens the menu and a long START the watch's controls.
     (:test)
-    static function layoutC(logger as Test.Logger) as Boolean {
+    static function layoutA(logger as Test.Logger) as Boolean {
         var cfg = new Config();
-        cfg.layout = Config.LAYOUT_C;
         var g = Check.emptyGame(cfg);
         var input = new Input(g);
         Check.equal(input.actionOf(WatchUi.KEY_UP), Input.LEFT, "UP");
@@ -222,6 +221,97 @@ class InputTest {
         cfg.thrust = false;
         Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.NONE, "BACK without thrust");
         Check.equal(input.actionOf(WatchUi.KEY_UP), Input.LEFT, "UP without thrust");
+        return true;
+    }
+
+    // A turn on START is by the press alone in every layout, B's included (6.3); on DOWN it keeps
+    // turning.
+    (:test)
+    static function onlyDownAndBackKeepTurning(logger as Test.Logger) as Boolean {
+        var g = Check.emptyGame(layoutB());
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_ENTER, 0);
+        Check.run(g, 20, 0.05);
+        Check.equal(g.h, 1, "START held a second");
+        input.released(WatchUi.KEY_ENTER, 1000);
+        input.pressed(WatchUi.KEY_DOWN, 2000);
+        Check.run(g, 20, 0.05);
+        // Left from 1: about 14 steps in the second, a step a press and 16 a second after 0.15 s.
+        Test.assertMessage((1 - g.h + 32) % 32 > 10, "DOWN held a second keeps turning");
+        return true;
+    }
+
+    // A preset the player made (6.2): fire on UP fires once, without autofire; a kick on START is on
+    // the press; a turn on BACK keeps turning; a button with nothing does nothing.
+    (:test)
+    static function aPresetOfThePlayers(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.buttons = [Input.FIRE, Input.KICK, Input.NONE, Input.LEFT] as Array<Number>;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_UP, 0);
+        Check.run(g, 10, 0.05);
+        Check.equal(g.w.bullets, 1, "one shot from UP");
+        input.released(WatchUi.KEY_UP, 500);
+        input.pressed(WatchUi.KEY_ENTER, 1000);
+        Check.near(g.vy, -0.18, Check.CLOSE, "kicked on START's press");
+        input.released(WatchUi.KEY_ENTER, 1100);
+        Test.assertMessage(!input.pressed(WatchUi.KEY_DOWN, 2000), "DOWN does nothing");
+        input.pressed(WatchUi.KEY_ESC, 3000);
+        Check.run(g, 20, 0.05);
+        Test.assertMessage(g.h < 31 && g.h > 0, "BACK held keeps turning");
+        return true;
+    }
+
+    // An action on two buttons works on both (6.2): one let go leaves the other's turn, autofire
+    // and kick as they were.
+    (:test)
+    static function anActionOnTwoButtons(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.buttons = [Input.LEFT, Input.FIRE, Input.LEFT, Input.FIRE] as Array<Number>;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_DOWN, 0);
+        input.pressed(WatchUi.KEY_UP, 100);
+        input.released(WatchUi.KEY_UP, 200);
+        Test.assertMessage(g.heldLeft && g.holdsLeft, "DOWN still turns after a tap on UP");
+        input.pressed(WatchUi.KEY_ESC, 300);
+        input.pressed(WatchUi.KEY_ENTER, 400);
+        input.released(WatchUi.KEY_ENTER, 500);
+        Test.assertMessage(g.heldFire, "BACK still autofires after a tap on START");
+        input.released(WatchUi.KEY_ESC, 600);
+        input.released(WatchUi.KEY_DOWN, 700);
+        Test.assertMessage(!g.heldLeft && !g.heldFire, "all let go");
+        // Kicks on UP, on release, and on BACK: BACK's release does not touch UP's tap.
+        cfg.buttons = [Input.KICK, Input.NONE, Input.NONE, Input.KICK] as Array<Number>;
+        g.configure(cfg);
+        // Straight up again after the turns above.
+        g.h = 0;
+        input.pressed(WatchUi.KEY_UP, 1000);
+        input.pressed(WatchUi.KEY_ESC, 1050);
+        Check.near(g.vy, -0.18, Check.CLOSE, "BACK kicked on its press");
+        input.released(WatchUi.KEY_ESC, 1100);
+        Check.near(g.vy, -0.18, Check.CLOSE, "and nothing on its release");
+        input.released(WatchUi.KEY_UP, 1200);
+        Test.assertMessage(g.vy < -0.18 - Check.CLOSE, "UP's tap kicked on its release");
+        return true;
+    }
+
+    // Kicks on UP, on the press, and on BACK: a BACK kick while UP is held stays when UP's long press
+    // opens the menu, which takes back UP's own kick alone (Codex on #29).
+    (:test)
+    static function theMenuTakesBackOnlyUpsKick(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.buttons = [Input.KICK, Input.NONE, Input.NONE, Input.KICK] as Array<Number>;
+        cfg.kickOnPress = true;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_UP, 0);
+        g.h = 8;
+        input.pressed(WatchUi.KEY_ESC, 100);
+        input.menu();
+        Check.near(g.vx, 0.18, Check.CLOSE, "BACK's kick, to the right, stays");
+        Check.near(g.vy, 0.0, Check.CLOSE, "UP's, upward, is taken back");
         return true;
     }
 

@@ -241,18 +241,32 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
 'use strict';
 
 // ---------- settings ----------
-const DEFAULTS = { layout: 'C', steer: 'buttons', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
+// The layouts' presets (6.2, #28): each button's action by default. The player's own are in S as
+// <a|b|c><Up|Start|Down|Back>, as the watch stores them, with <a|b|c>Reset to put one back.
+const PRESETS = {
+  A: { UP: 'ROT_L', START: 'ROT_R', DOWN: 'FIRE', BACK: 'KICK' },
+  B: { UP: 'KICK', START: 'ROT_R', DOWN: 'ROT_L', BACK: 'FIRE' },
+  C: { UP: 'KICK', START: 'FIRE', DOWN: 'ROT_L', BACK: 'ROT_R' },
+};
+const PRESET_BUTTONS = { UP: 'Up', START: 'Start', DOWN: 'Down', BACK: 'Back' };
+function presetKey(layout, btn) { return layout.toLowerCase() + PRESET_BUTTONS[btn]; }
+const DEFAULTS = { layout: 'A', steer: 'buttons', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
   range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
+for (const [L, p] of Object.entries(PRESETS)) {
+  for (const b of Object.keys(p)) DEFAULTS[presetKey(L, b)] = p[b];
+  DEFAULTS[L.toLowerCase() + 'Reset'] = 'keep';
+}
 const S = Object.assign({}, DEFAULTS);
-const STORE_KEY = 'rockits-settings-v1';
+const STORE_KEY = 'rockits-settings-v2'; // v2: the layouts became presets, the default A (#28)
 try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
 // Lite build: fixed values, no settings. Keys not listed here are simulator knobs, not game settings.
 const LITE = {
-  layout: 'C', steer: 'buttons', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
+  layout: 'A', steer: 'buttons', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
   range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
   shield: 'off', recharge: '4', bounce: 'mass',
   asteroids: 'on', astHits: 'pass', difficulty: 'speed', drag: 'arcade',
 };
+for (const b of Object.keys(PRESETS.A)) LITE[presetKey('A', b)] = PRESETS.A[b];
 const TIER_KEY = 'rockits-tier-v1';
 let tier = 'premium', P = null; // P holds the premium choices while the lite values are applied
 function saveSettings() {
@@ -270,6 +284,13 @@ const SCHEMA = [
   { key: 'fwUp', label: 'Firmware UP events', opts: [['raw', 'Raw press'], ['held', 'Held until release']], sim: true },
   { key: 'headings', label: 'Heading steps', opts: [['16', '16'], ['32', '32'], ['64', '64']] },
   { key: 'shake', label: 'Shake the watch', opts: [['off', 'Off'], ['on', 'Restart wave, new layout']] },
+
+  { group: 'Layout buttons', hint: 'Each layout is a preset: change any button, or reset it to its default. A long UP opens the menu, so a turn on UP is by the press and fire has no autofire there; a long START opens the watch\'s controls, so a turn on START is by the press too. Holds turn and autofire on DOWN and BACK.' },
+  ...['A', 'B', 'C'].flatMap(L => [
+    ...Object.keys(PRESET_BUTTONS).map(b => ({ key: presetKey(L, b), label: L + ': ' + b,
+      opts: [['none', 'Nothing'], ['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['FIRE', 'Fire'], ['KICK', 'Kick']] })),
+    { key: L.toLowerCase() + 'Reset', label: L + ': reset', opts: [['keep', 'Keep'], ['reset', 'Reset']] },
+  ]),
 
   { group: 'Weapons', hint: 'Range is measured from the ship. With antipodal wrap, a straight line through the centre closes after 2 R, so a 2 R shot fired from the centre comes back to the centre.' },
   { key: 'range', label: 'Shot range', opts: [['0.5', '½ R'], ['1', 'R'], ['1.5', '1.5 R'], ['2', '2 R, diameter']] },
@@ -348,29 +369,20 @@ const KEYMAP = { q: 'LIGHT', w: 'UP', s: 'DOWN', o: 'START', l: 'BACK' };
 const KEYCODE = { LIGHT: 'KEY_LIGHT', UP: 'KEY_UP', DOWN: 'KEY_DOWN', START: 'KEY_ENTER', BACK: 'KEY_ESC' };
 const BTN_ANGLE = { LIGHT: 305, UP: 262, DOWN: 222, START: 55, BACK: 125 };
 const BTN_KEY = { LIGHT: 'Q', UP: 'W', DOWN: 'S', START: 'O', BACK: 'L' };
-const LAYOUTS = {
-  A: { DOWN: 'ROT_L', BACK: 'ROT_R', START: 'FIRE' },
-  B: { DOWN: 'ROT_L', START: 'ROT_R', BACK: 'FIRE' },
-  // The owner's (#26): both rotations under the thumb, autofire on DOWN, the kick on BACK.
-  C: { UP: 'ROT_L', START: 'ROT_R', DOWN: 'FIRE' },
-};
-// The button that kicks: BACK in layout C, UP otherwise.
-function kickButton() { return S.layout === 'C' ? 'BACK' : 'UP'; }
 const ACTION_TEXT = { ROT_L: 'Rotate ↺', ROT_R: 'Rotate ↻', FIRE: 'Fire, hold for autofire', KICK: 'Kick (tap)' };
 
 function bindingFor(btn) {
-  const a = LAYOUTS[S.layout][btn];
-  if (a) return a;
-  if (btn === kickButton() && S.thrust === 'kick') return 'KICK';
-  return null;
+  if (!PRESET_BUTTONS[btn]) return null;
+  const a = S[presetKey(S.layout, btn)];
+  if (a === 'none' || (a === 'KICK' && S.thrust !== 'kick')) return null;
+  return a;
 }
 // Action keys stay bound to actions; the layout decides which button each one presses.
 const ACTION_KEYS = { ArrowLeft: 'ROT_L', ArrowRight: 'ROT_R', ArrowUp: 'KICK', ' ': 'FIRE' };
 const ACTION_KEY_GLYPH = { ROT_L: '←', ROT_R: '→', KICK: '↑', FIRE: 'Space' };
 function buttonForAction(act) {
-  if (act === 'KICK') return kickButton(); // with thrust off too, so ↑ still reaches the menu in A and B
-  for (const [btn, a] of Object.entries(LAYOUTS[S.layout])) if (a === act) return btn;
-  return null;
+  for (const b of Object.keys(PRESET_BUTTONS)) if (S[presetKey(S.layout, b)] === act) return b;
+  return act === 'KICK' ? 'UP' : null; // without a kick, ↑ still reaches the menu
 }
 function actionKeyFor(btn) {
   for (const act of Object.values(ACTION_KEYS)) if (buttonForAction(act) === btn) return ACTION_KEY_GLYPH[act];
@@ -458,7 +470,7 @@ for (const v of ['lite', 'premium']) {
 function refreshSettingsUI() {
   document.getElementById('set-tier-' + tier).checked = true;
   document.getElementById('tierhint').textContent = tier === 'lite'
-    ? 'Lite has no settings: layout C, kick thrust, arcade drag, faster waves, rocks pass through each other, no shield, assists, tilt or shake. Device knobs stay open for testing.'
+    ? 'Lite has no settings: layout A, kick thrust, arcade drag, faster waves, rocks pass through each other, no shield, assists, tilt or shake. Device knobs stay open for testing.'
     : 'Premium unlocks every setting below. Your choices are kept while you try Lite.';
   document.getElementById('tiltbox').hidden = S.steer !== 'tilt';
   for (const f of SCHEMA) {
@@ -467,11 +479,9 @@ function refreshSettingsUI() {
     fieldEls[f.key].classList.toggle('off', off);
     fieldEls[f.key].querySelectorAll('input').forEach(i => { i.disabled = off; i.checked = S[f.key] === i.value; });
   }
-  layoutHint.textContent = S.layout === 'A'
-    ? 'Layout A: DOWN rotates ↺, BACK rotates ↻, START fires. Both rotations sit on the lower buttons.'
-    : S.layout === 'C'
-    ? 'Layout C: UP rotates ↺, START rotates ↻, DOWN fires, BACK kicks. A held rotate button turns one step: a long UP opens the menu, a long START the watch\'s controls.'
-    : 'Layout B: DOWN rotates ↺, START rotates ↻, BACK fires.';
+  layoutHint.textContent = 'Layout ' + S.layout + ': ' + Object.keys(PRESET_BUTTONS)
+    .map(b => b + ' ' + ({ none: 'nothing', ROT_L: 'turns ↺', ROT_R: 'turns ↻', FIRE: 'fires', KICK: 'kicks' })[S[presetKey(S.layout, b)]])
+    .join(', ') + '. Change them under Layout buttons.';
   screenEl.classList.toggle('mip', S.display === 'mip');
   renderBindings();
 }
@@ -479,6 +489,12 @@ function refreshSettingsUI() {
 function setSetting(key, val) {
   const old = S[key];
   S[key] = val;
+  if (/^[abc]Reset$/.test(key) && val === 'reset') { // a preset back to its default, and the reset to keep
+    const L = key[0].toUpperCase();
+    for (const b of Object.keys(PRESETS[L])) S[presetKey(L, b)] = PRESETS[L][b];
+    S[key] = 'keep';
+    log('settings', '', 'layout ' + L + ' reset to its default');
+  }
   if (key === 'headings') {
     const oldN = +old, newN = +val;
     G.h = ((Math.round(G.h * newN / oldN) % newN) + newN) % newN;
@@ -641,13 +657,24 @@ const G = {
   holdT: 0, rotAcc: 0, lastTurn: 0, tiltAcc: 0, thrust: 0,
   shield: { st: 'ready', t: 0, max: 0 },
   speedMul: 1, lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, lastThreat: null,
-  upPressAt: null, pendingKick: null, menuIdx: 0,
+  upPressAt: null, pendingKick: null, menuIdx: 0, btnDown: {},
 };
 const MENU = ['Resume', 'Restart', 'Quit'];
 
 function N() { return +S.headings; }
 function heading() { return 2 * Math.PI * G.h / N(); }
-function clearHeld() { G.held.ROT_L = G.held.ROT_R = G.held.FIRE = false; G.upPressAt = null; G.pendingKick = null; G.upTurn = 0; }
+function clearHeld() { G.held.ROT_L = G.held.ROT_R = G.held.FIRE = false; G.holdsL = G.holdsR = false; G.btnDown = {}; G.upPressAt = null; G.pendingKick = null; G.upTurn = 0; }
+// The held state from every button that is down (6.2, 6.3): a turn is held while any of its buttons
+// is, and keeps turning while one of them is DOWN or BACK; fire autofires from any button but UP.
+function syncHeld() {
+  G.held.ROT_L = G.held.ROT_R = G.held.FIRE = false; G.holdsL = G.holdsR = false;
+  for (const b of Object.keys(G.btnDown || {})) {
+    const a = bindingFor(b), holds = b === 'DOWN' || b === 'BACK';
+    if (a === 'ROT_L') { G.held.ROT_L = true; G.holdsL = G.holdsL || holds; }
+    else if (a === 'ROT_R') { G.held.ROT_R = true; G.holdsR = G.holdsR || holds; }
+    else if (a === 'FIRE' && b !== 'UP') G.held.FIRE = true;
+  }
+}
 function rnd(a, b) { return a + Math.random() * (b - a); }
 
 function makeAsteroid(size, x, y, vx, vy) {
@@ -1011,7 +1038,7 @@ function handleInput(type, key) {
       G.vx -= G.pendingKick.dvx; G.vy -= G.pendingKick.dvy;
       note = 'kick undone, menu opened';
     }
-    if (G.upTurn) { G.h = (G.h - G.upTurn + N()) % N(); note = 'turn undone, menu opened'; } // layout C
+    if (G.upTurn) { G.h = (G.h - G.upTurn + N()) % N(); note = 'turn undone, menu opened'; } // a turn on UP
     G.prevState = st; G.state = 'menu'; G.menuIdx = 0; clearHeld();
     return note;
   }
@@ -1020,27 +1047,30 @@ function handleInput(type, key) {
   if (!act) return type === 'onKeyPressed' ? 'no binding' : null;
 
   if (type === 'onKeyPressed') {
+    G.btnDown[btn] = true;
     if (act === 'KICK') {
       if (st !== 'play') return 'ignored, ship down';
-      if (btn !== 'UP') return applyKick().note + ' (BACK kicks on the press)'; // layout C: no long press to tell apart
+      if (btn !== 'UP') return applyKick().note + ' (on the press)'; // off UP, no long press to tell apart
       if (S.kickTiming === 'press') { const k = applyKick(); G.pendingKick = k; return k.note; }
       G.upPressAt = performance.now();
       return 'kick armed';
     }
-    G.held[act] = true;
+    syncHeld();
     if (st !== 'play') return 'ignored, ship down';
     if (act === 'ROT_L' || act === 'ROT_R') {
       // No shield chord: in layout B both rotate buttons, DOWN and START, lock the watch.
       const dir = act === 'ROT_R' ? 1 : -1;
       G.h = (G.h + dir + N()) % N();
-      if (btn === 'UP') G.upTurn = dir; // layout C: the menu turns it back
+      if (btn === 'UP') G.upTurn = dir; // the menu turns it back
       return act === 'ROT_R' ? 'rotate ↻' : 'rotate ↺';
     }
     if (act === 'FIRE') return tryFire(false) ? 'fire' : 'fire blocked (4 bullets max)';
   }
   if (type === 'onKeyReleased') {
     if (btn === 'UP') G.upTurn = 0;
-    if (act === 'KICK') {
+    delete G.btnDown[btn];
+    syncHeld();
+    if (act === 'KICK' && btn === 'UP') { // a kick off UP was made on the press
       G.pendingKick = null;
       if (S.kickTiming === 'release' && G.upPressAt !== null) {
         const ms = performance.now() - G.upPressAt;
@@ -1051,7 +1081,6 @@ function handleInput(type, key) {
       }
       return null;
     }
-    G.held[act] = false;
     return null;
   }
   return null;
@@ -1090,7 +1119,7 @@ function update(dt) {
     const turn = (G.held.ROT_R ? 1 : 0) - (G.held.ROT_L ? 1 : 0);
     if (turn !== G.lastTurn) { G.holdT = 0; G.rotAcc = 0; }
     G.lastTurn = turn;
-    if (turn !== 0 && S.layout !== 'C') { // layout C turns by the press alone
+    if (turn !== 0 && (turn > 0 ? G.holdsR : G.holdsL)) { // only DOWN and BACK keep turning (6.3)
       G.holdT += dt;
       if (G.holdT > ROT_DELAY) {
         G.rotAcc += (N() / 2) * dt; // one full turn every 2 s at any step count
