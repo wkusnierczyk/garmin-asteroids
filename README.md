@@ -8,17 +8,18 @@ buttons.
 Your ship sits in the middle of the screen. Rocks drift in from the rim and split when you hit them.
 Whatever leaves the screen comes back on the opposite side, your bullets included.
 
-| Button | Does |
-|:--|:--|
-| START | turns clockwise |
-| DOWN | turns anticlockwise |
-| BACK | fires; hold to keep firing |
-| UP | a short tap kicks the ship forward; hold for the menu |
+| Button | Layout B (Lite, and Premium's default) | Layout A (Premium) | Layout C (Premium) |
+|:--|:--|:--|:--|
+| UP | a tap kicks the ship forward; hold for the menu | the same | turns anticlockwise; hold for the menu |
+| START | turns clockwise; hold to keep turning | fires; hold to keep firing | turns clockwise, a step a press |
+| DOWN | turns anticlockwise; hold to keep turning | the same as in B | fires; hold to keep firing |
+| BACK | fires; hold to keep firing | turns clockwise; hold to keep turning | kicks the ship forward |
 
 The watch's own hot keys come before the game, and a game cannot turn them off. If holding DOWN or
 START, or pressing two buttons together, does something else on your watch (Do Not Disturb, the
 controls menu, the lock, the touch screen), turn that hot key off in the watch's settings while you
-play: Premium's layout A fires on START, so its autofire needs a long START that opens nothing. The
+play: layout A's autofire needs a long START that opens nothing, and layout C's a long DOWN. Layout
+C turns a step a press, since a long UP opens the menu and a long START the watch's controls. The
 touch screen is off during a game, except with Premium's tilt steering, which fires by a tap.
 
 ## Editions

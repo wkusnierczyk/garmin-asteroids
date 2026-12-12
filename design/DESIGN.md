@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.12 (the watch's hot keys; no shield chord)  
+Version: 1.13 (layout C)  
 Date: 2026-12-11  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -237,9 +237,9 @@ LIGHT is handled by the firmware and never reaches the app.
 | Hot key | Does | Collides with |
 |---|---|---|
 | DOWN + START | locks or unlocks the watch | both rotate buttons of layout B together, which is why there is no shield chord (§10.3) |
-| Long DOWN, about 1 s | Do Not Disturb on or off; the game still gets the key and the ship goes on turning | holding DOWN to rotate ↺ (§6.3) |
+| Long DOWN, about 1 s | Do Not Disturb on or off; the game still gets the key and the ship goes on turning | holding DOWN to rotate ↺ (§6.3), or to autofire in layout C |
 | LIGHT + BACK | touch screen on or off | firing with BACK (layout B) while LIGHT is pressed |
-| Long START | the watch's controls menu; the game loses the screen | holding START: autofire in layout A, rotating ↻ in layout B |
+| Long START | the watch's controls menu; the game loses the screen | holding START: autofire in layout A, rotating ↻ in layout B (layout C turns by the press alone) |
 
 Holding a rotate button keeps turning, in both layouts, and leaving the game is through the pause menu, never a long BACK (owner, 2026-12-11, #22). The README says which hot keys a player may want to turn off, and the store texts (M2, M4) will.
 
@@ -249,20 +249,22 @@ Holding a rotate button keeps turning, in both layouts, and leaving the game is 
 
 The game logic reads actions, never physical keys. A binding table maps key codes to actions per layout.
 
-| Button | Layout A | Layout B (default, Lite) |
-|---|---|---|
-| START (`KEY_ENTER`) | Fire | Rotate ↻ |
-| BACK (`KEY_ESC`) | Rotate ↻ | Fire |
-| DOWN | Rotate ↺ | Rotate ↺ |
-| UP | Kick on tap, hold 1 s for menu | Kick on tap, hold 1 s for menu |
-| LIGHT | System | System |
+| Button | Layout A | Layout B (default, Lite) | Layout C (Premium) |
+|---|---|---|---|
+| START (`KEY_ENTER`) | Fire | Rotate ↻ | Rotate ↻ |
+| BACK (`KEY_ESC`) | Rotate ↻ | Fire | Kick, on the press |
+| DOWN | Rotate ↺ | Rotate ↺ | Fire |
+| UP | Kick on tap, hold for menu | Kick on tap, hold for menu | Rotate ↺, hold for menu |
+| LIGHT | System | System | System |
+
+Layout C is the owner's (2026-12-12, #26): rotation matters most, so both rotate buttons are under the thumb, and the one long press it uses is DOWN's autofire. It turns by the press alone (§6.3). With thrust off, BACK does nothing in it.
 
 Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`. A new action means one more enum value and one more table entry per layout.
 
 ### 6.3 Rotation
 
 - A press rotates one step immediately, so taps give precise single steps.
-- After the button has been held for `ROT_DELAY` = 0.15 s, rotation continues at N/2 steps per second, which is one full turn every 2 s at any step count.
+- After the button has been held for `ROT_DELAY` = 0.15 s, rotation continues at N/2 steps per second, which is one full turn every 2 s at any step count. Not in layout C: a long UP opens the menu after about 0.6 s, and a long START the watch's controls (§6.1), so there a held button turns its one step and no more.
 - Holding both rotate buttons gives turn = 0. There is no shield chord: in layout B, the rotate buttons DOWN and START together lock the watch (§6.1).
 
 ### 6.4 Fire
@@ -272,7 +274,7 @@ Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`. A new act
 
 ### 6.5 Kick timing on UP
 
-UP does two things: a short tap kicks, and a long press opens the menu. They have to be told apart.
+In layouts A and B, UP does two things: a short tap kicks, and a long press opens the menu. They have to be told apart. In layout C the kick is on BACK, which has no long press, so it kicks on the press, whatever the mode below.
 
 | Mode | Behaviour | Cost |
 |---|---|---|
@@ -660,7 +662,7 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 
 | Key | Values (first is index 0) | Default | Depends on |
 |---|---|---|---|
-| layout | A, B | B | |
+| layout | A, B, C | B | |
 | steer | buttons, tilt | buttons | hidden without accelerometer |
 | thrust | off, kick | kick | |
 | kickTiming | release, press | release | thrust = kick |

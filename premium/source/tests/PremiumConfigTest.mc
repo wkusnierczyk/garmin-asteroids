@@ -20,7 +20,7 @@ class PremiumConfigTest {
     static function switchesReachTheirFields(logger as Test.Logger) as Boolean {
         for (var v = 0; v < 2; v++) {
             var on = v == 1;
-            Test.assertEqual(with("layout", v).layoutA, !on);
+            Test.assertEqual(with("layout", v).layout, on ? Config.LAYOUT_B : Config.LAYOUT_A);
             Test.assertEqual(with("steer", v).tilt, on);
             Test.assertEqual(with("thrust", v).thrust, on);
             Test.assertEqual(with("kickTiming", v).kickOnPress, on);
@@ -42,7 +42,9 @@ class PremiumConfigTest {
         var recharges = [2, 4, 8];
         var drags = [0.0, 4.0, 1.5];
         var hits = [Config.PASS, Config.BOUNCE, Config.SPLIT];
+        var layouts = [Config.LAYOUT_A, Config.LAYOUT_B, Config.LAYOUT_C];
         for (var v = 0; v < 3; v++) {
+            Test.assertEqual(with("layout", v).layout, layouts[v]);
             Test.assertEqual(with("headings", v).headings, headings[v]);
             Test.assertEqual(with("recharge", v).recharge, recharges[v]);
             Test.assertEqual(with("drag", v).tau, drags[v]);

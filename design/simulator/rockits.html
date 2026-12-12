@@ -263,7 +263,7 @@ function saveSettings() {
 
 const SCHEMA = [
   { group: 'Controls' },
-  { key: 'layout', label: 'Button layout', opts: [['A', 'A'], ['B', 'B']] },
+  { key: 'layout', label: 'Button layout', opts: [['A', 'A'], ['B', 'B'], ['C', 'C']] },
   { key: 'steer', label: 'Steering', opts: [['buttons', 'Buttons'], ['tilt', 'Tilt and tap']] },
   { key: 'thrust', label: 'Thrust on UP', opts: [['off', 'Off'], ['kick', 'Kick on tap']] },
   { key: 'kickTiming', label: 'Kick fires', opts: [['release', 'On short release'], ['press', 'On press, undo on menu']], needs: 'kick' },
@@ -351,20 +351,24 @@ const BTN_KEY = { LIGHT: 'Q', UP: 'W', DOWN: 'S', START: 'O', BACK: 'L' };
 const LAYOUTS = {
   A: { DOWN: 'ROT_L', BACK: 'ROT_R', START: 'FIRE' },
   B: { DOWN: 'ROT_L', START: 'ROT_R', BACK: 'FIRE' },
+  // The owner's (#26): both rotations under the thumb, autofire on DOWN, the kick on BACK.
+  C: { UP: 'ROT_L', START: 'ROT_R', DOWN: 'FIRE' },
 };
+// The button that kicks: BACK in layout C, UP otherwise.
+function kickButton() { return S.layout === 'C' ? 'BACK' : 'UP'; }
 const ACTION_TEXT = { ROT_L: 'Rotate ↺', ROT_R: 'Rotate ↻', FIRE: 'Fire, hold for autofire', KICK: 'Kick (tap)' };
 
 function bindingFor(btn) {
   const a = LAYOUTS[S.layout][btn];
   if (a) return a;
-  if (btn === 'UP' && S.thrust === 'kick') return 'KICK';
+  if (btn === kickButton() && S.thrust === 'kick') return 'KICK';
   return null;
 }
 // Action keys stay bound to actions; the layout decides which button each one presses.
 const ACTION_KEYS = { ArrowLeft: 'ROT_L', ArrowRight: 'ROT_R', ArrowUp: 'KICK', ' ': 'FIRE' };
 const ACTION_KEY_GLYPH = { ROT_L: '←', ROT_R: '→', KICK: '↑', FIRE: 'Space' };
 function buttonForAction(act) {
-  if (act === 'KICK') return 'UP'; // UP stays UP even with thrust off, so ↑ still reaches the menu
+  if (act === 'KICK') return kickButton(); // with thrust off too, so ↑ still reaches the menu in A and B
   for (const [btn, a] of Object.entries(LAYOUTS[S.layout])) if (a === act) return btn;
   return null;
 }
@@ -465,6 +469,8 @@ function refreshSettingsUI() {
   }
   layoutHint.textContent = S.layout === 'A'
     ? 'Layout A: DOWN rotates ↺, BACK rotates ↻, START fires. Both rotations sit on the lower buttons.'
+    : S.layout === 'C'
+    ? 'Layout C: UP rotates ↺, START rotates ↻, DOWN fires, BACK kicks. A held rotate button turns one step: a long UP opens the menu, a long START the watch\'s controls.'
     : 'Layout B: DOWN rotates ↺, START rotates ↻, BACK fires.';
   screenEl.classList.toggle('mip', S.display === 'mip');
   renderBindings();
@@ -520,7 +526,7 @@ for (const btn of Object.keys(BTN_ANGLE)) {
 function buttonText(btn) {
   if (btn === 'LIGHT') return ['Light', 'Backlight, system'];
   const a = bindingFor(btn);
-  if (btn === 'UP') return ['Up', (a === 'KICK' ? 'Kick tap · ' : '') + 'hold 1 s: menu'];
+  if (btn === 'UP') return ['Up', (a === 'KICK' ? 'Kick tap · ' : a ? ACTION_TEXT[a] + ' · ' : '') + 'hold: menu'];
   const name = { DOWN: 'Down', START: 'Start', BACK: 'Back' }[btn];
   return [name, a ? ACTION_TEXT[a] : '–'];
 }
@@ -1015,6 +1021,7 @@ function handleInput(type, key) {
   if (type === 'onKeyPressed') {
     if (act === 'KICK') {
       if (st !== 'play') return 'ignored, ship down';
+      if (btn !== 'UP') return applyKick().note + ' (BACK kicks on the press)'; // layout C: no long press to tell apart
       if (S.kickTiming === 'press') { const k = applyKick(); G.pendingKick = k; return k.note; }
       G.upPressAt = performance.now();
       return 'kick armed';
@@ -1080,7 +1087,7 @@ function update(dt) {
     const turn = (G.held.ROT_R ? 1 : 0) - (G.held.ROT_L ? 1 : 0);
     if (turn !== G.lastTurn) { G.holdT = 0; G.rotAcc = 0; }
     G.lastTurn = turn;
-    if (turn !== 0) {
+    if (turn !== 0 && S.layout !== 'C') { // layout C turns by the press alone
       G.holdT += dt;
       if (G.holdT > ROT_DELAY) {
         G.rotAcc += (N() / 2) * dt; // one full turn every 2 s at any step count

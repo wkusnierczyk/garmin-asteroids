@@ -38,6 +38,7 @@
     <string id="SettingLayout">Button layout</string>
     <string id="LayoutA">A</string>
     <string id="LayoutB">B</string>
+    <string id="LayoutC">C</string>
     <string id="SettingSteer">Steering</string>
     <string id="SteerButtons">Buttons</string>
     <string id="SteerTiltAndTap">Tilt and tap</string>

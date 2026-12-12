@@ -15,7 +15,7 @@ class InputTest {
         Check.equal(input.actionOf(WatchUi.KEY_DOWN), Input.LEFT, "DOWN");
         Check.equal(input.actionOf(WatchUi.KEY_UP), Input.KICK, "UP");
         var cfg = new Config();
-        cfg.layoutA = true;
+        cfg.layout = Config.LAYOUT_A;
         cfg.thrust = false;
         g.configure(cfg);
         Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.FIRE, "START in A");
@@ -168,6 +168,38 @@ class InputTest {
         input.pressed(WatchUi.KEY_ENTER, 1100);
         Check.equal(g.h, 0, "the second press");
         Test.assert(!g.shield.isActive());
+        return true;
+    }
+
+    // Layout C (6.2): UP and START turn, DOWN fires, BACK kicks on the press. A held rotate button
+    // turns its one step only, since a long UP opens the menu and a long START the watch's controls.
+    (:test)
+    static function layoutC(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.layout = Config.LAYOUT_C;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        Check.equal(input.actionOf(WatchUi.KEY_UP), Input.LEFT, "UP");
+        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.RIGHT, "START");
+        Check.equal(input.actionOf(WatchUi.KEY_DOWN), Input.FIRE, "DOWN");
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.KICK, "BACK");
+        input.pressed(WatchUi.KEY_ENTER, 0);
+        Check.run(g, 20, 0.05);
+        Check.equal(g.h, 1, "held a second: one step");
+        input.released(WatchUi.KEY_ENTER, 1000);
+        input.pressed(WatchUi.KEY_UP, 2000);
+        Check.run(g, 20, 0.05);
+        Check.equal(g.h, 0, "and back");
+        input.released(WatchUi.KEY_UP, 3000);
+        input.pressed(WatchUi.KEY_ESC, 4000);
+        Check.near(g.vy, -0.18, Check.CLOSE, "kicked on the press");
+        input.released(WatchUi.KEY_ESC, 4100);
+        Check.near(g.vy, -0.18, Check.CLOSE, "and only once");
+        input.pressed(WatchUi.KEY_DOWN, 5000);
+        Check.equal(g.w.bullets, 1, "fired");
+        cfg.thrust = false;
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.NONE, "BACK without thrust");
+        Check.equal(input.actionOf(WatchUi.KEY_UP), Input.LEFT, "UP without thrust");
         return true;
     }
 

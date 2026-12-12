@@ -30,20 +30,21 @@ class Input {
         _g = game;
     }
 
-    // The action a key stands for, by the layout.
+    // The action a key stands for, by the layout (6.2).
     function actionOf(key as Number) as Number {
         var cfg = _g.cfg;
+        var c = cfg.layout == Config.LAYOUT_C;
         if (key == WatchUi.KEY_DOWN) {
-            return LEFT;
+            return c ? FIRE : LEFT;
         }
         if (key == WatchUi.KEY_ENTER) {
-            return cfg.layoutA ? FIRE : RIGHT;
+            return cfg.layout == Config.LAYOUT_A ? FIRE : RIGHT;
         }
         if (key == WatchUi.KEY_ESC) {
-            return cfg.layoutA ? RIGHT : FIRE;
+            return c ? (cfg.thrust ? KICK : NONE) : cfg.layout == Config.LAYOUT_A ? RIGHT : FIRE;
         }
-        if (key == WatchUi.KEY_UP && cfg.thrust) {
-            return KICK;
+        if (key == WatchUi.KEY_UP) {
+            return c ? LEFT : cfg.thrust ? KICK : NONE;
         }
         return NONE;
     }
@@ -66,7 +67,10 @@ class Input {
         }
         var alive = _g.state == Game.PLAY;
         if (action == KICK) {
-            if (alive && _g.cfg.kickOnPress) {
+            if (alive && key != WatchUi.KEY_UP) {
+                // BACK kicks in layout C, on the press: it has no long press to be told from.
+                _g.kick();
+            } else if (alive && _g.cfg.kickOnPress) {
                 _g.kick();
                 _kicked = true;
             } else if (alive) {

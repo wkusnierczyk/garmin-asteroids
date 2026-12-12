@@ -309,7 +309,9 @@ class Game {
             _rotAcc = 0.0;
             _lastTurn = turn;
         }
-        if (turn != 0) {
+        // Layout C turns by the press alone: a long UP opens the menu, a long START the watch's
+        // controls (6.3).
+        if (turn != 0 && cfg.layout != Config.LAYOUT_C) {
             _holdT += dt;
             if (_holdT > ROT_DELAY) {
                 // A whole turn every 2 s, at any count of steps.
