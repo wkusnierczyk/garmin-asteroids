@@ -45,4 +45,6 @@ Each product is mapped to the icon its device asks for.
 | epix2pro47mm | 60 x 60 |
 | fenix7x      | 40 x 40 |
 
-`make icons` draws them with `tools/launcher_icon.py`; `make check-icons` checks them.
+Premium's are the same with the family's gold star in the top right corner, in
+`premium/resources-icon-<size>/`, mapped in `premium.jungle`. `make icons` draws both editions'
+with `tools/launcher_icon.py`, and the store covers; `make check-icons` checks them.

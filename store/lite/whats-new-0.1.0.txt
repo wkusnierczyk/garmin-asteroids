@@ -1,0 +1,1 @@
+Initial release. A rock-shooting arcade game for your watch, played on its buttons: turn, fire and kick your ship through waves of rocks that split when shot and come back on the far side of the screen. Three ships, and your best score kept on the watch, with Reset best score in the menu's Settings.
