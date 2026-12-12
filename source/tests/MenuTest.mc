@@ -96,6 +96,10 @@ class MenuTest {
         Check.equal(main[auto + 5], SettingRows.indexOf("asteroids"), "no recharge or bounce: Rocks next");
         Test.assert(main.indexOf(SettingRows.indexOf("recharge")) < 0 && main.indexOf(SettingRows.indexOf("bounce")) < 0);
         Test.assert(main.indexOf(SettingRows.indexOf("thrust")) > 0 && main.indexOf(SettingRows.indexOf("kickTiming")) > 0);
+        // Fire, with the weapons' rows before Shot range, never hidden: Single, as Lite plays (6.4, #60).
+        var fire = SettingRows.indexOf("fireMode");
+        Check.equal(main[main.indexOf(fire) + 1], SettingRows.indexOf("range"), "Fire before Shot range");
+        Test.assertEqual(text(SettingsMenu.itemFor(fire, false).getSubLabel()), "Single · Premium");
         if (!Edition.isPremium()) {
             Test.assertEqual(idsOf(new SettingsMenuView("Settings", null)), idsFor(main));
         }

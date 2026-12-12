@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.28 (the design catches up with the code, #61: trig calls by event in play, §4.1; no allocation per frame, for memory, since Monkey C counts references, §4.1, §18.4, and the simulator's timer option reads *Jitter and long frames*; the source layout as it is, §4.3; the menu's long press about 0.6 s on the epix Pro, §6.1, §6.5, A.4, §19; auto-thrust waits more than 0.35 s, §13.3; the aim solver's near-linear bound 1e-6 in the simulator as on the watch, B.4, A.7; 1.27: Auto mode, and the watch's menu hides the rows that cannot act, Lite showing Auto mode on and the shield off; *Shot range* reads `× radius`, §2, §10, §13, §16.1, §16.3, A.9; 1.26: `docs/how-it-works.md`, the code explained, its snippets held to the code by `make check-snippets`, §4.3, §17.4; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
+Version: 1.29 (*Fire*, single or continuous: in Premium a press can switch continuous fire on and the next off, so that firing needs no hold; Lite single, its row locked, §2, §6.1, §6.2, §6.4, §11.1, §16.1, §16.3, A.9; 1.28: the design catches up with the code, #61: trig calls by event in play, §4.1; no allocation per frame, for memory, since Monkey C counts references, §4.1, §18.4, and the simulator's timer option reads *Jitter and long frames*; the source layout as it is, §4.3; the menu's long press about 0.6 s on the epix Pro, §6.1, §6.5, A.4, §19; auto-thrust waits more than 0.35 s, §13.3; the aim solver's near-linear bound 1e-6 in the simulator as on the watch, B.4, A.7; 1.27: Auto mode, and the watch's menu hides the rows that cannot act, Lite showing Auto mode on and the shield off; *Shot range* reads `× radius`, §2, §10, §13, §16.1, §16.3, A.9; 1.26: `docs/how-it-works.md`, the code explained, its snippets held to the code by `make check-snippets`, §4.3, §17.4; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -65,7 +65,7 @@ Two separate store listings with separate app IDs. Garmin's monetization has no 
 |---|---|---|
 | Controls | Layout A fixed, buttons only | Two control modes: buttons, with layouts A, B, C and D, each a preset the player can change; tilt and tap, with a level and a fire button |
 | Thrust | Kick on tap, arcade drag | Kick timing, all three drag modes, thrust can be turned off |
-| Weapons | Range 1.5 R | Range ½, 1, 1.5 or 2 R, optional self-hit |
+| Weapons | Range 1.5 R, single fire (a hold on DOWN autofires) | Range ½, 1, 1.5 or 2 R, optional self-hit, single or continuous fire |
 | Waves | More asteroids and faster | Same, plus shake to restart the wave |
 | Asteroid vs asteroid | Pass through (as in the arcade original) | Pass through, bounce or split |
 | Ship protection | None, contact kills | Shield with duration, recharge and bounce settings |
@@ -256,7 +256,7 @@ The game listens to raw events rather than BehaviorDelegate's semantic callbacks
 
 | Event | Use |
 |---|---|
-| `onKeyPressed(key)` | Sets held state, fires the first rotation step or shot, starts kick timing |
+| `onKeyPressed(key)` | Sets held state, fires the first rotation step or shot, starts kick timing, or switches continuous fire on or off (§6.4) |
 | `onKeyReleased(key)` | Clears held state, completes a short-tap kick |
 | `onKey(key)` | Returns `true` for every bound key. |
 | `onBack()` | Returns `true` during play, which is what stops BACK, and a swipe, from closing the app. The system asks `onBack` first, and calls `onKey` for BACK only if it returns `false` (the SDK's `BehaviorDelegate` page); in the simulator it comes while the button is still down. A BACK pressed during play is the game's even if the game ends before `onBack` comes. |
@@ -272,7 +272,7 @@ LIGHT is handled by the firmware and never reaches the app.
 | DOWN + START | locks or unlocks the watch | both rotate buttons of layout B together, which is why there is no shield chord (§10.3); turning with DOWN while firing with START in layouts C and D |
 | Long DOWN, about 1 s | Do Not Disturb on or off; the game still gets the key and the ship goes on turning | holding DOWN to rotate (layouts B, C, D) or to autofire (layout A) |
 | LIGHT + BACK | touch screen on or off | firing with BACK (layout B), kicking (A, D) or turning (C) while LIGHT is pressed |
-| Long START | the watch's controls menu; the game loses the screen | holding START: autofire in layouts C and D; a turn on START is by the press alone (§6.2) |
+| Long START | the watch's controls menu; the game loses the screen | holding START: autofire in layouts C and D, for which Premium has continuous fire (§6.4); a turn on START is by the press alone (§6.2) |
 
 Holding a rotate button keeps turning on DOWN and BACK (§6.2), and leaving the game is through the pause menu, never a long BACK (owner, 2026-12-11, #22). The README says which hot keys a player may want to turn off, and the store texts (M2, M4) will.
 
@@ -294,15 +294,15 @@ Layout A is the owner's (#26): rotation matters most, so both rotate buttons are
 
 In Premium the player can change any button of any preset, on the phone and on the watch, and reset a preset to its default (16.1, 16.3). An action on two buttons works on both; a preset without fire or without a rotation is allowed. There is no *nothing* among the choices (#37), and a stored value that is no choice, from an older build, reads as that button's default. Values that are choices are not migrated: development builds stored actions where the positions of the four choices are now stored, so a layout changed on them reads differently and is to be reset once (no release stored them). What a button does with a long press is the button's, whatever action it has:
 
-- **UP:** a long press opens the pause menu (`onMenu`, §6.1), which undoes what the press did: a kick on press (§6.5) or a turn. A turn on UP is by the press alone, fire has no autofire, and a kick tells a tap from the menu (§6.5).
-- **START:** a long press opens the watch's controls on the owner's watch (§6.1), so a turn on START is by the press alone, in every preset (owner, #28). Fire keeps its autofire, for a player without that hot key.
+- **UP:** a long press opens the pause menu (`onMenu`, §6.1), which undoes what the press did: a kick on press (§6.5) or a turn. A turn on UP is by the press alone, fire has no autofire, continuous fire comes on at a short press's release (§6.4), and a kick tells a tap from the menu (§6.5).
+- **START:** a long press opens the watch's controls on the owner's watch (§6.1), so a turn on START is by the press alone, in every preset (owner, #28). Fire keeps its autofire, for a player without that hot key; with continuous fire (§6.4) it needs no hold.
 - **DOWN and BACK:** a turn keeps turning while held, fire autofires. A kick there is on the press: neither has a long press to tell it from. A long DOWN may be a player's Do Not Disturb hot key.
 - With thrust off, a kick does nothing.
 
 **Tilt and tap mode** (owner, 2026-12-12, #37) uses no layout: the ship turns by roll and thrusts by pitch alone (§11.1), and a tap on the screen fires, as does pitching the nose up with *Nose up* set to fire (#38). Of the four buttons, two have a job and the other two do nothing:
 
 - The **level button**, START by default, takes the attitude the watch is in as tilt steering's neutral one (§11.1), on the press, and turns nothing. On UP, the long press that opens the menu levels as well, which is harmless. It was a layout action, *Level tilt*, from 1.16 (#31) until 1.17.
-- The **fire button**, DOWN by default, fires, with autofire as fire has on its button: none on UP.
+- The **fire button**, DOWN by default, fires as fire does on a layout's button: autofire on a hold, none on UP, or continuous fire with *Fire* at *Continuous* (§6.4).
 - The other two do nothing, but a long UP still opens the pause menu, with nothing to undo, and BACK is still kept in play (§6.1).
 - The two are never the same button. On the watch, each one's choices leave out the other's button. The phone cannot enforce it: set the same there, fire keeps the button and the level button takes the first of START, DOWN, UP and BACK that fire does not have, which the game stores.
 
@@ -318,6 +318,14 @@ Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`, with whet
 
 - A press fires at once if fewer than `MAX_BULLETS` = 4 are in flight and at least `MIN_SHOT` = 0.08 s have passed since the last shot.
 - Holding fire repeats every `AUTOFIRE` = 0.22 s. Autofire also makes chorded play easier: hold fire with one finger and steer with the other, unless the two are DOWN and START, the watch's lock (§6.1). Autofire on START is only for a watch whose long START does nothing else; on the owner's it opens the watch's controls (§6.1).
+
+Premium's *Fire* setting, `fireMode` (owner, 2026-12-12, #60), chooses how the fire button fires, so that a player whose long START, or long DOWN, is a hot key can keep firing without a hold:
+
+- **Single** (the default, and Lite's): as above. Each press fires a shot, and a hold autofires on DOWN, BACK and START, not on UP.
+- **Continuous**: a press on the fire button switches continuous fire on, with a shot at once, and the next press switches it off. While it is on, a shot leaves every `AUTOFIRE` = 0.22 s within the bullet limit, as from a held fire button: it is one, held by the game, through the same gate as held fire, the tap, the autopilot and the nose (§11.1). A hold adds nothing. On UP it comes on at the release of a short press, shorter than `SHORT_TAP` = 400 ms with no menu since, as the kick on release does (§6.5): on the press, a long UP would fire on its way to the menu, about 0.6 s, which is the autofire on UP that §6.2 rules out. A press on UP switches it off at once, as on any other button.
+- It governs whichever button fires, in every layout, and tilt and tap mode's fire button (§6.2). The screen tap stays a single shot and *Nose up* fires while the nose is up (§11.1), whatever the setting.
+- **What switches it off** besides the button: what lets go of the held buttons, since it is one of them. The pause menu, and anything that hides the game's view; a lost ship, and so game over; a new game, which starts with it off; a shake's restart of the wave (§12.2); a change of settings, from the watch's menu or the phone. A wave's end and the next wave keep it on. A press while the ship is down switches nothing on: inputs are ignored then (§14).
+- **No mark.** The ship shows nothing new while it is on: the shots, one every 0.22 s, show it, and the HUD stays as it is (§15.3). The owner is to judge on the watch whether a mark is wanted.
 
 ### 6.5 Kick timing on UP
 
@@ -535,7 +543,7 @@ pitch up    = band(pitch, 5°, 22°) < 0 → brake: |v| ← max(0, |v| − 0.9 �
 ```
 
 - Roll sets a turn rate, not a heading. The heading stays on the step table, so aiming matches button mode, and the deadzone stops sensor noise from making the ship creep.
-- What pitch up does is the *Nose up* setting, `noseUp` (owner, 2026-12-12, #38). **Brake**, the default: pitch up brakes towards zero and stops there, so the ship can come to a full stop. This solves the inexact-stop problem of quantized kicks. **Fire**: pitch up past the dead zone fires as a held fire button does (§6.4), the first shot at once (or as soon as `AUTOFIRE` = 0.22 s has passed since the last shot of any kind: one gate holds held fire, the tap, the autopilot and the nose) and then every 0.22 s while it is held, within the bullet limit; the depth of the pitch does not matter. There is no brake then, and the ship slows by drag alone, as with buttons. Pitch down thrusts in both.
+- What pitch up does is the *Nose up* setting, `noseUp` (owner, 2026-12-12, #38). **Brake**, the default: pitch up brakes towards zero and stops there, so the ship can come to a full stop. This solves the inexact-stop problem of quantized kicks. **Fire**: pitch up past the dead zone fires as a held fire button does (§6.4), the first shot at once (or as soon as `AUTOFIRE` = 0.22 s has passed since the last shot of any kind: one gate holds held fire, continuous fire, the tap, the autopilot and the nose) and then every 0.22 s while it is held, within the bullet limit; the depth of the pitch does not matter. There is no brake then, and the ship slows by drag alone, as with buttons. Pitch down thrusts in both.
 - Sensor values pass a low-pass filter with τ = 0.12 s.
 - The flame's width scales with thrust (§15.2).
 - In tilt and tap mode no button turns or thrusts: the level button levels, the fire button and a tap fire, and the other two buttons do nothing (§6.2, #37).
@@ -759,6 +767,7 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 | kickTiming | release, press | release | thrust = kick; the kick on UP; hidden on the watch in tilt and tap mode |
 | headings | 16, 32, 64 | 32 | |
 | shake | off, on | on | hidden without accelerometer |
+| fireMode | single, continuous | single | the fire button: a shot a press, or a press switches continuous fire on and the next off (§6.4); never hidden |
 | range | 0.5, 1, 1.5, 2 R | 1.5 | read `0.5 × radius` to `2 × radius` |
 | selfShoot | off, on | off | |
 | autoMode | off, on | off | the three assists act only with it on |
@@ -806,6 +815,7 @@ The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*)
   ```
 
   The mode's submenu row follows *Control mode* at once and stays in its place, so no other row moves. *Customise layout* names the current layout and opens its buttons. *Reset to defaults* puts that layout's four buttons back to their defaults at once. The level and fire buttons each leave out the other's button from their choices. In a submenu a row's name is short (*UP*, *Nose up*, *Level button*); the phone's say whose they are (*Layout A: UP*, *Tilt: nose up*, *Tilt: level button*). Lite shows the same tree, its rows locked and *Reset to defaults* marked *Premium*, in buttons mode with layout A.
+- *Fire* (#60) sits with the weapons' rows, before *Shot range* and *Own bullets hit ship*, and is never hidden: it acts in both control modes, on whichever button fires. Lite shows it `Single · Premium`, Premium's default and the way Lite fires.
 - *Shot range*'s values read `0.5 × radius`, `1 × radius`, `1.5 × radius` and `2 × radius` on the watch and the phone: R is this document's unit, not a word a player knows (#56).
 - *Reset best score* follows the settings, before *About*: an action, not a setting of §16.1, so it is in no table and not on the phone. Its sub-label is the best score as it stands, the game in progress's once it beats the stored one (the stored one on the title and game-over screens), *Best 340*, in the game-over screen's words, and it is live in every edition, Lite included (§14).
 - The phone's settings are a flat list that cannot hide rows or follow the current layout, so it has every row of §16.1, in its order: control mode, layout, each layout's buttons with its reset, the level and fire buttons, nose up, then the rest. There, too, the assists act only with *Auto mode* on. Where a setting cannot act, a layout's *reset* is a list the player sets to *reset*: the game applies it when it reads the settings, and sets it back to *keep*. The watch shows no reset rows; it has *Reset to defaults*.
@@ -1105,7 +1115,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 
 ### A.9 Lite fixed values
 
-layout A, steer buttons, thrust kick, kickTiming release, headings 32, shake off, range 1.5, selfShoot off, autoMode on, autoShoot off, autoRotate off, autoThrust off, shield off, asteroids on, astHits pass, difficulty speed, drag arcade. Auto mode on is what Lite's menu shows (§16.3); with every assist off, and no autopilot in Lite, no assist acts.
+layout A, steer buttons, thrust kick, kickTiming release, headings 32, shake off, fireMode single, range 1.5, selfShoot off, autoMode on, autoShoot off, autoRotate off, autoThrust off, shield off, asteroids on, astHits pass, difficulty speed, drag arcade. Auto mode on is what Lite's menu shows (§16.3); with every assist off, and no autopilot in Lite, no assist acts.
 
 ## 22. Appendix B. Algorithms
 

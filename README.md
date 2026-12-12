@@ -28,22 +28,31 @@ In Premium each layout is a preset: any of its buttons can be changed to *Turn l
 press and fire has no autofire; a turn on START is a step a press too. Holds keep turning and firing
 on DOWN and BACK.
 
+Premium's *Fire* setting is how to keep firing without a hold. *Single*, the default and Lite's, is
+the table's: a shot a press, and a hold keeps firing. *Continuous*: a press on the fire button, any
+button that fires in any layout, switches continuous fire on, a shot at once and then one every
+0.22 s; the next press switches it off. On UP it comes on when a short press is let go, so that a
+long UP still opens the menu without firing. Pausing, losing the ship, a new game, a shake or a
+change of settings switch it off too; a new wave does not. A tap of the screen in tilt and tap mode
+stays a single shot.
+
 The watch's own hot keys come before the game, and a game cannot turn them off. If holding DOWN or
 START, or pressing two buttons together, does something else on your watch (Do Not Disturb, the
 controls menu, the lock, the touch screen), turn that hot key off in the watch's settings while you
 play: layout A's autofire needs a long DOWN that does nothing else, and those of layouts C and D a
-long START. If DOWN and START together lock your watch, turning with DOWN while firing with START in
-layouts C and D locks it too. The touch screen is off during a game, except with Premium's tilt
-steering, which fires by a tap.
+long START; or, in Premium, set *Fire* to *Continuous*, which needs no hold. If DOWN and START
+together lock your watch, turning with DOWN while firing with START in layouts C and D locks it too.
+The touch screen is off during a game, except with Premium's tilt steering, which fires by a tap.
 
 Premium has a second control mode, *Tilt and tap*: tilt the watch to turn, tip it away from you to
 thrust and towards you to brake, and tap the screen to fire. *Nose up* can make tipping it towards
 you fire instead, as a held fire button does, with no brake. The layout is not used then. One button
 levels, START unless you choose another: a press takes the way you hold the watch now as level, so
 that the ship keeps still there. One button fires, DOWN unless you choose another; hold it to keep
-firing, except on UP. The other two do nothing, though a long UP still opens the menu. On the watch,
-*Settings*, *Control mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has
-that mode's settings.
+firing, except on UP; with *Fire* at *Continuous*, a press starts firing and the next stops it. The
+other two do nothing, though a long UP still opens the menu. On the watch, *Settings*, *Control
+mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has that mode's
+settings.
 
 Hold UP on the title or game-over screen for the menu there too: *Settings*, *About* and *Quit*,
 without starting a game. BACK goes back to the screen.
@@ -56,8 +65,8 @@ and raises it as you play on.
 ## Editions
 
 **Lite** is the game. **Premium** adds a shield, rocks that bounce off each other, steering by tilt,
-shaking the watch for a new layout, three assists, and a setting for each of these and more. Both are
-built from this repository.
+shaking the watch for a new layout, three assists, *Fire* (continuous fire, a press to start and one
+to stop), and a setting for each of these and more. Both are built from this repository.
 
 ## Documentation
 

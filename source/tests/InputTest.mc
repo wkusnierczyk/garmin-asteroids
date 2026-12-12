@@ -289,6 +289,151 @@ class InputTest {
         return true;
     }
 
+    // Continuous fire (6.4, #60): a press switches it on with a shot at once, the shots follow every
+    // AUTOFIRE within the bullet limit, a hold adds nothing, and the next press switches it off.
+    (:test)
+    static function continuousFireTogglesOnAPress(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.continuousFire = true;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_DOWN, 0);
+        Check.equal(g.w.bullets, 1, "a shot at once");
+        Test.assertMessage(g.fireOn, "switched on");
+        Test.assertMessage(!g.heldFire, "the hold adds nothing");
+        Check.run(g, 21, 0.01);
+        Check.equal(g.w.bullets, 1, "none before 0.22 s");
+        Check.run(g, 2, 0.01);
+        Check.equal(g.w.bullets, 2, "the next at 0.22 s, the button still down");
+        input.released(WatchUi.KEY_DOWN, 230);
+        Test.assertMessage(g.fireOn, "let go: still on");
+        Check.run(g, 25, 0.01);
+        Check.equal(g.w.bullets, 3, "and every 0.22 s");
+        Check.run(g, 50, 0.01);
+        Check.equal(g.w.bullets, 4, "four in flight at most");
+        input.pressed(WatchUi.KEY_DOWN, 2000);
+        Test.assertMessage(!g.fireOn, "the next press switches it off");
+        input.released(WatchUi.KEY_DOWN, 2100);
+        Check.run(g, 200, 0.01);
+        Check.equal(g.w.bullets, 0, "no more shots, the last ones gone");
+        // Single, the default: a press fires a shot and switches nothing on.
+        g.configure(new Config());
+        input.pressed(WatchUi.KEY_DOWN, 5000);
+        Check.equal(g.w.bullets, 1, "single: a shot");
+        Test.assertMessage(!g.fireOn && g.heldFire, "single: the hold autofires");
+        input.released(WatchUi.KEY_DOWN, 5100);
+        return true;
+    }
+
+    // Continuous fire is a fire button the game holds: it goes when the held buttons go (6.4, #60).
+    // Off on a pause, a lost ship, a new game and a change of settings; a wave keeps it; a press while
+    // the ship is down switches nothing on.
+    (:test)
+    static function continuousFireStopsWhereItShould(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.continuousFire = true;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_DOWN, 0);
+        input.released(WatchUi.KEY_DOWN, 100);
+        Test.assert(g.fireOn);
+        // A wave starts: it stays on.
+        g.waveT = 0.01;
+        g.update(0.05);
+        Test.assertMessage(g.wave == 1 && g.fireOn, "a wave keeps it");
+        // The pause menu, a long UP.
+        input.pressed(WatchUi.KEY_UP, 1000);
+        Test.assert(input.menu());
+        Test.assertMessage(!g.fireOn, "the pause menu");
+        input.released(WatchUi.KEY_UP, 1700);
+        input.pressed(WatchUi.KEY_DOWN, 2000);
+        input.released(WatchUi.KEY_DOWN, 2100);
+        Test.assert(g.fireOn);
+        // The view hidden, by the menu or another screen.
+        input.release();
+        Test.assertMessage(!g.fireOn, "the view hidden");
+        input.pressed(WatchUi.KEY_DOWN, 3000);
+        input.released(WatchUi.KEY_DOWN, 3100);
+        g.killShip();
+        Test.assertMessage(!g.fireOn, "a lost ship");
+        input.pressed(WatchUi.KEY_DOWN, 4000);
+        input.released(WatchUi.KEY_DOWN, 4100);
+        Test.assertMessage(!g.fireOn, "a press while the ship is down");
+        // The last life lost: game over, with it off; a new game starts with it off.
+        g.lives = 1;
+        Check.run(g, 40, 0.05);
+        Test.assert(g.state == Game.PLAY);
+        input.pressed(WatchUi.KEY_DOWN, 6000);
+        input.released(WatchUi.KEY_DOWN, 6100);
+        Test.assert(g.fireOn);
+        g.killShip();
+        Check.run(g, 40, 0.05);
+        Test.assertMessage(g.state == Game.OVER && !g.fireOn, "game over");
+        g.newGame();
+        Test.assertMessage(!g.fireOn, "a new game");
+        input.pressed(WatchUi.KEY_DOWN, 8000);
+        input.released(WatchUi.KEY_DOWN, 8100);
+        g.configure(cfg);
+        Test.assertMessage(!g.fireOn, "a change of settings");
+        return true;
+    }
+
+    // Continuous fire governs whichever button fires (6.4, #60): on UP, where a long press opens the
+    // menu, a short press switches it on at its release and a press switches it off; tilt and tap
+    // mode's fire button too, and the tap stays a single shot.
+    (:test)
+    static function continuousFireOnAnyFireButton(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.continuousFire = true;
+        cfg.buttons = [Input.FIRE, Input.RIGHT, Input.LEFT, Input.KICK] as Array<Number>;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        // A long UP opens the menu and fires nothing on the way, though held 0.6 s.
+        input.pressed(WatchUi.KEY_UP, 0);
+        Test.assertMessage(!g.fireOn, "not on UP's press");
+        Check.run(g, 12, 0.05);
+        Check.equal(g.w.bullets, 0, "nothing while UP is held");
+        Test.assert(input.menu());
+        input.released(WatchUi.KEY_UP, 700);
+        Test.assertMessage(!g.fireOn, "the menu came: not on");
+        Check.equal(g.w.bullets, 0, "no shot from the long UP");
+        // A short UP: on at its release, with a shot.
+        input.pressed(WatchUi.KEY_UP, 1000);
+        Check.equal(g.w.bullets, 0, "nothing on the press");
+        input.released(WatchUi.KEY_UP, 1100);
+        Test.assertMessage(g.fireOn, "a short UP switched it on at its release");
+        Check.equal(g.w.bullets, 1, "with a shot");
+        Check.run(g, 5, 0.05);
+        Check.equal(g.w.bullets, 2, "UP's continuous fire");
+        input.pressed(WatchUi.KEY_UP, 2000);
+        Test.assertMessage(!g.fireOn, "a press while on switches it off, on the press");
+        input.released(WatchUi.KEY_UP, 2100);
+        Test.assertMessage(!g.fireOn, "and its release leaves it off");
+        // A press of 0.4 s or longer is no short UP, even if the menu never came.
+        input.pressed(WatchUi.KEY_UP, 3000);
+        input.released(WatchUi.KEY_UP, 3500);
+        Test.assertMessage(!g.fireOn, "too long for a short UP");
+        // Tilt and tap mode: the fire button, DOWN.
+        var tilt = new Config();
+        tilt.tilt = true;
+        tilt.continuousFire = true;
+        g = Check.emptyGame(tilt);
+        input = new Input(g);
+        input.tap();
+        Check.equal(g.w.bullets, 1, "the tap fires a shot");
+        Test.assertMessage(!g.fireOn, "and switches nothing on");
+        Check.run(g, 5, 0.05);
+        input.pressed(WatchUi.KEY_DOWN, 1000);
+        input.released(WatchUi.KEY_DOWN, 1100);
+        Check.equal(g.w.bullets, 2, "the fire button fired");
+        Test.assertMessage(g.fireOn, "and switched it on");
+        Check.run(g, 5, 0.05);
+        Check.equal(g.w.bullets, 3, "continuous fire in tilt and tap mode");
+        input.pressed(WatchUi.KEY_ENTER, 2000);
+        Test.assertMessage(g.fireOn, "the level button leaves it on");
+        return true;
+    }
+
     // Both rotate buttons together are no chord: in layout B, DOWN and START are the watch's lock
     // (design/DESIGN.md, 6.1). Each press turns its step, and the shield stays down.
     (:test)

@@ -723,6 +723,39 @@ from all of them: a turn is held while any of its buttons is, and keeps turning 
 DOWN or BACK. An action on two buttons then works on both, and letting go of one does not cancel the
 other.
 
+That a long START is the watch's is why Premium has *Fire* at *Continuous*
+([design 6.4](../design/DESIGN.md#64-fire)): a press on the fire button switches continuous fire on,
+and the next off. It is a latch, `Game.fireOn`, which the press toggles instead of holding fire, and
+the frame reads it as one more held fire button, through the same `AUTOFIRE` gate as the others.
+`Input.pressed`:
+
+<!-- snippet: source/Input.mc -->
+```monkey-c
+if (action == FIRE && _g.cfg.continuousFire) {
+    // A press switches continuous fire on, with a shot at once, and the next press off; on
+    // any button that fires (6.4). Not while the ship is down. On UP it comes on at the
+    // release of a short press, as the kick does: a long UP opens the menu, and must not
+    // fire on the way.
+    if (alive && _g.fireOn) {
+        _g.fireOn = false;
+    } else if (alive && key == WatchUi.KEY_UP) {
+        _upFireAt = now;
+    } else if (alive) {
+        startFiring();
+    }
+    return true;
+}
+```
+
+On UP the press only notes its time, and the release switches it on if the press was short and no
+menu came in between (`release`, which the menu calls, forgets the time), the way a kick on UP tells a
+tap from the menu ([section 12](#12-the-long-up)). Switched on at the press, a long UP would fire twice on its way to the
+menu.
+
+Because it is a held button, it goes where the held buttons go: `Game.clearHeld` clears it with
+them, so the pause menu, a lost ship, a new game, a shake and a change of settings each switch it off,
+and nothing else has to remember to.
+
 ### BACK, and leaving the app
 
 An event handler that returns `false` passes the event on to the system, and for BACK the system's

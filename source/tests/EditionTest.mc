@@ -17,5 +17,7 @@ function editionIsLite(logger as Test.Logger) as Boolean {
     Test.assert(cfg.headings == 32 && cfg.range == 1.5 && cfg.tau == 1.5 && cfg.shield == 0);
     Test.assert(cfg.rocks && cfg.rockHits == Config.PASS && cfg.ramped);
     Test.assert(!cfg.selfShoot && !cfg.autoShoot && !cfg.autoRotate && !cfg.autoThrust);
+    // Fire is single: no continuous fire, a hold on DOWN autofires (6.4).
+    Test.assert(!cfg.continuousFire);
     return true;
 }

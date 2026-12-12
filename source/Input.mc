@@ -23,6 +23,8 @@ class Input {
     private var _g as Game;
     // When UP went down, while a release may still kick.
     private var _upAt as Number? = null;
+    // When UP went down, while its release may switch continuous fire on (6.4).
+    private var _upFireAt as Number? = null;
     // UP is down and has kicked, and the menu would undo it.
     private var _kicked as Boolean = false;
     // UP is down and has turned the ship by this step, which the menu turns back.
@@ -66,7 +68,7 @@ class Input {
 
     // The game's held state, from every button that is down: a turn is held while any of its
     // buttons is, and keeps turning while one of them is DOWN or BACK (6.3); fire autofires while
-    // a button off UP holds it.
+    // a button off UP holds it, unless fire is continuous, where a hold adds nothing (6.4).
     private function sync() as Void {
         var left = false;
         var right = false;
@@ -85,7 +87,7 @@ class Input {
             } else if (action == RIGHT) {
                 right = true;
                 holdsRight = holdsRight || holds;
-            } else if (action == FIRE && b != 0) {
+            } else if (action == FIRE && b != 0 && !_g.cfg.continuousFire) {
                 fire = true;
             }
         }
@@ -134,6 +136,20 @@ class Input {
         // No autofire on UP, whose long press opens the menu, and only DOWN and BACK keep turning,
         // a long START being the watch's controls (6.2, 6.3): sync() knows.
         sync();
+        if (action == FIRE && _g.cfg.continuousFire) {
+            // A press switches continuous fire on, with a shot at once, and the next press off; on
+            // any button that fires (6.4). Not while the ship is down. On UP it comes on at the
+            // release of a short press, as the kick does: a long UP opens the menu, and must not
+            // fire on the way.
+            if (alive && _g.fireOn) {
+                _g.fireOn = false;
+            } else if (alive && key == WatchUi.KEY_UP) {
+                _upFireAt = now;
+            } else if (alive) {
+                startFiring();
+            }
+            return true;
+        }
         if (action == FIRE) {
             _g.fire(Game.MIN_SHOT);
             return true;
@@ -167,8 +183,22 @@ class Input {
                 _g.kick();
             }
         }
+        // Continuous fire on UP comes on at a short press's release, with no menu since (6.4).
+        if (action == FIRE && key == WatchUi.KEY_UP) {
+            var fireAt = _upFireAt;
+            _upFireAt = null;
+            if (fireAt != null && now - fireAt < SHORT_TAP && _g.state == Game.PLAY) {
+                startFiring();
+            }
+        }
         sync();
         return action != NONE && _g.playing();
+    }
+
+    // Continuous fire on, with a shot at once.
+    private function startFiring() as Void {
+        _g.fireOn = true;
+        _g.fire(Game.MIN_SHOT);
     }
 
     // The whole key event.
@@ -225,6 +255,7 @@ class Input {
     // Every button let go, as far as the game knows: the menu or another screen took over.
     function release() as Void {
         _upAt = null;
+        _upFireAt = null;
         _kicked = false;
         _upTurned = 0;
         for (var b = 0; b < _down.size(); b++) {

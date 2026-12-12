@@ -55,6 +55,7 @@ class PremiumConfig extends Config {
         kickOnPress = read("kickTiming", 2) == 1;
         headings = HEADINGS[read("headings", 3)];
         shake = read("shake", 2) == 1;
+        continuousFire = read("fireMode", 2) == 1;
         range = RANGES[read("range", 4)];
         selfShoot = read("selfShoot", 2) == 1;
         // The assists act only with Auto mode on; off, each keeps its own setting (13, #56).

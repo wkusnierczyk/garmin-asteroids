@@ -79,6 +79,9 @@ class Game {
     var holdsLeft as Boolean = false;
     var holdsRight as Boolean = false;
     var heldFire as Boolean = false;
+    // Continuous fire is on (6.4): a fire button the game holds for the player, so it goes as the
+    // held buttons go, on a pause, a lost ship, a new game, a shake or a change of settings.
+    var fireOn as Boolean = false;
     private var _holdT as Float = 0.0;
     private var _rotAcc as Float = 0.0;
     private var _lastTurn as Number = 0;
@@ -225,6 +228,7 @@ class Game {
         holdsLeft = false;
         holdsRight = false;
         heldFire = false;
+        fireOn = false;
     }
 
     // One step of the heading, 1 clockwise or -1.
@@ -355,7 +359,7 @@ class Game {
                 }
             }
         }
-        if (heldFire) {
+        if (heldFire || fireOn) {
             fire(AUTOFIRE);
         }
         pilot.step(self, dt, turn);
