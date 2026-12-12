@@ -14,9 +14,15 @@ non-blank line of the block may lack the same leading whitespace its line in the
 blank line in the block matches only a blank line in the file. Nothing else may differ: no line
 left out, none added, none reworded, no "..." for elided lines (quote two snippets instead).
 
-A marker with no block after it, an empty or unclosed block, a path outside the repository or
-missing, and a block not found in its file are each a failure, named by the marker's line in DOC
-and its path. Exit 0 when every snippet matches, 1 otherwise. Pure Python, no SDK.
+Every block of code must be a snippet. A fenced block without a marker is allowed only with no info
+string, or with the info string text or mermaid: diagrams and formulas, which quote no file. A block
+in any other language without a marker fails, so a quote cannot go unchecked by leaving its marker
+out.
+
+These fail, each named by its line in DOC: a line that looks like a marker (<!-- snip...) but does not
+parse as one; a marker with no block after it; an empty or unclosed block; a path outside the
+repository or missing; a block not found in its file; an unmarked block in a programming language.
+Exit 0 when all is well, 1 otherwise. Pure Python, no SDK.
 """
 import re
 import sys
@@ -25,39 +31,60 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 DOC = 'docs/how-it-works.md'
 MARKER = re.compile(r'^\s*<!--\s*snippet:\s*(\S+)\s*-->\s*$')
-FENCE = re.compile(r'^(\s*)(`{3,}|~{3,})')
+LOOKS_LIKE_MARKER = re.compile(r'<!--\s*snip', re.IGNORECASE)
+FENCE = re.compile(r'^(\s*)(`{3,}|~{3,})(.*)$')
+# What a block without a marker may be: plain, or a diagram.
+UNMARKED = {'', 'text', 'mermaid'}
+NO_BLOCK = 'no fenced code block follows the marker'
 
 
-def snippets(lines):
-    """Each marker's (line number, path, block lines or None, problem or None)."""
+def blocks(lines):
+    """Each marker and each fenced block, in order, as (kind, line, path, info, block, problem).
+
+    kind is 'snippet' for a marker and its block, 'block' for a block without a marker, and 'bad'
+    for a line that looks like a marker but does not parse. The lines inside a block are skipped.
+    """
     found = []
+    marker = None
     i = 0
     while i < len(lines):
-        m = MARKER.match(lines[i])
-        if not m:
+        line = lines[i]
+        m = MARKER.match(line)
+        if m:
+            if marker:
+                found.append(('snippet', marker[0], marker[1], None, None, NO_BLOCK))
+            marker = (i + 1, m.group(1))
             i += 1
             continue
-        at, path = i + 1, m.group(1)
-        j = i + 1
-        while j < len(lines) and not lines[j].strip():
-            j += 1
-        fence = FENCE.match(lines[j]) if j < len(lines) else None
-        if not fence:
-            found.append((at, path, None, 'no fenced code block follows the marker'))
-            i = j
+        if LOOKS_LIKE_MARKER.search(line):
+            found.append(('bad', i + 1, None, None, None,
+                          'looks like a snippet marker but is not "<!-- snippet: PATH -->"'))
+            i += 1
             continue
-        indent, mark = fence.group(1), fence.group(2)
+        fence = FENCE.match(line)
+        if not fence:
+            if line.strip() and marker:
+                found.append(('snippet', marker[0], marker[1], None, None, NO_BLOCK))
+                marker = None
+            i += 1
+            continue
+        indent, mark, info = fence.group(1), fence.group(2), fence.group(3).strip()
         close = re.compile(r'^\s*' + re.escape(mark[0]) + '{' + str(len(mark)) + r',}\s*$')
-        k = j + 1
+        k = i + 1
         while k < len(lines) and not close.match(lines[k]):
             k += 1
+        kind, at, path = ('snippet', marker[0], marker[1]) if marker else ('block', i + 1, None)
+        marker = None
         if k >= len(lines):
-            found.append((at, path, None, 'its code block is not closed'))
+            found.append((kind, at, path, info, None, 'its code block is not closed'))
             break
         # A block inside a list item is indented with its fence: that indent is the document's.
-        block = [ln[len(indent):] if ln.startswith(indent) else ln.lstrip() for ln in lines[j + 1:k]]
-        found.append((at, path, block, None if any(b.strip() for b in block) else 'its code block is empty'))
+        block = [ln[len(indent):] if ln.startswith(indent) else ln.lstrip() for ln in lines[i + 1:k]]
+        empty = kind == 'snippet' and not any(b.strip() for b in block)
+        found.append((kind, at, path, info, block, 'its code block is empty' if empty else None))
         i = k + 1
+    if marker:
+        found.append(('snippet', marker[0], marker[1], None, None, NO_BLOCK))
     return found
 
 
@@ -88,11 +115,18 @@ def contains(block, text):
 
 
 def check(doc, repo=REPO):
-    """The failures, as messages."""
+    """The failures, as messages, and the number of snippets."""
     fail = []
-    lines = doc.read_text(encoding='utf-8').splitlines()
-    found = snippets(lines)
-    for at, path, block, problem in found:
+    found = blocks(doc.read_text(encoding='utf-8').splitlines())
+    for kind, at, path, info, block, problem in found:
+        if kind != 'snippet':
+            lang = info.split()[0].lower() if info else ''
+            if problem:
+                fail.append(f'{doc.name}:{at}: {problem}')
+            elif kind == 'block' and lang not in UNMARKED:
+                fail.append(f'{doc.name}:{at}: a {lang} block without a snippet marker: name the file it '
+                            f'quotes, or make it a text or mermaid block if it quotes none')
+            continue
         where = f'{doc.name}:{at} ({path})'
         if problem:
             fail.append(f'{where}: {problem}')
@@ -107,7 +141,7 @@ def check(doc, repo=REPO):
         if not contains(block, source.read_text(encoding='utf-8').splitlines()):
             first = next(b.strip() for b in block if b.strip())
             fail.append(f'{where}: not found in the file as a contiguous run of lines; it starts "{first}"')
-    return fail, len(found)
+    return fail, sum(1 for f in found if f[0] == 'snippet')
 
 
 def main(argv):
@@ -119,9 +153,10 @@ def main(argv):
     for msg in fail:
         print(f'  FAIL  {msg}')
     if fail:
-        print(f'Snippets: {len(fail)} of {count} do not match their files. Copy them again, verbatim.')
+        print(f'Snippets: {len(fail)} problem(s) in {doc.name}, which quotes {count}. Copy a snippet again, '
+              f'verbatim, from its file.')
         return 1
-    print(f'Snippets: all {count} in {doc.name} match their files.')
+    print(f'Snippets: all {count} in {doc.name} match their files, and every block of code is one.')
     return 0
 
 

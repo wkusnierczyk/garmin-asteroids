@@ -143,7 +143,8 @@ code, with snippets of its most interesting parts.
 
 Each snippet there is marked with the file it is quoted from (`<!-- snippet: source/Game.mc -->`), and
 `make check-snippets` fails when a snippet is no longer in its file, verbatim: copy it again from the
-file when the code changes, or pick another part.
+file when the code changes, or pick another part. It also fails on a block of code with no marker;
+a diagram or a formula goes in a plain, `text` or `mermaid` block, which needs none.
 
 ## The instruments
 

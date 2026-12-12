@@ -10,10 +10,13 @@ how the code is tested and kept within the watch's limits.
 authoritative. This page explains how the code does it, and why a watch makes it look the way it does.
 Where a section realises a part of the design, it links to it.
 
-Every code block here is quoted verbatim from the file named above it, and names the function it comes
-from. `make check` runs [`tools/check-snippets.py`](../tools/check-snippets.py), which fails when a
-quoted block no longer appears in its file, so this page cannot drift from the code without the build
-saying so. Function names are given instead of line numbers, which drift.
+Every block of code here is quoted verbatim from a file of the repository, which a marker above it
+names, and the text before it names the function. `make check` runs
+[`tools/check-snippets.py`](../tools/check-snippets.py), which fails when a quoted block no longer
+appears in its file, when a marker does not parse, and when a block in a programming language has no
+marker; only diagrams and formulas, in plain, `text` or `mermaid` blocks, go unmarked. So the quotes
+cannot drift from the code without the build saying so. Function names are given instead of line
+numbers, which drift.
 
 ## Contents
 
@@ -44,11 +47,11 @@ them. Keep these in mind; the sections below keep coming back to them.
 
 | Limit | What it means here |
 |---|---|
-| The watchdog | The virtual machine stops an app whose single call runs more than a set number of bytecode instructions: 240,000 on most watches, 120,000 on the Forerunner 255 and 255S. A frame of the game is one call, so the busiest frame has to fit. |
-| Memory | A device app gets 512 KB or more on every listed watch, code included. A garbage collection during play is a visible stutter. |
+| The watchdog | The virtual machine stops an app whose single call runs more than a set number of bytecode instructions: 240,000 on most watches, 120,000 on the Forerunner 255 and 255S. A frame of the game is two calls, the timer's, which updates the game, and the view's `onUpdate`, which draws it; each is counted on its own, and the busiest of each has to fit. |
+| Memory | A device app gets 512 KB or more on every listed watch, code included. |
 | The timer | `Timer.Timer` fires every 50 ms at best, and it jitters. The game runs at 20 frames a second, and no two frames need be the same length. |
-| Floating point | Monkey C's `Float` is 32 bits, and `Math.sin` or `Math.sqrt` is a call, which costs many more instructions than an addition. |
-| Input | Five buttons, each with firmware behaviour of its own: a long press of UP is the system's menu, some combinations are the watch's hot keys, and LIGHT never reaches the app. |
+| Floating point | Monkey C's `Float` is 32 bits: about seven significant digits, which matters when the watch is compared with a simulator that counts in 64-bit doubles. |
+| Input | Five buttons, each with firmware behaviour of its own: the firmware turns a long press of UP into an `onMenu` event, a long START opens the watch's own controls, some combinations are the watch's hot keys, and LIGHT never reaches the app. |
 
 What the design records as *(proved)* was measured on the owner's watch, with the SDK version and the
 date, rather than assumed from the documentation. Several of the choices below exist because a
@@ -117,15 +120,18 @@ on once a second through `Feedback.light`, which reports whether the watch still
 burn-in protection throws after about a minute, and the game stops asking.
 
 `requestUpdate` asks the system to call the view's `onUpdate`, where `Render.draw` clears the screen
-and draws everything again. On an AMOLED screen a full redraw at 20 frames a second is clean, so there
-is no dirty-rectangle bookkeeping.
+and draws everything again, on every screen: there is no dirty-rectangle bookkeeping. On AMOLED the
+full redraw at 20 frames a second is clean; on the 64-colour MIP screens the slow pixels leave visible
+trails, which the high-contrast palette keeps playable ([design 3.2](../design/DESIGN.md#32-display-classes)).
 
 ### The update order
 
 `Game.update` runs one step in a fixed order ([design 7.3](../design/DESIGN.md#73-integration)), the
 same as the browser simulator's, which the golden tests hold it to. First the wrist sensors and a
 pending shake, then the ship (`Game.steer`: rotation, held fire, the autopilot, tilt, drag, motion and
-wrap), then the timers, and then the rocks and bullets move. The collisions come last. `Game.update`:
+wrap), then the timers, and then the rocks and bullets move. The collisions follow, and last the
+clean-up: the pools are compacted, the sparks move, and `advance` runs the explosion's clock and the
+next wave. `Game.update` from the collisions on:
 
 <!-- snippet: source/Game.mc -->
 ```monkey-c
@@ -163,10 +169,17 @@ are seams ([section 17](#17-editions-and-seams)): in Lite each is an object whos
 
 ## 4. Memory that never moves
 
-A garbage collection during play is a visible stutter, so the game allocates nothing once a game is
-under way ([design 4.1](../design/DESIGN.md#41-principles)). Every rock, bullet and particle lives in
-pools made when the app starts: parallel arrays of plain values, one per field, with a live count.
-`World`, the rocks' fields:
+The design asks for no allocation per frame ([design 4.1](../design/DESIGN.md#41-principles)). Monkey C
+frees an object by reference counting, as soon as the last reference to it goes: the SDK's
+[*Objects and Memory*](https://developer.garmin.com/connect-iq/monkey-c/objects-and-memory/) page,
+`doc/docs/Monkey_C/Objects_and_Memory.html` in the SDK. So there is no collector to pause play, and the
+garmin-playbook measured per-glyph allocation in a watch face's draw at 1.1 % of the frame
+(`reference/performance.md`).
+
+The rule stands as the code's choice. What a game needs is made once, so the memory the device gate
+measures is the game's whole need, and a frame's work is arithmetic on arrays. Every rock, bullet and
+particle lives in pools made when the app starts: parallel arrays of plain values, one per field, with a
+live count. `World`, the rocks' fields:
 
 <!-- snippet: source/World.mc -->
 ```monkey-c
@@ -183,9 +196,9 @@ var aseed as Array<Number> = numbers(ROCK_SLOTS);
 var adead as Array<Boolean> = flags(ROCK_SLOTS);
 ```
 
-Parallel arrays rather than a `Rock` object per rock for two reasons. An object per rock would be
-allocated at every split and collected at every hit. And every object carries a cost of its own beyond
-its fields, where an array of `Float` holds only the values.
+Parallel arrays rather than a `Rock` object per rock: an object per rock would be made at every split
+and freed at every hit, and the pools keep the rocks' memory the same from the first frame to the
+last.
 
 Adding to a pool writes at index `rocks` and counts up. Removing is two steps: a hit only marks a rock
 `adead`, and `World.compact`, once per frame, copies the live rocks down over the dead ones, keeping
@@ -207,7 +220,8 @@ function kick() as Void {
 ```
 
 `ShipShape.flame` rewrites two values of one array instead of making a new one each frame, and `Render`
-turns the score into text only when it changes.
+turns the score into text only when it changes. Some allocation is left, outside the frame's routine: a
+new score's text, and two shake detectors each time play resumes (`Motion.run`).
 
 ## 5. The round world
 
@@ -331,10 +345,11 @@ function wrap(h as Number) as Number {
 
 A heading is an integer `h`, and its direction is `(dx[h], dy[h])`. Angles run clockwise from straight
 up, so the direction of an angle a is (sin a, −cos a), which is why the second table starts a quarter
-turn back. Monkey C's `%` keeps the sign of its left operand, so `wrap` adds `count` back to a negative
-remainder.
+turn back. A step back from heading 0 gives a negative `h`, and `%` of a negative number is negative, so
+`wrap` adds `count` back.
 
-For the angles that are not headings, a rock's spin and a spark's direction, `Trig.SIN` holds 256
+For the angles that are not headings, a rock's rotation (`arot`, which its spin advances) and a
+spark's direction, `Trig.SIN` holds 256
 steps of a whole turn. 256 is a power of two, so an angle in steps wraps with a mask, `& Trig.MASK`,
 instead of a division, and the cosine of step i is `SIN[(i + QUARTER) & MASK]`.
 
@@ -379,8 +394,8 @@ and never breaks a golden test.
 
 `Render.drawRocks` steps the rock's seed through the same recurrence once per vertex and takes 8 of its
 bits as the vertex's share of the radius, 0.72 to 1.05. The rotation and the radius are folded into one
-sine and one cosine per rock, so each vertex is two multiplications and two additions from the
-unrotated direction tables `Outline.DX` and `Outline.DY`. `Render.drawRocks`, the loop over one rock's
+sine and one cosine per rock, so each vertex is six multiplications and four additions from the
+unrotated direction tables `Outline.DX` and `Outline.DY`, and no sine of its own. `Render.drawRocks`, the loop over one rock's
 vertices:
 
 <!-- snippet: source/Render.mc -->
@@ -405,9 +420,10 @@ dc.drawLine(x1, y1, x0, y0);
 ```
 
 `Outline.next` and `Outline.share` say the same in named functions, and the loop writes them out
-instead of calling them. A function call is a good number of bytecode instructions, and this loop runs
-352 times a frame with 32 rocks on the screen. On a watch that trade is worth making in the few loops
-that run that often, and nowhere else ([section 19](#19-the-watchdog-and-the-device-gate)).
+instead of calling them, as the comment says, because the loop runs for every vertex of every rock in
+every frame: 352 times with 32 rocks on the screen. That is a choice the code makes in the few loops that
+run that often, and nowhere else; the device gate, not a measurement of each such choice, is what shows
+the frame fits ([section 19](#19-the-watchdog-and-the-device-gate)).
 
 ## 8. Waves and the speed budget
 
@@ -522,9 +538,9 @@ for (var j = i + 1; j < count; j++) {
 }
 ```
 
-The arrays are copied into locals before the loop (`var ax = w.ax;` and so on), because a local is
-cheaper to reach than a member of another object. Most pairs are far apart along x alone, so the loop
-compares `dx` with the contact distance before it computes `dy` or any product. Only pairs that touch
+The arrays are copied into locals before the loop (`var ax = w.ax;` and so on), so the inner loop reads
+a local rather than a member of another object 496 times over. Most pairs are far apart along x alone,
+so the loop compares `dx` with the contact distance before it computes `dy` or any product. Only pairs that touch
 reach `bounce`, and only there is a square root taken.
 
 The bounce is an elastic impulse along the line between the centres, with mass proportional to r²: the
@@ -647,7 +663,7 @@ a test calls `pressed(key, now)` with any time it likes.
 
 `Input` never hands the game a key. It turns each key into an action by the button layout, and the game
 reads only actions. A layout gives each of UP, START, DOWN and BACK one of four choices, and Premium has
-three of them, A, B and C, each a preset the player can change
+four of them, A, B, C and D, each a preset the player can change
 ([design 6.2](../design/DESIGN.md#62-bindings)). `Layouts`:
 
 <!-- snippet: source/Layouts.mc -->
@@ -660,12 +676,14 @@ const CHOICES = [1, 2, 4, 3] as Array<Number>;
 const DEFAULTS = [
     [0, 1, 3, 2],
     [2, 1, 0, 3],
-    [2, 3, 0, 1]
+    [2, 3, 0, 1],
+    [1, 3, 0, 2]
 ] as Array<Array<Number>>;
 ```
 
 Each button's setting stores a choice, an index into `CHOICES`. `PremiumConfig` reads the four of the
-current layout into `Config.buttons`, and Lite's `Config` has layout A's defaults, fixed. In tilt and
+current layout into `Config.buttons`, and Lite's `Config` has layout A's defaults, fixed. Layout D,
+for one, puts the right turn on UP and the left on DOWN, fire on START and the kick on BACK. In tilt and
 tap mode there is no layout at all: one button levels, one fires, and the other two do nothing.
 `Input.actionAt`:
 
@@ -690,8 +708,8 @@ private function actionAt(button as Number) as Number {
 
 What a button does when held depends on the button, not on its action, because the firmware has
 already claimed some long presses ([design 6.1](../design/DESIGN.md#61-firmware-event-model), measured
-on the owner's watch). A long UP opens the system menu after about 0.6 s. A long START opens the watch's
-controls menu and takes the screen. A long DOWN may be the player's Do Not Disturb hot key, but the
+on the owner's watch). A long UP comes to the game as `onMenu` after about 0.6 s, and the game opens
+its own menu. A long START opens the watch's controls menu and takes the screen. A long DOWN may be the player's Do Not Disturb hot key, but the
 game still gets the key. So:
 
 | Button | A turn, held | Fire, held |
@@ -736,8 +754,8 @@ It switches only while the game has the screen: called from the view's `onHide`,
 
 ## 12. The long UP
 
-UP does two things. A long press opens the menu, the only way to pause, and in layouts B and C a short
-tap kicks. The firmware sends the press at once and `onMenu` only about 0.6 s later, so on the press the
+UP does two things. A long press opens the menu, the only way to pause, and when the layout puts thrust
+on UP, as B and C do by default, a short tap kicks. The firmware sends the press at once and `onMenu` only about 0.6 s later, so on the press the
 game cannot know which one it is ([design 6.5](../design/DESIGN.md#65-kick-timing-on-up)). There are
 two answers, a setting in Premium:
 
@@ -770,8 +788,9 @@ if (action == KICK) {
 }
 ```
 
-When the long press arrives, `Input.menu` takes back whatever the press did. In layout A, UP turns the
-ship, so the press that opens the menu turned it a step, and pausing must not change the heading:
+When the long press arrives, `Input.menu` takes back whatever the press did. In layouts A and D, UP
+turns the ship, so the press that opens the menu turned it a step, and pausing must not change the
+heading:
 
 <!-- snippet: source/Input.mc -->
 ```monkey-c
@@ -1009,8 +1028,7 @@ small one flies off fast
 
 Premium has three assists, each its own setting and all off by default
 ([design 13](../design/DESIGN.md#13-autopilot)): auto-shoot fires when a shot would hit, auto-rotate
-turns toward the most urgent threat, and auto-thrust kicks out of the way. Auto mode (#56) will add one
-master switch over the three.
+turns toward the most urgent threat, and auto-thrust kicks out of the way.
 
 ### The solvers
 
@@ -1266,8 +1284,8 @@ binaries for any string of the development build's, or of Premium's in Lite's.
 ### A pure core, and a game that reads no clock
 
 The unit tests run in the Connect IQ simulator, through `make test`. They can test the arithmetic
-directly because it is pure: `Physics.wrapFactor`, `Solver.interceptTime` or `ShakeDetector.feed` take
-numbers and return numbers. And they can play whole games, because `Game` reads no clock and draws
+directly because it is pure: `Physics.wrapFactor` or `Solver.interceptTime` take numbers and return
+numbers, and a `ShakeDetector` is a small object a test feeds made-up samples to. And they can play whole games, because `Game` reads no clock and draws
 nothing: a test makes a `Game`, sets a scene, and calls `update` with frame lengths of its choosing.
 `Check.emptyGame`, in [`source/tests/Check.mc`](../source/tests/Check.mc), makes the usual starting
 point:
@@ -1361,15 +1379,18 @@ design decides which one is wrong.
 
 The watchdog is the limit a game is most likely to meet and least likely to notice: a frame that runs
 too many instructions is stopped on the watch, but compiles, exports and passes its unit tests, since
-the simulator does not enforce the limit on tests. The heaviest frame is the worst case of everything at
-once: 32 rocks, four bullets, splitting rock physics, self-hit and every assist. That frame needs 30 to
-40 % of the 240,000 instructions most watches allow, and 60 to 70 % of the Forerunner 255's 120,000
-([design 3.3](../design/DESIGN.md#33-device-list)). At half the limit, the watchdog stops it in
-`RockPhysics.collide`.
+the simulator does not enforce the limit on tests. The heaviest call is the timer's update of the worst
+case of nearly everything at once: 32 rocks, four bullets, splitting rock physics, self-hit and every
+assist. The ship is invulnerable in that scene, so its own collision with the rocks, 32 tests against
+rock physics' 496 pairs, is the one part of a frame left out. That call needs 30 to 40 % of the 240,000
+instructions most watches allow, and 60 to 70 % of the Forerunner 255's 120,000
+([design 3.3](../design/DESIGN.md#33-device-list)). Run on the Forerunner 255 with half its limit, the
+watchdog stops it in `RockPhysics.collide`.
 
-Most of what keeps it there has come up already: squared distances instead of square roots, tables
-instead of `Math.sin`, the early x test in the pair loop, locals for arrays, and calls written out in
-the loops that run hundreds of times a frame. Elsewhere the code stays plain.
+The code's choices along the way have come up already: squared distances until a contact is found,
+tables for the headings' sines, the early x test in the pair loop, locals for arrays, and calls written
+out in the loops that run hundreds of times a frame. Elsewhere the code stays plain. None of these was
+measured on its own; the gate is what shows that, together, the frame fits.
 
 `make gate`, which is [`tools/device-gate.sh`](../tools/device-gate.sh), proves it on every push, in
 CI. It picks the listed watch with the least watchdog, then the least memory, builds the development
@@ -1385,7 +1406,7 @@ AT=$((LIMIT * BUDGET / 100))
 
 The copy's `GameView` sets up the worst-case scene on its first frame (`Probe.worstCase`, in
 [`dev/source/Probe.mc`](../dev/source/Probe.mc)) and holds it there: rocks shot away come back, spent
-bullets fire again, and the ship cannot die. The gate runs it in the simulator, waits for 100 frames
+bullets fire again, and the ship cannot die, which is why its own collision is left out. The gate runs it in the simulator, waits for 100 frames
 drawn with all 32 rocks, and fails on a watchdog stop, any other error, or memory in use above 75 % of
 what the watch gives an app. Because the watchdog limits are ordered, passing on the weakest watch
 covers the rest.

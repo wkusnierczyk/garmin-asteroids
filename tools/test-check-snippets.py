@@ -4,7 +4,8 @@
 Each case writes a made-up repository with one source file and one document, and runs the check's
 own functions on it: a verbatim block passes, a uniformly de-indented one passes, and a changed,
 reordered, unevenly de-indented, empty or unclosed block, a missing file and a path outside the
-repository each fail.
+repository each fail. So do a marker that does not parse and a block of code with no marker; a plain,
+text or mermaid block needs none.
 
     tools/test-check-snippets.py      (make test-snippets, part of make check)
 
@@ -95,8 +96,31 @@ class CheckSnippets(unittest.TestCase):
         fail, _ = self.run_check('<!-- snippet: source/Game.mc -->\n' + FENCE + '\nvx += KICK;\n')
         self.assertIn('not closed', fail[0])
 
-    def test_unmarked_blocks_are_not_checked(self):
-        fail, count = self.run_check('# Doc\n\n' + FENCE + '\nanything at all\n' + FENCE + '\n')
+    def test_unmarked_plain_text_and_mermaid_blocks_pass(self):
+        for info in ['', 'text', 'mermaid']:
+            fail, count = self.run_check('# Doc\n\n' + FENCE + info + '\nanything at all\n' + FENCE + '\n')
+            self.assertEqual((fail, count), ([], 0), info)
+
+    def test_unmarked_code_block_fails(self):
+        fail, count = self.run_check('# Doc\n\n' + FENCE + 'monkey-c\nvx += KICK;\n' + FENCE + '\n')
+        self.assertEqual(count, 0)
+        self.assertIn('monkey-c block without a snippet marker', fail[0])
+
+    def test_marker_that_does_not_parse_fails(self):
+        for marker in ['<!-- snippet source/Game.mc -->', '<!-- snippets: source/Game.mc -->',
+                       '<!--snippet: source/Game.mc', '<!-- Snippet: two words.mc -->']:
+            fail, _ = self.run_check('# Doc\n\n' + marker + '\n' + FENCE + 'text\nvx += KICK;\n' + FENCE + '\n')
+            self.assertEqual(len(fail), 1, marker)
+            self.assertIn('looks like a snippet marker', fail[0], marker)
+
+    def test_marker_followed_by_another_marker_fails(self):
+        fail, count = self.run_check('<!-- snippet: source/Game.mc -->\n' + doc('source/Game.mc', 'vx += KICK;'))
+        self.assertEqual(count, 2)
+        self.assertIn('no fenced code block', fail[0])
+
+    def test_marker_lines_inside_a_block_are_quoted_text(self):
+        fail, count = self.run_check('# Doc\n\n' + FENCE + 'text\n<!-- snippet: nowhere.mc -->\n<!-- snip\n'
+                                     + FENCE + '\n')
         self.assertEqual((fail, count), ([], 0))
 
 
