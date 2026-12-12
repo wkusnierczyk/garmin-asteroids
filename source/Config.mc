@@ -13,14 +13,16 @@ class Config {
     // A shield that never goes down; 0 is no shield, and any other value its seconds (10.1).
     static const PERMANENT = -1;
 
-    // The button layout (6.2): A, B, or C, the default and Lite's.
+    // The button layout (6.2): A, the default and Lite's, B or C; and its buttons' actions, of UP,
+    // START, DOWN and BACK.
     static const LAYOUT_A = 0;
     static const LAYOUT_B = 1;
     static const LAYOUT_C = 2;
-    var layout as Number = LAYOUT_C;
+    var layout as Number = LAYOUT_A;
+    var buttons as Array<Number> = [1, 2, 3, 4] as Array<Number>;
     // Steered by tilt, fired by tap (11).
     var tilt as Boolean = false;
-    // The kick is on: a tap on UP, or a press on BACK in layout C (7.1, 6.2).
+    // The kick is on, on whichever button the layout gives it (7.1, 6.2).
     var thrust as Boolean = true;
     // It kicks on the press, undone if the press opens the menu, rather than on a short release.
     var kickOnPress as Boolean = false;
@@ -44,11 +46,18 @@ class Config {
     var tau as Float = 1.5;
 
     function initialize() {
+        buttons = Layouts.defaults(LAYOUT_A);
     }
 
     // Whether the ship can leave the centre.
     function canMove() as Boolean {
         return thrust || tilt;
+    }
+
+    // A layout with its preset's default buttons.
+    function setLayout(next as Number) as Void {
+        layout = next;
+        buttons = Layouts.defaults(next);
     }
 
     function timedShield() as Boolean {

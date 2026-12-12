@@ -14,6 +14,15 @@ class PremiumConfig extends Config {
     function initialize() {
         Config.initialize();
         layout = read("layout", 3);
+        // A reset set on the phone is applied here, and set back to keep (16.3).
+        for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
+            if (read(Layouts.PREFIXES[l] + "Reset", 2) == 1) {
+                Layouts.reset(l);
+            }
+        }
+        for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
+            buttons[b] = read(Layouts.PREFIXES[layout] + Layouts.BUTTONS[b], 5);
+        }
         tilt = read("steer", 2) == 1;
         thrust = read("thrust", 2) == 1;
         kickOnPress = read("kickTiming", 2) == 1;

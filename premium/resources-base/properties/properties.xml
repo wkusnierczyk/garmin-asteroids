@@ -1,7 +1,22 @@
 <properties>
     <!-- The settings (design/DESIGN.md, 16.1), each an index into its values, in the table's order.
          tools/check-settings.py holds this, the phone's screen and the watch's menu to the table. -->
-    <property id="layout" type="number">2</property>
+    <property id="layout" type="number">0</property>
+    <property id="aUp" type="number">1</property>
+    <property id="aStart" type="number">2</property>
+    <property id="aDown" type="number">3</property>
+    <property id="aBack" type="number">4</property>
+    <property id="aReset" type="number">0</property>
+    <property id="bUp" type="number">4</property>
+    <property id="bStart" type="number">2</property>
+    <property id="bDown" type="number">1</property>
+    <property id="bBack" type="number">3</property>
+    <property id="bReset" type="number">0</property>
+    <property id="cUp" type="number">4</property>
+    <property id="cStart" type="number">3</property>
+    <property id="cDown" type="number">1</property>
+    <property id="cBack" type="number">2</property>
+    <property id="cReset" type="number">0</property>
     <property id="steer" type="number">0</property>
     <property id="thrust" type="number">1</property>
     <property id="kickTiming" type="number">0</property>

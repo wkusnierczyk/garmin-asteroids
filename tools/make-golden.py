@@ -28,7 +28,7 @@ PAGE = REPO / 'design/simulator/rockits.html'
 CHROMES = ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', 'google-chrome', 'chromium', 'chrome']
 
 # The actions of a script, as (frame, action, a, b): before that frame, ...
-TURN, KICK, FIRE, HOLD, TILT, RESTART = range(6)   # HOLD's a: 1 left + 2 right + 4 fire
+TURN, KICK, FIRE, HOLD, TILT, RESTART = range(6)   # HOLD's a: 1 left + 2 right + 4 fire, held as on DOWN or BACK (6.3)
 
 LITE_PLAY = [(5, TURN, 3, 0), (14, FIRE, 0, 0), (20, HOLD, 4, 0), (40, HOLD, 6, 0), (90, HOLD, 5, 0),
              (130, KICK, 0, 0), (134, KICK, 0, 0), (150, HOLD, 6, 0), (190, HOLD, 4, 0), (210, KICK, 0, 0),
@@ -41,8 +41,6 @@ SCENARIOS = {
     'source/tests/Golden.mc': ('Golden', [
         ('Shooting', 11, 300, {}, '', LITE_PLAY),
         ('Drifting and dying', 23, 400, {}, '', DRIFT),
-        # Layout C turns by the press alone: the held rotate buttons of LITE_PLAY turn nothing more.
-        ('Layout C', 11, 300, {'layout': 'C'}, 'cfg.layout = Config.LAYOUT_C;', LITE_PLAY),
     ]),
     'premium/source/tests/PremiumGolden.mc': ('PremiumGolden', [
         ('A shield by mass, rocks bouncing, light drag', 5, 350,
@@ -90,8 +88,7 @@ PROBE = '''
   const STATE = { title: 0, play: 1, dying: 2, over: 3 }, PHASE = { ready: 0, active: 1, recharging: 2 };
   const { scenarios, dts, every } = INPUT;
   const out = scenarios.map(sc => {
-    // Layout B: the scripts hold rotate buttons, which only layouts A and B turn by (6.3).
-    Object.assign(S, LITE, { layout: 'B' }, sc.settings);
+    Object.assign(S, LITE, sc.settings);
     seed = sc.seed;
     T.roll = T.pitch = 0; T.pad = { roll: 0, pitch: 0 };
     Object.assign(G, { t: 0, lastShot: -9, lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, holdT: 0, rotAcc: 0, lastTurn: 0 });
@@ -103,7 +100,7 @@ PROBE = '''
         if (act === 0) G.h = ((G.h + a) % N() + N()) % N();
         if (act === 1 && G.state === 'play') applyKick();
         if (act === 2) tryFire(false);
-        if (act === 3) { G.held.ROT_L = !!(a & 1); G.held.ROT_R = !!(a & 2); G.held.FIRE = !!(a & 4); }
+        if (act === 3) { G.held.ROT_L = !!(a & 1); G.held.ROT_R = !!(a & 2); G.held.FIRE = !!(a & 4); G.holdsL = G.held.ROT_L; G.holdsR = G.held.ROT_R; }
         if (act === 4) T.pad = { roll: a, pitch: b };
         if (act === 5) restartWave();
       }
@@ -173,9 +170,7 @@ def module(name, scenarios):
 
     switch('seed(n as Number) as Number', [f'return {s[1]};' for s in scenarios])
     switch('frames(n as Number) as Number', [f'return {s[2]};' for s in scenarios])
-    # Layout B, as the simulator's side: the scripts hold rotate buttons (6.3).
-    out.extend(['    function config(n as Number) as Config {', '        var cfg = new Config();',
-                '        cfg.layout = Config.LAYOUT_B;', '        switch (n) {'])
+    out.extend(['    function config(n as Number) as Config {', '        var cfg = new Config();', '        switch (n) {'])
     for i, s in enumerate(scenarios):
         if s[4]:
             out.extend([f'            // {s[0]}', f'            case {i}: {s[4]} break;'])

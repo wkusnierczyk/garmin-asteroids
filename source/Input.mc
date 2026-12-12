@@ -32,23 +32,16 @@ class Input {
         _g = game;
     }
 
-    // The action a key stands for, by the layout (6.2).
+    // The action a key stands for, by the layout's buttons (6.2). A kick is nothing with thrust off.
     function actionOf(key as Number) as Number {
         var cfg = _g.cfg;
-        var c = cfg.layout == Config.LAYOUT_C;
-        if (key == WatchUi.KEY_DOWN) {
-            return c ? FIRE : LEFT;
+        var button = key == WatchUi.KEY_UP ? 0 : key == WatchUi.KEY_ENTER ? 1
+            : key == WatchUi.KEY_DOWN ? 2 : key == WatchUi.KEY_ESC ? 3 : -1;
+        if (button < 0) {
+            return NONE;
         }
-        if (key == WatchUi.KEY_ENTER) {
-            return cfg.layout == Config.LAYOUT_A ? FIRE : RIGHT;
-        }
-        if (key == WatchUi.KEY_ESC) {
-            return c ? (cfg.thrust ? KICK : NONE) : cfg.layout == Config.LAYOUT_A ? RIGHT : FIRE;
-        }
-        if (key == WatchUi.KEY_UP) {
-            return c ? LEFT : cfg.thrust ? KICK : NONE;
-        }
-        return NONE;
+        var action = cfg.buttons[button];
+        return action == KICK && !cfg.thrust ? NONE : action;
     }
 
     function pressed(key as Number, now as Number) as Boolean {
@@ -70,7 +63,7 @@ class Input {
         var alive = _g.state == Game.PLAY;
         if (action == KICK) {
             if (alive && key != WatchUi.KEY_UP) {
-                // BACK kicks in layout C, on the press: it has no long press to be told from.
+                // Off UP, a kick is on the press: no other button has a long press to tell it from.
                 _g.kick();
             } else if (alive && _g.cfg.kickOnPress) {
                 _g.kick();
@@ -81,15 +74,21 @@ class Input {
             return true;
         }
         if (action == FIRE) {
-            _g.heldFire = true;
+            // No autofire on UP, whose long press opens the menu (6.2).
+            _g.heldFire = key != WatchUi.KEY_UP;
             _g.fire(Game.MIN_SHOT);
             return true;
         }
         var step = action == RIGHT ? 1 : -1;
+        // Only DOWN and BACK keep turning while held: a long UP is the menu, a long START the
+        // watch's controls (6.2, 6.3).
+        var holds = key == WatchUi.KEY_DOWN || key == WatchUi.KEY_ESC;
         if (step > 0) {
             _g.heldRight = true;
+            _g.holdsRight = holds;
         } else {
             _g.heldLeft = true;
+            _g.holdsLeft = holds;
         }
         if (!alive) {
             return true;

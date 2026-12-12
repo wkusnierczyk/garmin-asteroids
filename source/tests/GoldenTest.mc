@@ -42,8 +42,11 @@ module GoldenPlay {
                     case KICK: if (g.state == Game.PLAY) { g.kick(); } break;
                     case FIRE: g.fire(Game.MIN_SHOT); break;
                     case HOLD:
+                        // Held as on DOWN or BACK, which keep turning (6.3).
                         g.heldLeft = (a & 1) != 0;
                         g.heldRight = (a & 2) != 0;
+                        g.holdsLeft = g.heldLeft;
+                        g.holdsRight = g.heldRight;
                         g.heldFire = (a & 4) != 0;
                         break;
                     case TILT:

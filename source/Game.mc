@@ -75,6 +75,9 @@ class Game {
     // The held buttons, by action.
     var heldLeft as Boolean = false;
     var heldRight as Boolean = false;
+    // Whether the button that holds each direction keeps turning (6.3).
+    var holdsLeft as Boolean = false;
+    var holdsRight as Boolean = false;
     var heldFire as Boolean = false;
     private var _holdT as Float = 0.0;
     private var _rotAcc as Float = 0.0;
@@ -202,6 +205,8 @@ class Game {
     function clearHeld() as Void {
         heldLeft = false;
         heldRight = false;
+        holdsLeft = false;
+        holdsRight = false;
         heldFire = false;
     }
 
@@ -309,9 +314,8 @@ class Game {
             _rotAcc = 0.0;
             _lastTurn = turn;
         }
-        // Layout C turns by the press alone: a long UP opens the menu, a long START the watch's
-        // controls (6.3).
-        if (turn != 0 && cfg.layout != Config.LAYOUT_C) {
+        // Only a direction held on DOWN or BACK keeps turning (6.3).
+        if (turn != 0 && (turn > 0 ? holdsRight : holdsLeft)) {
             _holdT += dt;
             if (_holdT > ROT_DELAY) {
                 // A whole turn every 2 s, at any count of steps.

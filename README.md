@@ -8,18 +8,22 @@ buttons.
 Your ship sits in the middle of the screen. Rocks drift in from the rim and split when you hit them.
 Whatever leaves the screen comes back on the opposite side, your bullets included.
 
-| Button | Layout C (Lite, and Premium's default) | Layout A (Premium) | Layout B (Premium) |
+| Button | Layout A (Lite, and Premium's default) | Layout B (Premium) | Layout C (Premium) |
 |:--|:--|:--|:--|
-| UP | turns anticlockwise; hold for the menu | a tap kicks the ship forward; hold for the menu | the same as in A |
-| START | turns clockwise, a step a press | fires; hold to keep firing | turns clockwise; hold to keep turning |
-| DOWN | fires; hold to keep firing | turns anticlockwise; hold to keep turning | the same as in A |
-| BACK | kicks the ship forward | turns clockwise; hold to keep turning | fires; hold to keep firing |
+| UP | turns anticlockwise; hold for the menu | a tap kicks the ship forward; hold for the menu | the same as in B |
+| START | turns clockwise, a step a press | turns clockwise, a step a press | fires; hold to keep firing |
+| DOWN | fires; hold to keep firing | turns anticlockwise; hold to keep turning | the same as in B |
+| BACK | kicks the ship forward | fires; hold to keep firing | turns clockwise; hold to keep turning |
+
+In Premium each layout is a preset: any of its buttons can be changed, on the phone or on the watch,
+and the preset reset to the table's. A long UP always opens the menu, so on UP a turn is a step a
+press and fire has no autofire; a turn on START is a step a press too. Holds keep turning and firing
+on DOWN and BACK.
 
 The watch's own hot keys come before the game, and a game cannot turn them off. If holding DOWN or
 START, or pressing two buttons together, does something else on your watch (Do Not Disturb, the
 controls menu, the lock, the touch screen), turn that hot key off in the watch's settings while you
-play: layout A's autofire needs a long START that opens nothing, and layout C's a long DOWN. Layout
-C turns a step a press, since a long UP opens the menu and a long START the watch's controls. The
+play: layout A's autofire needs a long DOWN that does nothing else, and layout C's a long START. The
 touch screen is off during a game, except with Premium's tilt steering, which fires by a tap.
 
 ## Editions
