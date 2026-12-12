@@ -586,7 +586,7 @@ Only when the ship can move, the shield is not active, and at least 0.35 s have 
    └──────────────────────── Menu ── Quit → exit ◄───────────┘
 ```
 
-Title and Over have a menu too: hold UP for *Settings*, *About* and *Quit*; BACK goes back to the screen it came from.
+Title and Over have a menu of their own, which the diagram leaves out: hold UP for *Settings*, *About* and *Quit*; BACK goes back to the screen it came from (#46).
 
 | State | Behaviour |
 |---|---|
@@ -594,7 +594,7 @@ Title and Over have a menu too: hold UP for *Settings*, *About* and *Quit*; BACK
 | Play | Full input and simulation. Long-press UP opens the menu. |
 | Dying | 1.6 s explosion. Asteroids keep moving. Inputs are ignored. Then respawn at the centre with 2.5 s of invulnerability (the ship blinks), or go to Over. |
 | Over | Shows the score and the high score. START or tap plays again, long-press UP opens the menu, BACK exits. |
-| Menu | Menu2 pushed over the game; the timer is stopped. In play, the pause menu, titled *Paused*: Resume, Restart, Settings, Quit, in every build (the development build's rows before Quit). BACK resumes. On the title and game-over screens, where START starts a game, titled *Rockits*: Settings, About, Quit (owner, 2026-12-12, #46); BACK goes back to that screen. One `PauseMenu`, whose rows follow whether a game is in progress. |
+| Menu | Menu2 pushed over the game; the timer is stopped. In play, the pause menu, titled *Paused*: Resume, Restart, Settings, Quit, in every build (the development build's rows before Quit). BACK resumes. On the title and game-over screens, where START starts a game, titled with the app's name (*Rockits*, *Rockits Premium*): Settings, About, Quit (owner, 2026-12-12, #46); BACK goes back to that screen. One `PauseMenu`, whose rows follow whether a game is in progress. |
 
 - A new game: score 0, 3 lives, wave 0, ship at the centre heading up, 1.5 s invulnerability.
 - Scoring: 20, 50 and 100 points for large, medium and small asteroids shot by the player. Collision splits score nothing.

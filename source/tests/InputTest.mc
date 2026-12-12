@@ -250,9 +250,13 @@ class InputTest {
             Check.equal(g.state, screens[i], "and starts no game");
             Check.equal(g.score, 70, "nor touches the last one");
         }
-        // In play, as before: the menu opens, and the kick the press would make is not made.
+        // In play, as before: the menu opens, and takes back the kick the press made.
+        var cfg = layoutB();
+        cfg.kickOnPress = true;
+        g.configure(cfg);
         g.newGame();
         input.pressed(WatchUi.KEY_UP, 2000);
+        Test.assertMessage(g.vy < -0.1, "the press kicks");
         Test.assert(input.menu());
         input.released(WatchUi.KEY_UP, 2700);
         Check.equal(g.state, Game.PLAY, "the game goes on under it");
