@@ -304,7 +304,7 @@ In Premium the player can change any button of any preset, on the phone and on t
 - The **level button**, START by default, takes the attitude the watch is in as tilt steering's neutral one (§11.1), on the press, and turns nothing. On UP, the long press that opens the menu levels as well, which is harmless. It was a layout action, *Level tilt*, from 1.16 (#31) until 1.17.
 - The **fire button**, DOWN by default, fires as fire does on a layout's button: autofire on a hold, none on UP, or continuous fire with *Fire* at *Continuous* (§6.4).
 - The other two do nothing, but a long UP still opens the pause menu, with nothing to undo, and BACK is still kept in play (§6.1).
-- The two are never the same button, and they **swap** as a layout's buttons do (owner, 2026-12-12, #69): each offers all four buttons, and choosing the button the other has gives the other the one it gave up. The watch's menu swaps as the player steps a button (§16.3); until 1.32 each one's choices left out the other's button, and swapping the two took three steps. The phone's list cannot swap, so the game makes the two apart as it reads the settings (`PremiumConfig.apart`): the one whose value is not what the game last read keeps the button, and the other takes the button the first had. What the game read is kept on the watch (`Storage`, `tiltSeen`), as the layouts' are (above), and kept as it was when the repair could not be stored. With nothing read before (none kept, or settings stored before 1.32), or both changed on the phone to one button, fire keeps the button and the level button takes the first of START, DOWN, UP and BACK that fire does not have, as before 1.32. The game stores what it repaired, so the watch's menu and the phone show it.
+- The two are never the same button, and they **swap** as a layout's buttons do (owner, 2026-12-12, #69): each offers all four buttons, and choosing the button the other has gives the other the one it gave up. The watch's menu swaps as the player steps a button (§16.3); until 1.32 each one's choices left out the other's button, and swapping the two took three steps. The phone's list cannot swap, so the game makes the two apart as it reads the settings (`PremiumConfig.apart`): the one whose value is not what the game last read keeps the button, and the other takes the button the first had. What the game read is kept on the watch (`Storage`, `tiltSeen`), as the layouts' are (above), and kept as it was when the repair could not be stored. With nothing read before (none kept, as on the first read after this change, #69), or both changed on the phone to one button, fire keeps the button and the level button takes the first of START, DOWN, UP and BACK that fire does not have, as before 1.32. The game stores what it repaired, so the watch's menu and the phone show it.
 
 Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`, with whether the button that holds each direction may keep turning.
 
@@ -761,7 +761,7 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 | dBack | turn left, turn right, thrust, fire | thrust | layout D's BACK |
 | dReset | keep, reset | keep | resets layout D to its default; back to keep once done; the phone's only |
 | tiltLevel | UP, START, DOWN, BACK | START | steer = tilt and tap; never the fire button's: a choice of it swaps the two |
-| tiltFire | UP, START, DOWN, BACK | DOWN | steer = tilt and tap; hold for autofire, not on UP |
+| tiltFire | UP, START, DOWN, BACK | DOWN | steer = tilt and tap; never the level button's: a choice of it swaps the two; hold for autofire, not on UP |
 | noseUp | brake, fire | brake | steer = tilt and tap; what pitching the nose up does (§11.1) |
 | thrust | off, kick | kick | hidden on the watch in tilt and tap mode |
 | kickTiming | release, press | release | thrust = kick; the kick on UP; hidden on the watch in tilt and tap mode |
@@ -852,6 +852,8 @@ Edition-specific behaviour sits behind seams, chosen in one place: the `Edition`
 | `dev/source/EditionDev.mc` | `(:dev)` | dev only | either set, by the switch, at run time |
 
 The Lite implementations live in `source/seams/`, unannotated, because the development build needs them too; Premium's live in `premium/source/`. The shared code calls `Edition`, never an annotation, as the playbook recommends: `Edition.isPremium()` and the seams then reach the development build's switch (§17.7).
+
+With the development build's switch on Lite, the game reads no Premium settings, so the records of what it last read, `layoutsSeen` and `tiltSeen` (§6.2), are not updated: a change made on the phone then is judged against the older record once the switch is back on Premium. Only the development build has the switch, so no player meets it.
 
 | Seam | Lite (`source/seams/`) | Premium (`premium/source/`) |
 |---|---|---|

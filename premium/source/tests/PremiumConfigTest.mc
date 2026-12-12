@@ -336,7 +336,7 @@ class PremiumConfigTest {
             Test.assertEqual([cfg.tiltLevel, cfg.tiltFire].toString(), [2, 1].toString());
             Test.assertEqual(tiltButtons().toString(), [2, 1].toString());
             Test.assertEqual((Storage.getValue(PremiumConfig.TILT_SEEN) as Array<Number>).toString(), [2, 1].toString());
-            // The phone gives the fire button BACK, then the level button's, START: level takes BACK.
+            // The phone gives the fire button BACK, then the level button's, DOWN: level takes BACK.
             Properties.setValue("tiltFire", 3);
             new PremiumConfig();
             Properties.setValue("tiltFire", 2);
@@ -365,6 +365,15 @@ class PremiumConfigTest {
             Test.assert(PremiumConfig.tiltSeen() == null);
             Storage.setValue(PremiumConfig.TILT_SEEN, [1, 4] as Array<Storage.ValueType>);
             Test.assert(PremiumConfig.tiltSeen() == null);
+            // Read with such a record and the two on one button, fire keeps it and the level button
+            // moves, stored, as with none.
+            Storage.setValue(PremiumConfig.TILT_SEEN, [2, 2] as Array<Storage.ValueType>);
+            Properties.setValue("tiltLevel", 3);
+            Properties.setValue("tiltFire", 3);
+            cfg = new PremiumConfig();
+            Test.assertEqual([cfg.tiltLevel, cfg.tiltFire].toString(), [besides[3], 3].toString());
+            Test.assertEqual(tiltButtons().toString(), [besides[3], 3].toString());
+            Test.assertEqual((Storage.getValue(PremiumConfig.TILT_SEEN) as Array<Number>).toString(), [besides[3], 3].toString());
         } finally {
             restore(PremiumConfig.TILT_SEEN, record);
             Properties.setValue("tiltLevel", level);

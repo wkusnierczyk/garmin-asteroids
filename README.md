@@ -55,9 +55,9 @@ that the ship keeps still there. One button fires, DOWN unless you choose anothe
 firing, except on UP; with *Fire* at *Continuous*, a press starts firing and the next stops it. The
 two are never the same button: on the watch, giving one the other's button swaps them; on the phone,
 the one set to the other's button keeps it, and the other takes the button it had when the game next
-reads the settings. The other two do nothing, though a long UP still opens the menu. On the watch, *Settings*, *Control
-mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has that mode's
-settings.
+reads the settings. The other two do nothing, though a long UP still opens the menu. On the watch,
+*Settings*, *Control mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has
+that mode's settings.
 
 Hold UP in a game to pause it: *Resume*, *Restart*, *Settings*, *About* and *Quit*. Hold UP on the
 title or game-over screen for the menu there too: *Settings*, *About* and *Quit*, without starting a
