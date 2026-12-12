@@ -176,8 +176,8 @@ frees an object by reference counting, as soon as the last reference to it goes:
 garmin-playbook measured per-glyph allocation in a watch face's draw at 1.1 % of the frame
 (`reference/performance.md`).
 
-The rule stands as the code's choice. What a game needs is made once, so the memory the device gate
-measures is the game's whole need, and a frame's work is arithmetic on arrays. Every rock, bullet and
+The rule stands as the code's choice. The pools, most of what play holds, are made once at their full
+size, so the device gate's worst-case scene measures them full, and a frame's work is arithmetic on arrays. Every rock, bullet and
 particle lives in pools made when the app starts: parallel arrays of plain values, one per field, with a
 live count. `World`, the rocks' fields:
 
@@ -1167,7 +1167,8 @@ function interceptTime(px as Float, py as Float, ux as Float, uy as Float, b as 
 }
 ```
 
-When the rock is as fast as a bullet, `qa` is zero and the equation is linear, so that case is solved
+When the rock is as fast as a bullet, `qa` is zero, within 1e-6 here and in the simulator
+([design B.4](../design/DESIGN.md#b4-aimsolution)), and the equation is linear, so that case is solved
 on its own. The aim point is p + u t, and `stepToward` rounds its direction to a heading step. `aim`
 then turns toward that step the short way round, at the same rate as a held rotate button. Turning no
 faster than the player could keeps the assist from playing the game for them. `Autopilot.aim`:
@@ -1402,7 +1403,7 @@ function aimSolution(a) {
   const px = a.x - G.sx, py = a.y - G.sy, ux = a.vx - G.vx, uy = a.vy - G.vy, B = BULLET_V;
   const qa = ux * ux + uy * uy - B * B, qb = 2 * (px * ux + py * uy), qc = px * px + py * py;
   let t;
-  if (Math.abs(qa) < 1e-9) t = qb < 0 ? -qc / qb : NaN;
+  if (Math.abs(qa) < 1e-6) t = qb < 0 ? -qc / qb : NaN;
   else {
     const disc = qb * qb - 4 * qa * qc;
     if (disc < 0) return null;

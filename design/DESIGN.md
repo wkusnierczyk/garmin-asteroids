@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.28 (*Fire*, single or continuous: in Premium a press can switch continuous fire on and the next off, so that firing needs no hold; Lite single, its row locked, §2, §6.1, §6.2, §6.4, §11.1, §16.1, §16.3, A.9; 1.27: Auto mode, and the watch's menu hides the rows that cannot act, Lite showing Auto mode on and the shield off; *Shot range* reads `× radius`, §2, §10, §13, §16.1, §16.3, A.9; 1.26: `docs/how-it-works.md`, the code explained, its snippets held to the code by `make check-snippets`, §4.3, §17.4; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
+Version: 1.29 (*Fire*, single or continuous: in Premium a press can switch continuous fire on and the next off, so that firing needs no hold; Lite single, its row locked, §2, §6.1, §6.2, §6.4, §11.1, §16.1, §16.3, A.9; 1.28: the design catches up with the code, #61: trig calls by event in play, §4.1; no allocation per frame, for memory, since Monkey C counts references, §4.1, §18.4, and the simulator's timer option reads *Jitter and long frames*; the source layout as it is, §4.3; the menu's long press about 0.6 s on the epix Pro, §6.1, §6.5, A.4, §19; auto-thrust waits more than 0.35 s, §13.3; the aim solver's near-linear bound 1e-6 in the simulator as on the watch, B.4, A.7; 1.27: Auto mode, and the watch's menu hides the rows that cannot act, Lite showing Auto mode on and the shield off; *Shot range* reads `× radius`, §2, §10, §13, §16.1, §16.3, A.9; 1.26: `docs/how-it-works.md`, the code explained, its snippets held to the code by `make check-snippets`, §4.3, §17.4; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -117,9 +117,9 @@ The watch the owner wears, `epix2pro47mm`, is the `Makefile`'s default `DEVICE` 
 
 - **Update and render are separate.** `update(dt)` changes state; `render(dc)` only reads it. Thrust, drag and every later mechanic change only the update step.
 - **Time comes from `System.getTimer()`, not from tick counting.** The 50 ms timer jitters. `dt` is measured, then clamped to `DT_CLAMP` = 0.1 s, which is the worst frame time the tunnelling budget allows.
-- **No allocation per frame.** Asteroids, bullets and particles live in preallocated pools of parallel `Float` arrays with a live count, so the garbage collector never pauses play.
-- **Trig by table.** Sine and cosine for heading steps come from precomputed tables. `Math.sin` and `Math.cos` are used only in setup, in tilt and in the autopilot.
-- **Pure core.** Collision maths, wrap, impulse, shake detection and the autopilot solvers are pure functions with no `Dc` or Toybox state, so they can be unit-tested and compared against the simulator.
+- **No allocation per frame.** Rocks, bullets and particles live in pools of parallel arrays made when the app starts, with a live count (§5.3). Not for a collector's pauses: Monkey C frees an object by reference counting, as soon as its last reference goes (the SDK's *Objects and Memory* page, `doc/docs/Monkey_C/Objects_and_Memory.html`), and an allocation costs little (the playbook measured 160 small strings a frame at 1.1 % of a watch face's frame, `reference/performance.md`). For memory: the pools, most of what play holds, are made once at their full size, so they cannot grow into an Out Of Memory halfway through a game, which cannot be caught (`reference/performance.md`), and the device gate's worst-case scene (§3.3) measures them full. What play still allocates is small and outside the frame's routine, and not in the gate's figure: the HUD's text when its figure changes, two shake detectors each time play resumes, the vibration profiles once, and the pause and settings menus while they show. What the system hands over, such as tilt's `Sensor.getInfo()` each frame, is outside the rule.
+- **Trig by table.** Sine and cosine for heading steps, the rocks' spin and the particles come from tables made in setup (`Trig.SIN` and `Headings`, `source/core/Trig.mc`), and so do the rocks' outlines (`Outline.DX` and `DY`, `source/core/Rocks.mc`, built by `Trig.mc`'s `Sines.table`). In play, `Math.sin` and `Math.cos` are called by event, never by frame: a pair for each fragment of a split (`Game.split`, which also calls `Math.atan2` once for the parent's heading), and two pairs for each rock spawned at a wave's start (`Game.spawnFromRim`). `Math.atan2` also runs in tilt and in the autopilot's aim.
+- **Pure core.** Collision maths, wrap, drag and the speed cap (`Physics`), the waves (`Rocks`), shake detection (`ShakeDetector`) and the shield's and autopilot's solvers (`Solver`) touch no `Dc` and no Toybox state, so they can be unit-tested and compared against the simulator. The bounces' impulse is worked out where it is applied, on the world's arrays (`Shield`, `RockPhysics`).
 
 ### 4.2 Game loop
 
@@ -139,51 +139,75 @@ The layout of the repository, in the playbook's shape (`reference/editions.md`, 
 
 ```
 monkey.jungle            shared, names NO manifest: project.typecheck = 3, base.sourcePath = source,
-                         generated icon and MIP (resources-mip) blocks
+                         generated launcher icon (resources-icon-*) and MIP (resources-mip) blocks
 lite.jungle              project.manifest = manifest.xml; appends exclusions premium, dev
-premium.jungle           manifest-premium.xml; + premium/source, premium/resources-base; excludes lite, dev
-dev.jungle               manifest-dev.xml; + premium/source, dev/source, dev/resources-base; excludes lite, premium
+premium.jungle           manifest-premium.xml; + premium/source, premium/resources-base; excludes lite, dev;
+                         generated blocks of Premium's launcher icons (premium/resources-icon-*)
+dev.jungle               manifest-dev.xml; + premium/source, dev/source, premium/resources-base, dev/resources-base;
+                         excludes lite, premium
 manifest.xml             Lite: its own pinned application id
 manifest-premium.xml     Premium: identical to manifest.xml except id and version
 manifest-dev.xml         development build: its own id, never uploaded
-Makefile                 EDITION ?= dev; build, sim, run, test, check, export, sideload, golden, help, ...
+Makefile                 EDITION ?= dev; build, sim, run, test, check, export, sideload, golden, gate, help, ...
 source/
   App.mc                 AppBase: lifecycle, initial view from Edition, onSettingsChanged
   GameView.mc            View: timer, onUpdate → Render
   GameDelegate.mc        BehaviorDelegate: raw key, tap and menu events → Input (§6.1)
   Input.mc               bindings, held state, kick timing
+  Layouts.mc             the button layouts' presets and the player's changes to them (§6.2)
+  Touch.mc               the touch screen on or off, and the one place that switches it (§6.6)
   Game.mc                state machine, update(dt), waves, scoring, lives
   World.mc               pools for asteroids, bullets, particles
+  Config.mc              Lite's fixed values, as the game plays by them (A.9)
   Render.mc              vector drawing, HUD, overlays
-  PauseMenu.mc           Menu2: Resume, Restart, Settings, Quit
+  ShipShape.mc           the ship's outline and its flame (§15.2)
+  Palette.mc             the colours and the line's width (§15.1)
+  Feedback.mc            vibration, and the backlight held on (§4.2, §15.4)
+  HighScore.mc           the best score, kept on the watch
+  PauseMenu.mc           Menu2: Resume, Restart, Settings, Quit; on the title and game-over screens
+                         Settings, About, Quit (§14)
+  SettingRows.mc         the settings' rows: order, names, values, defaults (§16.1)
   SettingsMenu.mc        Menu2 of every setting; rows built per edition (§16.3); About last
   About.mc               the About page (§16.4)
-  core/                  pure modules, no Toybox state: Physics, Collide, Wrap, Trig, Rng, Waves
-  seams/                 the Lite implementations of the seams (§17.2): NoShield, NoAutopilot, ...
+  core/                  pure modules, no Toybox state: Physics (wrap, the swept bullet test, drag, the speed cap),
+                         Rng, Rocks (sizes, outlines, waves), Trig (the sine tables, Headings)
+  seams/                 the Lite implementations of the seams (§17.2): NoShield, NoAutopilot, ...,
+                         and NoProbe, the store editions' (§17.1)
   edition/EditionLite.mc (:lite) the Edition module of the Lite build
   utils/PropertyUtils.mc copy
-  tests/                 (:test) tests of core/, seams/, menus, EditionTest (:test :lite)
+  tests/                 (:test) tests of core/, the game, input, touch, menus, EditionTest (:test :lite);
+                         Golden.mc, generated by make golden (§18.2)
 resources/               shared strings (incl. Premium setting names for Lite's menu), drawables,
-                         properties/properties.xml with the settingsSchema marker only
+                         palette/ (the AMOLED colours), properties/properties.xml with the settingsSchema
+                         marker only
 resources-mip/           the MIP palette (§15.1)
+resources-icon-*/        Lite's launcher icons by size, generated (make icons)
 premium/
-  source/                Shield, Autopilot, RockPhysics, SelfHit, Motion (tilt, shake), PremiumConfig,
+  source/                Shield, Autopilot, Solver (what the shield and the assists foresee, B.2 to B.5),
+                         RockPhysics, SelfHit, Motion (tilt, shake), ShakeDetector, PremiumConfig,
                          EditionPremium.mc (:premium)
-  source/tests/          (:test) Premium subsystem tests, EditionTest (:test :premium)
-  resources-base/        AppName, properties/properties.xml, settings/settings.xml
+  source/tests/          (:test) Premium subsystem tests, SolverTest, EditionTest (:test :premium);
+                         PremiumGolden.mc, generated by make golden
+  resources-base/        AppName, launcher icon, properties/properties.xml, settings/settings.xml
+  resources-icon-*/      Premium's launcher icons by size, generated (make icons)
 dev/
-  source/                EditionDev.mc (:dev, the Lite/Premium switch), instruments (§17.1)
-  resources-base/        AppName of the development build
+  source/                EditionDev.mc (:dev, the Lite/Premium switch), the instruments (§17.1, §18.3):
+                         Probe, FrameStats, LoggedMotion; tests/
+  resources-base/        AppName of the development build, the switch's property
+<edition>/resources-stamp/   the About page's build stamp, written by make before every build; gitignored
 tools/                   copy: ci-devices.py, check-manifests.py (with pinned ids), check-lite-invariant.sh,
                          check-store.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
-                         test-release-notes.py, make-golden.py, mip-jungle.py; device-table.py (docs/devices.md's list),
-                         device-gate.sh (the device gate, §3.3), check-snippets.py (how-it-works.md's snippets)
+                         test-release-notes.py, make-golden.py, mip-jungle.py, make-graphics.py (adapted);
+                         device-table.py (docs/devices.md's list), device-gate.sh (the device gate, §3.3),
+                         check-snippets.py and test-check-snippets.py (how-it-works.md's snippets),
+                         check-touch.py (§6.6), launcher_icon.py (make icons), manifest_id.py (a manifest's
+                         id, for every tool), sim.sh (find or start the simulator), test-sideload.py
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
-docs/                    devices.md, development.md, performance.md, how-it-works.md (the code explained);
-                         index.html and images/, the product page
+docs/                    devices.md, development.md, how-it-works.md (the code explained); performance.md
+                         to come (§18.5); index.html and images/, the product page
                          on GitHub Pages, served from main's /docs (WebP and JPEG: Pages serves no LFS file)
 README.md, LICENSE      the front page; the MIT licence, as in the other Garmin repositories (§19)
-.github/workflows/       build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
+.github/                 workflows/: build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
 .gitattributes           *.png in Git LFS from the first commit
 CHANGELOG.md             headings "## X.Y.Z -- YYYY-MM-DD"
 CLAUDE.md                what is specific to this project
@@ -252,7 +276,7 @@ LIGHT is handled by the firmware and never reaches the app.
 
 Holding a rotate button keeps turning on DOWN and BACK (§6.2), and leaving the game is through the pause menu, never a long BACK (owner, 2026-12-11, #22). The README says which hot keys a player may want to turn off, and the store texts (M2, M4) will.
 
-**Validate on hardware (M0):** whether `onKeyPressed` and `onKeyReleased` are delivered for all five buttons, the exact event sequence for a long UP press (some firmware may withhold the UP press until release), and whether two buttons pressed together arrive as two independent presses.
+**Validate on hardware (M0):** whether `onKeyPressed` and `onKeyReleased` are delivered for all five buttons, the exact event sequence for a long UP press on the fēnix 7X (on the owner's epix Pro the UP press arrives at once, above; some firmware may withhold it until release), and whether two buttons pressed together arrive as two independent presses.
 
 ### 6.2 Bindings
 
@@ -310,9 +334,9 @@ When the kick is on UP (layouts B and C by default), UP does two things: a short
 | Mode | Behaviour | Cost |
 |---|---|---|
 | On short release (default, Lite) | Store the press time. On release, kick if the press lasted less than `SHORT_TAP` = 400 ms. | Input lag equal to the tap length, about 100 ms |
-| On press, undo on menu (premium option) | Kick on press and remember the velocity change, worn down by drag as the velocity is. If `onMenu` arrives before release, subtract what is left of it. | The ship drifts for up to 1 s before the menu opens. The game pauses, so this is tolerable. |
+| On press, undo on menu (premium option) | Kick on press and remember the velocity change, worn down by drag as the velocity is. If `onMenu` arrives before release, subtract what is left of it. | The ship drifts for about 0.6 s before the menu opens (§6.1, on the owner's epix Pro). The game pauses, so this is tolerable. |
 
-If the firmware turns out to withhold the UP press until release, both modes become "kick on release" automatically, and a plain `onKey(KEY_UP)` is a clean tap signal.
+On the owner's epix Pro the UP press arrives at once, and `onMenu` follows on a long press (§6.1, *(proved)*), so both modes work as written there. If a firmware turns out to withhold the UP press until release, both modes become "kick on release" automatically, and a plain `onKey(KEY_UP)` is a clean tap signal.
 
 ### 6.6 Touch
 
@@ -585,7 +609,7 @@ Each frame, if at least `AUTOFIRE` has passed since the last auto-shot and fewer
 
 ### 13.3 Auto-thrust
 
-Only when the ship can move, the shield is not active, and at least 0.35 s have passed since the last automatic kick:
+Only when the ship can move, the shield is not active, and more than 0.35 s have passed since the last automatic kick:
 
 1. Find the asteroid with the earliest hull contact within 0.9 s (margin 0.02).
 2. Compare the closest-approach gap over the next 2 s with the current velocity and with one forward kick added ([missDistance](#b5-missdistance)).
@@ -948,7 +972,7 @@ Sideload with `make sideload` (`tools/sideload.sh`), each edition, and check on 
 - BACK never exits during play; it exits from the title and game-over screens.
 - Long-press UP opens the menu and never kicks the ship as it does.
 - Worst-case play (32 asteroids, split mode, all assists) stays at 18 fps or better.
-- No visible GC stutter over a 5-minute session.
+- No visible stutter over a 5-minute session.
 - Lite's locked rows and Premium's live ones both read correctly on the watch (§16.3).
 - MIP: trails are acceptable and the palette is legible in sunlight.
 
@@ -963,7 +987,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Name and trademark | Settled | "Asteroids" is a trademark held by Atari, so the game is **Rockits** and the repository `garmin-rockits` (owner, 2026-12-11). A web search found no game of that name; the nearest are ROKiT Games, a publisher, and LeapFrog's RockIt Twist learning toys. No trademark search was made; get advice if in doubt. |
 | Visual similarity to the original | Reviewed | The ship is a space shuttle in outline since 1.6 (§15.2). The §15.5 review gate passed on 2026-12-12; a lawyer's review is still recommended before the commercial release. |
 | Two- and three-button touch watches | Open | §3.1 admits them, but nothing in §6 lets them kick or turn both ways. Left out until there are touch controls. |
-| Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
+| Long-press UP event sequence | Settled on the epix Pro; fēnix 7X to measure | On the epix Pro the UP press arrives at once and `onMenu` after about 0.6 s (§6.1, *(proved)*), so both kick-timing modes work as written (§6.5). |
 | Two-button chords | Settled | DOWN + START locks the watch, so the shield chord is gone (§6.1, §10.3); it is also turning with DOWN while firing with START, in layouts C and D. Rotating while firing on other buttons is still to be measured. |
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
 | Accelerometer axes and thresholds | M0 | x across the face and y along it (§11.2, #30); the sign of y and the shake thresholds are still to measure. |
@@ -1037,7 +1061,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 | Name | Value |
 |---|---|
 | `SHORT_TAP` | 400 ms |
-| Menu long press | about 1 s (firmware) |
+| Menu long press | about 0.6 s (firmware; 555 to 622 ms measured on the owner's epix Pro, §6.1) |
 
 ### A.5 Asteroids and waves
 
@@ -1073,6 +1097,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 | Auto-rotate horizon, margin | 2.5, 0.03 |
 | Auto-shoot hit radius | 0.85·r + `BULLET_R` |
 | Auto-thrust horizon, margin, interval, minimum gain | 0.9, 0.02, 0.35, 0.01 |
+| Aim solver's near-linear bound ε on \|A\| ([aimSolution](#b4-aimsolution)) | 1e-6 |
 | Miss-distance horizon | 2.0 |
 | Shake | 25 Hz, 1.5 g, 3 alternating peaks (2 reversals), 0.8 s window, 2 s refractory |
 
@@ -1146,6 +1171,8 @@ aimSolution(a):
   θ = atan2(aim.x, −aim.y)
   return step = round(θ/(2π)·N) mod N
 ```
+
+When the rock is as fast as a bullet, A is zero and the equation is linear. The bound ε = 1e-6 (A.7) is one value in the watch's `Solver.interceptTime` and the simulator's `aimSolution`: the watch's 32-bit `Float` holds about seven significant digits, so near B² = 1.69 neighbouring values are 2⁻²³ ≈ 1.2e-7 apart, and a much smaller bound, such as the simulator's 1e-9 until 1.28, would take only an exact zero as linear on the watch.
 
 ### B.5 missDistance
 
