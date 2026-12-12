@@ -196,7 +196,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
           <span class="tl t-r">roll ↻</span>
           <div class="dot" id="tiltdot"></div>
         </div>
-        <p class="hint">Emulated wrist. Drag to tilt, release to level. The dashed circle is the deadzone. The dot shows the filtered attitude the game sees.</p>
+        <p class="hint">Emulated wrist. Drag to tilt, release to go flat. A game's start and Level tilt take the attitude then as level. The dashed circle is the deadzone. The dot shows the filtered attitude the game sees.</p>
       </div>
     </section>
 
@@ -285,7 +285,7 @@ const SCHEMA = [
   { key: 'headings', label: 'Heading steps', opts: [['16', '16'], ['32', '32'], ['64', '64']] },
   { key: 'shake', label: 'Shake the watch', opts: [['off', 'Off'], ['on', 'Restart wave, new layout']] },
 
-  { group: 'Layout buttons', hint: 'Each layout is a preset: change any button, or reset it to its default. A long UP opens the menu, so a turn on UP is by the press and fire has no autofire there; a long START opens the watch\'s controls, so a turn on START is by the press too. Holds turn and autofire on DOWN and BACK.' },
+  { group: 'Layout buttons', hint: 'Each layout is a preset: change any button, or reset it to its default. A long UP opens the menu, so a turn on UP is by the press and fire has no autofire there; a long START opens the watch\'s controls, so a turn on START is by the press too. Holds turn and autofire on DOWN and BACK. Level tilt takes the attitude the wrist is in, on the press, as tilt steering\'s level one.' },
   ...['A', 'B', 'C'].flatMap(L => [
     ...Object.keys(PRESET_BUTTONS).map(b => ({ key: presetKey(L, b), label: L + ': ' + b,
       opts: [['none', 'Nothing'], ['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['FIRE', 'Fire'], ['KICK', 'Kick'], ['LEVEL', 'Level tilt']] })),
@@ -488,7 +488,7 @@ function refreshSettingsUI() {
     fieldEls[f.key].querySelectorAll('input').forEach(i => { i.disabled = off; i.checked = S[f.key] === i.value; });
   }
   layoutHint.textContent = 'Layout ' + S.layout + ': ' + Object.keys(PRESET_BUTTONS)
-    .map(b => b + ' ' + ({ none: 'nothing', ROT_L: 'turns ↺', ROT_R: 'turns ↻', FIRE: 'fires', KICK: 'kicks' })[S[presetKey(S.layout, b)]])
+    .map(b => b + ' ' + ({ none: 'nothing', ROT_L: 'turns ↺', ROT_R: 'turns ↻', FIRE: 'fires', KICK: 'kicks', LEVEL: 'levels tilt' })[S[presetKey(S.layout, b)]])
     .join(', ') + '. Change them under Layout buttons.';
   screenEl.classList.toggle('mip', S.display === 'mip');
   renderBindings();

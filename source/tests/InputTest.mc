@@ -99,6 +99,31 @@ class InputTest {
         return true;
     }
 
+    // Level tilt is the game's on any button, and turns, fires and kicks nothing (6.2): on UP the
+    // menu has nothing to undo, on BACK it never leaves the app, and a turn held with it goes on.
+    (:test)
+    static function levelTiltOnAnyButton(logger as Test.Logger) as Boolean {
+        var cfg = layoutB();
+        cfg.buttons[0] = Input.LEVEL;
+        cfg.buttons[3] = Input.LEVEL;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        Test.assertMessage(input.pressed(WatchUi.KEY_UP, 0), "UP's");
+        Test.assertMessage(input.menu(), "the menu opens");
+        Check.equal(g.h, 0, "no turn on UP");
+        Check.near(g.vy, 0.0, 0.0, "no kick on UP");
+        input.released(WatchUi.KEY_UP, 700);
+        input.pressed(WatchUi.KEY_DOWN, 1000);
+        Test.assertMessage(input.pressed(WatchUi.KEY_ESC, 1100), "BACK's");
+        Test.assertMessage(g.heldLeft && g.holdsLeft, "DOWN still turns");
+        Test.assertMessage(!g.heldFire, "nothing fires");
+        Test.assertMessage(input.released(WatchUi.KEY_ESC, 1200), "BACK's release");
+        Test.assertMessage(input.back(), "BACK stays in the game");
+        input.released(WatchUi.KEY_DOWN, 1300);
+        Check.equal(g.h, 31, "DOWN's one step");
+        return true;
+    }
+
     // BACK leaves the app from the title and game-over screens and from nowhere else.
     (:test)
     static function backIsTheGamesDuringPlay(logger as Test.Logger) as Boolean {
