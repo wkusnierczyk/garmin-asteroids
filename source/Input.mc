@@ -110,7 +110,7 @@ class Input {
                 // Off UP, a kick is on the press: no other button has a long press to tell it from.
                 _g.kick();
             } else if (alive && _g.cfg.kickOnPress) {
-                _g.kick();
+                _g.kickToUndo();
                 _kicked = true;
             } else if (alive) {
                 _upAt = now;

@@ -230,6 +230,16 @@ class Game {
 
     // A fixed change of velocity along the heading (7.1).
     function kick() as Void {
+        push(false);
+    }
+
+    // UP's kick on its press, which the menu its long press opens takes back (6.5). Only this one
+    // is remembered for that: a kick from another button or the autopilot meanwhile is not.
+    function kickToUndo() as Void {
+        push(true);
+    }
+
+    private function push(undoable as Boolean) as Void {
         var wasX = vx;
         var wasY = vy;
         vx += Physics.KICK * headings.dx[h];
@@ -240,8 +250,10 @@ class Game {
             vx = 0.0;
             vy = 0.0;
         }
-        kickX = vx - wasX;
-        kickY = vy - wasY;
+        if (undoable) {
+            kickX = vx - wasX;
+            kickY = vy - wasY;
+        }
         flameT = FLAME;
         autoKick = false;
         Feedback.kick();

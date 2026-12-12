@@ -297,4 +297,22 @@ class InputTest {
         return true;
     }
 
+    // Kicks on UP, on the press, and on BACK: a BACK kick while UP is held stays when UP's long press
+    // opens the menu, which takes back UP's own kick alone (Codex on #29).
+    (:test)
+    static function theMenuTakesBackOnlyUpsKick(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.buttons = [Input.KICK, Input.NONE, Input.NONE, Input.KICK] as Array<Number>;
+        cfg.kickOnPress = true;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_UP, 0);
+        g.h = 8;
+        input.pressed(WatchUi.KEY_ESC, 100);
+        input.menu();
+        Check.near(g.vx, 0.18, Check.CLOSE, "BACK's kick, to the right, stays");
+        Check.near(g.vy, 0.0, Check.CLOSE, "UP's, upward, is taken back");
+        return true;
+    }
+
 }
