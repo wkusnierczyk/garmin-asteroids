@@ -11,11 +11,13 @@ import Toybox.Sensor;
 // by. So tilt asks Sensor.getInfo() for the newest sample in every frame. The listener runs for
 // tilt too: some watches leave the sensor off without one (the SDK's Sensor.Info.accel).
 //
-// The axes' signs are assumptions until the hardware probes confirm them (18.3).
+// The watch's axes (11.2): x runs across the face, positive toward 3 o'clock as tilting right
+// shows; y runs along it, from 6 o'clock to 12. Each angle is taken against the other two axes,
+// so that neither depends on which way z points.
 class Motion extends NoMotion {
 
     static const ROLL_SIGN = 1.0;
-    static const PITCH_SIGN = -1.0;
+    static const PITCH_SIGN = 1.0;
 
     // Degrees: below the first nothing happens, from the second on everything does.
     static const ROLL_DEAD = 4.0;
@@ -153,8 +155,9 @@ class Motion extends NoMotion {
         if (_hold > 0.0) {
             return;
         }
-        var r = ROLL_SIGN * DEGREES * Math.atan2(y, z).toFloat();
-        var p = PITCH_SIGN * DEGREES * Math.atan2(-x, Math.sqrt(y * y + z * z)).toFloat();
+        // Tilting right (3 o'clock down) turns right; tipping 12 o'clock away thrusts.
+        var r = ROLL_SIGN * DEGREES * Math.atan2(x, Math.sqrt(y * y + z * z)).toFloat();
+        var p = PITCH_SIGN * DEGREES * Math.atan2(y, Math.sqrt(x * x + z * z)).toFloat();
         if (_capture) {
             _capture = false;
             _neutralRoll = r;
