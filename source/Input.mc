@@ -14,7 +14,7 @@ class Input {
     static const FIRE = 3;
     static const KICK = 4;
 
-    // Milliseconds: a press on the kick's button (UP in layouts A and B) shorter than this kicks.
+    // Milliseconds: a press on UP, when it kicks, shorter than this kicks.
     static const SHORT_TAP = 400;
 
     private var _g as Game;
@@ -22,8 +22,11 @@ class Input {
     private var _upAt as Number? = null;
     // UP is down and has kicked, and the menu would undo it.
     private var _kicked as Boolean = false;
-    // UP is down and has turned the ship by this step (layout C), which the menu turns back.
+    // UP is down and has turned the ship by this step, which the menu turns back.
     private var _upTurned as Number = 0;
+    // Which of UP, START, DOWN and BACK are down in play: an action on two buttons is held while
+    // either is (6.2).
+    private var _down as Array<Boolean> = [false, false, false, false] as Array<Boolean>;
     // BACK went down during play, so it is the game's even if the game ended before the system
     // asks what to do with it.
     private var _backInPlay as Boolean = false;
@@ -34,14 +37,54 @@ class Input {
 
     // The action a key stands for, by the layout's buttons (6.2). A kick is nothing with thrust off.
     function actionOf(key as Number) as Number {
-        var cfg = _g.cfg;
-        var button = key == WatchUi.KEY_UP ? 0 : key == WatchUi.KEY_ENTER ? 1
+        return actionAt(buttonOf(key));
+    }
+
+    // UP, START, DOWN and BACK as 0 to 3, the order of a layout; -1 for any other key.
+    private function buttonOf(key as Number) as Number {
+        return key == WatchUi.KEY_UP ? 0 : key == WatchUi.KEY_ENTER ? 1
             : key == WatchUi.KEY_DOWN ? 2 : key == WatchUi.KEY_ESC ? 3 : -1;
+    }
+
+    private function actionAt(button as Number) as Number {
         if (button < 0) {
             return NONE;
         }
+        var cfg = _g.cfg;
         var action = cfg.buttons[button];
         return action == KICK && !cfg.thrust ? NONE : action;
+    }
+
+    // The game's held state, from every button that is down: a turn is held while any of its
+    // buttons is, and keeps turning while one of them is DOWN or BACK (6.3); fire autofires while
+    // a button off UP holds it.
+    private function sync() as Void {
+        var left = false;
+        var right = false;
+        var holdsLeft = false;
+        var holdsRight = false;
+        var fire = false;
+        for (var b = 0; b < _down.size(); b++) {
+            if (!_down[b]) {
+                continue;
+            }
+            var action = actionAt(b);
+            var holds = b == 2 || b == 3;
+            if (action == LEFT) {
+                left = true;
+                holdsLeft = holdsLeft || holds;
+            } else if (action == RIGHT) {
+                right = true;
+                holdsRight = holdsRight || holds;
+            } else if (action == FIRE && b != 0) {
+                fire = true;
+            }
+        }
+        _g.heldLeft = left;
+        _g.heldRight = right;
+        _g.holdsLeft = holdsLeft;
+        _g.holdsRight = holdsRight;
+        _g.heldFire = fire;
     }
 
     function pressed(key as Number, now as Number) as Boolean {
@@ -60,6 +103,7 @@ class Input {
         if (action == NONE) {
             return false;
         }
+        _down[buttonOf(key)] = true;
         var alive = _g.state == Game.PLAY;
         if (action == KICK) {
             if (alive && key != WatchUi.KEY_UP) {
@@ -73,23 +117,14 @@ class Input {
             }
             return true;
         }
+        // No autofire on UP, whose long press opens the menu, and only DOWN and BACK keep turning,
+        // a long START being the watch's controls (6.2, 6.3): sync() knows.
+        sync();
         if (action == FIRE) {
-            // No autofire on UP, whose long press opens the menu (6.2).
-            _g.heldFire = key != WatchUi.KEY_UP;
             _g.fire(Game.MIN_SHOT);
             return true;
         }
         var step = action == RIGHT ? 1 : -1;
-        // Only DOWN and BACK keep turning while held: a long UP is the menu, a long START the
-        // watch's controls (6.2, 6.3).
-        var holds = key == WatchUi.KEY_DOWN || key == WatchUi.KEY_ESC;
-        if (step > 0) {
-            _g.heldRight = true;
-            _g.holdsRight = holds;
-        } else {
-            _g.heldLeft = true;
-            _g.holdsLeft = holds;
-        }
         if (!alive) {
             return true;
         }
@@ -105,20 +140,20 @@ class Input {
             _upTurned = 0;
         }
         var action = actionOf(key);
-        if (action == KICK) {
+        var button = buttonOf(key);
+        if (button >= 0) {
+            _down[button] = false;
+        }
+        // A kick off UP was made on the press; only UP's tells a tap from the menu (6.5).
+        if (action == KICK && key == WatchUi.KEY_UP) {
             var at = _upAt;
             _upAt = null;
             _kicked = false;
             if (at != null && now - at < SHORT_TAP && _g.state == Game.PLAY) {
                 _g.kick();
             }
-        } else if (action == FIRE) {
-            _g.heldFire = false;
-        } else if (action == LEFT) {
-            _g.heldLeft = false;
-        } else if (action == RIGHT) {
-            _g.heldRight = false;
         }
+        sync();
         return action != NONE && _g.playing();
     }
 
@@ -141,7 +176,7 @@ class Input {
         return kept;
     }
 
-    // UP held for a second. Whether the menu opens: it takes back the kick its press made.
+    // UP held for about 0.6 s. Whether the menu opens: it takes back the kick or turn its press made.
     function menu() as Boolean {
         if (!_g.playing()) {
             return false;
@@ -149,7 +184,8 @@ class Input {
         if (_kicked) {
             _g.undoKick();
         }
-        // In layout C the press that opens the menu has turned the ship a step: pausing must not.
+        // A turn on UP: the press that opens the menu has turned the ship a step, and pausing must
+        // not. A shot it fired stays fired.
         if (_upTurned != 0) {
             _g.rotate(-_upTurned);
         }
@@ -174,6 +210,9 @@ class Input {
         _upAt = null;
         _kicked = false;
         _upTurned = 0;
+        for (var b = 0; b < _down.size(); b++) {
+            _down[b] = false;
+        }
         _g.clearHeld();
     }
 

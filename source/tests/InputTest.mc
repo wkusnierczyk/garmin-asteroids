@@ -263,4 +263,38 @@ class InputTest {
         return true;
     }
 
+    // An action on two buttons works on both (6.2): one let go leaves the other's turn, autofire
+    // and kick as they were.
+    (:test)
+    static function anActionOnTwoButtons(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.buttons = [Input.LEFT, Input.FIRE, Input.LEFT, Input.FIRE] as Array<Number>;
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_DOWN, 0);
+        input.pressed(WatchUi.KEY_UP, 100);
+        input.released(WatchUi.KEY_UP, 200);
+        Test.assertMessage(g.heldLeft && g.holdsLeft, "DOWN still turns after a tap on UP");
+        input.pressed(WatchUi.KEY_ESC, 300);
+        input.pressed(WatchUi.KEY_ENTER, 400);
+        input.released(WatchUi.KEY_ENTER, 500);
+        Test.assertMessage(g.heldFire, "BACK still autofires after a tap on START");
+        input.released(WatchUi.KEY_ESC, 600);
+        input.released(WatchUi.KEY_DOWN, 700);
+        Test.assertMessage(!g.heldLeft && !g.heldFire, "all let go");
+        // Kicks on UP, on release, and on BACK: BACK's release does not touch UP's tap.
+        cfg.buttons = [Input.KICK, Input.NONE, Input.NONE, Input.KICK] as Array<Number>;
+        g.configure(cfg);
+        // Straight up again after the turns above.
+        g.h = 0;
+        input.pressed(WatchUi.KEY_UP, 1000);
+        input.pressed(WatchUi.KEY_ESC, 1050);
+        Check.near(g.vy, -0.18, Check.CLOSE, "BACK kicked on its press");
+        input.released(WatchUi.KEY_ESC, 1100);
+        Check.near(g.vy, -0.18, Check.CLOSE, "and nothing on its release");
+        input.released(WatchUi.KEY_UP, 1200);
+        Test.assertMessage(g.vy < -0.18 - Check.CLOSE, "UP's tap kicked on its release");
+        return true;
+    }
+
 }

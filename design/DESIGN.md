@@ -227,7 +227,7 @@ The game listens to raw events rather than BehaviorDelegate's semantic callbacks
 | `onKeyReleased(key)` | Clears held state, completes a short-tap kick |
 | `onKey(key)` | Returns `true` for every bound key. |
 | `onBack()` | Returns `true` during play, which is what stops BACK, and a swipe, from closing the app. The system asks `onBack` first, and calls `onKey` for BACK only if it returns `false` (the SDK's `BehaviorDelegate` page); in the simulator it comes while the button is still down. A BACK pressed during play is the game's even if the game ends before `onBack` comes. |
-| `onMenu()` | Long-press UP, after about 0.6 s (555 to 622 ms on the owner's `epix2pro47mm`, SDK 9.3.0, 2026-12-11 *(proved)*; the UP press itself arrives at once). Opens the pause menu, undoing what that press did: a kick on press (§6.5), or a turn on UP (§6.2). |
+| `onMenu()` | Long-press UP, after about 0.6 s (555 to 622 ms on the owner's `epix2pro47mm`, SDK 9.3.0, 2026-12-11 *(proved)*; the UP press itself arrives at once). Opens the pause menu, undoing what that press did: a kick on press (§6.5), or a turn on UP (§6.2); a shot fired from UP stays fired. |
 | `onTap(click)` | Premium tilt mode: fire. Title and game-over screens: start. |
 
 LIGHT is handled by the firmware and never reaches the app.
