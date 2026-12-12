@@ -258,17 +258,26 @@ GRAPHICS_PYTHON ?= $(shell test -x "$(GRAPHICS_VENV)/bin/python" && printf '%s' 
 ICONS_TOOL = "$(GRAPHICS_PYTHON)" -c 'import sys; from garmin_graphics_generator.cli import main; \
   sys.argv[0] = "garmin-graphics-generator"; sys.exit(main())'
 ICONS_README := --readme docs/devices.md --readme-anchor 'Each product is mapped to the icon its device asks for'
+# Premium's icons are Lite's with the star (render_premium): an icon root of their own, mapped in
+# premium.jungle, which the Premium build reads after monkey.jungle, and a fallback of their own.
+# Lite's call writes the README table; Premium's check holds its mapping to the same table.
+PREMIUM_ICONS := -R tools/launcher_icon.py:render_premium --manifest manifest-premium.xml \
+  --jungle premium.jungle --icon-root premium --fallback-icon premium/resources-base/drawables/launcher_icon.png
 
-## Draw the launcher icons, their mapping in monkey.jungle and the store covers [GRAPHICS_PYTHON]
+## Draw the launcher icons of both editions, their mappings in the jungles and the store covers [GRAPHICS_PYTHON]
 icons:
 	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README)
+	@echo "Drawing Premium's launcher icons..."
+	@$(ICONS_TOOL) icons $(PREMIUM_ICONS)
 	@echo "Drawing the store covers..."
 	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py cover
 
-## Check the launcher icons, their mapping and the store covers [GRAPHICS_PYTHON]
+## Check the launcher icons of both editions, their mappings and the store covers [GRAPHICS_PYTHON]
 check-icons:
 	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README) --check
-	@echo "Checking the store covers..."
+	@echo "Checking Premium's launcher icons..."
+	@$(ICONS_TOOL) icons $(PREMIUM_ICONS) $(ICONS_README) --check
+	@echo "Checking Premium's icons' and the store covers' pixels..."
 	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py check
 
 # The store gallery, the raw capture and the draft hero of each edition, from scenes the game draws
@@ -276,6 +285,10 @@ check-icons:
 # Run it again whenever what the game draws changes: nothing reports the images stale.
 ## The container platform graphics and preview run in; the tester image is amd64 only
 PLATFORM ?= linux/amd64
+# From the command line only, as EDITION: a value exported in the shell is not a choice made here.
+ifneq ($(findstring environment,$(origin PLATFORM)),)
+  override PLATFORM := linux/amd64
+endif
 
 ## Capture the store images into store/<edition>/graphics (Docker) [GRAPHICS_PYTHON PLATFORM]
 graphics:

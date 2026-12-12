@@ -1,18 +1,20 @@
 """The launcher icon: the game's ship and two of its rocks, in its own colours, on black.
 
-garmin-graphics-generator draws the icons with render() (make icons): it takes the sizes from the
-device definitions. Everything in the picture is ours (design/DESIGN.md, 15.5): the ship is
-source/ShipShape.mc's outline, read from there so that the two cannot drift, and the rocks are drawn
-as the game draws them, from a seed.
+garmin-graphics-generator draws the icons (make icons): it takes the sizes from the device
+definitions, and calls render() for Lite's (and the development build's) and render_premium() for
+Premium's, which is Lite's with the family's gold star, Matrix Time's (#189 there), so that the two
+editions can differ only by the mark. Everything in the picture is ours (design/DESIGN.md, 15.5):
+the ship is source/ShipShape.mc's outline, read from there so that the two cannot drift, and the
+rocks are drawn as the game draws them, from a seed.
 
-As a script, it draws what that command does not, the store covers, and checks them:
+As a script, it draws what that command does not, the store covers, and checks what it does not:
 
   tools/launcher_icon.py cover    write store/<edition>/graphics/<App>Cover.png
-  tools/launcher_icon.py check    check the covers' size, weight and pixels
+  tools/launcher_icon.py check    check Premium's icons' pixels, and the covers' size, weight
+                                  and pixels
 
-The covers are the same drawing at the store's 500 x 500 (playbook, reference/graphics.md, Store
-imagery), and Premium's carries the family's gold star, Matrix Time's (#189 there); Lite's is
-Premium's without it.
+The covers are the same drawings at the store's 500 x 500 (playbook, reference/graphics.md, Store
+imagery): Premium's with the star, Lite's without it.
 """
 import math
 import re
@@ -68,16 +70,8 @@ def render(size):
     return image.resize((size, size), Image.LANCZOS)
 
 
-# The store covers: 500 x 500, as the store's dashboard asks, and at most 300 KB.
-COVERS = {
-    'lite': ROOT / 'store/lite/graphics/RockitsCover.png',
-    'premium': ROOT / 'store/premium/graphics/RockitsPremiumCover.png',
-}
-COVER_SIZE = 500
-COVER_LIMIT = 300 * 1000
-
-# Premium's mark, as fractions of the cover's edge: the family's star, as Heartrate Time draws it,
-# smaller (0.11 of the edge, not 0.19), so that its disc clears the ship's nose.
+# Premium's mark, as fractions of the edge: the family's star, as Heartrate Time's cover and Matrix
+# Time's icons have it, smaller (0.11 of the edge, not 0.19), so that its disc clears the ship's nose.
 GOLD = (0xFF, 0xC4, 0x2E)
 STAR_RADIUS = 0.11
 # From the top and right edges to the star's bounding circle.
@@ -95,23 +89,42 @@ def star_points(cx, cy, r):
             for k in range(10)]
 
 
-def cover(edition):
-    """An edition's store cover: the icon at COVER_SIZE, and on Premium's the gold star."""
-    image = render(COVER_SIZE)
-    if edition == 'premium':
-        big = COVER_SIZE * SCALE
-        r = big * STAR_RADIUS
-        cx, cy = big - r - big * STAR_INSET, r + big * STAR_INSET
-        d = r * STAR_DISC
-        # Drawn on its own, large, as masks, so the disc and the star are averaged down exactly.
-        mask = Image.new('L', (big, big), 0)
-        ImageDraw.Draw(mask).ellipse((cx - d, cy - d, cx + d, cy + d), fill=255)
-        star = Image.new('L', (big, big), 0)
-        ImageDraw.Draw(star).polygon(star_points(cx, cy, r), fill=255)
-        mask, star = mask.reduce(SCALE), star.reduce(SCALE)
-        image.paste((0, 0, 0), (0, 0, COVER_SIZE, COVER_SIZE), mask)
-        image.paste(GOLD, (0, 0, COVER_SIZE, COVER_SIZE), star)
+def render_premium(size):
+    """Premium's icon at size x size pixels: Lite's, drawn by render(), with the star in the top
+    right corner on a black disc."""
+    image = render(size)
+    big = size * SCALE
+    r = big * STAR_RADIUS
+    cx, cy = big - r - big * STAR_INSET, r + big * STAR_INSET
+    d = r * STAR_DISC
+    # Drawn on its own, large, as masks, so the disc and the star are averaged down exactly.
+    mask = Image.new('L', (big, big), 0)
+    ImageDraw.Draw(mask).ellipse((cx - d, cy - d, cx + d, cy + d), fill=255)
+    star = Image.new('L', (big, big), 0)
+    ImageDraw.Draw(star).polygon(star_points(cx, cy, r), fill=255)
+    mask, star = mask.reduce(SCALE), star.reduce(SCALE)
+    image.paste((0, 0, 0), (0, 0, size, size), mask)
+    image.paste(GOLD, (0, 0, size, size), star)
     return image
+
+
+# Premium's launcher icons, as make icons writes them with render_premium: premium/resources-icon-
+# <size>/, mapped in premium.jungle, and the fallback.
+PREMIUM_ICONS = ROOT / 'premium'
+PREMIUM_FALLBACK = ROOT / 'premium/resources-base/drawables/launcher_icon.png'
+
+# The store covers: 500 x 500, as the store's dashboard asks, and at most 300 KB.
+COVERS = {
+    'lite': ROOT / 'store/lite/graphics/RockitsCover.png',
+    'premium': ROOT / 'store/premium/graphics/RockitsPremiumCover.png',
+}
+COVER_SIZE = 500
+COVER_LIMIT = 300 * 1000
+
+
+def cover(edition):
+    """An edition's store cover: its icon at COVER_SIZE."""
+    return (render_premium if edition == 'premium' else render)(COVER_SIZE)
 
 
 def write_covers():
@@ -121,28 +134,48 @@ def write_covers():
         print(f"  {COVER_SIZE}x{COVER_SIZE}  {path.relative_to(ROOT)}  ({path.stat().st_size} bytes)")
 
 
+def read_png(path):
+    """(size, RGB bytes) of the image at `path`, or None when there is none: a missing file, or a
+    Git LFS pointer in a clone made without LFS."""
+    try:
+        with Image.open(path) as image:
+            return image.size, image.convert('RGB').tobytes()
+    except (OSError, ValueError):
+        return None
+
+
 def check():
-    """The covers: their size, their weight, and that they hold what cover() draws now (decoded
-    pixels, not file bytes, so another platform's zlib does not matter)."""
+    """What garmin-graphics-generator icons --check does not check, which is sizes, the mapping and
+    the table: that Premium's icons and fallback, and both covers, hold what this file draws now
+    (decoded pixels, not file bytes, so another platform's zlib does not matter), and the covers'
+    size and weight. Lite's icons are the generator's own render() output."""
     problems = 0
+
+    def report(ok, what):
+        nonlocal problems
+        print(f"  {'OK  ' if ok else 'FAIL'}  {what}")
+        problems += not ok
+
+    unreadable = ' (missing, or not a PNG: an LFS pointer? git lfs pull, or make icons)'
+    icons = sorted(PREMIUM_ICONS.glob('resources-icon-*/drawables/launcher_icon.png'))
+    report(bool(icons), 'premium/resources-icon-*/ holds icons')
+    for path in icons + [PREMIUM_FALLBACK]:
+        got = read_png(path)
+        ok = got is not None and got[0][0] == got[0][1] and got[1] == render_premium(got[0][0]).tobytes()
+        report(ok, f'{path.relative_to(ROOT)} is what render_premium draws'
+               + (unreadable if got is None else '; else run make icons'))
     for edition, path in COVERS.items():
         name = path.relative_to(ROOT)
-        if not path.is_file():
-            print(f"  FAIL  {name} is missing: run make icons")
-            problems += 1
+        got = read_png(path)
+        if got is None:
+            report(False, f'{name} is a cover{unreadable}')
             continue
-        with Image.open(path) as image:
-            size, pixels = image.size, image.convert('RGB').tobytes()
+        size, pixels = got
+        report(size == (COVER_SIZE, COVER_SIZE), f'{name} is {COVER_SIZE}x{COVER_SIZE} ({size[0]}x{size[1]})')
         weight = path.stat().st_size
-        checks = (
-            (size == (COVER_SIZE, COVER_SIZE), f'is {COVER_SIZE}x{COVER_SIZE} ({size[0]}x{size[1]})'),
-            (weight <= COVER_LIMIT, f'is at most {COVER_LIMIT // 1000} KB ({weight} bytes)'),
-            (size == (COVER_SIZE, COVER_SIZE) and pixels == cover(edition).tobytes(),
-             'is what the renderer draws; else run make icons'),
-        )
-        for ok, what in checks:
-            print(f"  {'OK  ' if ok else 'FAIL'}  {name} {what}")
-            problems += not ok
+        report(weight <= COVER_LIMIT, f'{name} is at most {COVER_LIMIT // 1000} KB ({weight} bytes)')
+        report(size == (COVER_SIZE, COVER_SIZE) and pixels == cover(edition).tobytes(),
+               f'{name} is what the renderer draws; else run make icons')
     return 1 if problems else 0
 
 

@@ -679,7 +679,7 @@ Copyright protects a game's expression (its artwork, animation, sounds and overa
 | Rock outlines | Eleven vertices per rock from its seed (8.2): every capture shows a different set of irregular outlines, no fixed shapes |
 | Sounds | None: the game has no sound, only vibration (1.2, 15.4) |
 | Saucers | None; the game has no enemy |
-| App icon, covers, store artwork | Drawn from our ship outline and two seeded rocks (`tools/launcher_icon.py`); the gallery and the hero are captures of the game. Nothing of the original's artwork, screenshots or logo |
+| App icon, covers, store artwork | Drawn from our ship outline and two seeded rocks (`tools/launcher_icon.py`), Premium's icon and cover with the family's gold star; the gallery and the hero are captures of the game. Nothing of the original's artwork, screenshots or logo |
 | HUD and fonts | Device fonts only. The score centred at the top, the spare lives in a centred row at the bottom, WAVE n below the centre: not the original's layout or digits |
 | Colour | The palettes of 15.1: near-white rocks, a white ship, a cyan accent, a red or orange flame, on black |
 | Store description | Describes the genre ("a rock-shooting arcade game"); never presents the game as the original or as a version of it |
