@@ -257,12 +257,13 @@ const CHOICES = [['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['KICK', 'Thrust'
 const LEVEL_FALLBACK = ['START', 'DOWN', 'UP', 'BACK'];
 function presetKey(layout, btn) { return layout.toLowerCase() + PRESET_BUTTONS[btn]; }
 const DEFAULTS = { steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', noseUp: 'brake', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
-  range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
+  range: '1.5', selfShoot: 'off', autoMode: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
 for (const [L, p] of Object.entries(PRESETS)) {
   for (const b of Object.keys(p)) DEFAULTS[presetKey(L, b)] = p[b];
   DEFAULTS[L.toLowerCase() + 'Reset'] = 'keep';
 }
 const S = Object.assign({}, DEFAULTS);
+// Stored by name: Auto mode (#56) is a new key, absent from what v3 stored, and so takes its default.
 const STORE_KEY = 'rockits-settings-v3'; // v3: two control modes, four choices a button (#37); v2: presets (#28)
 try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
 // A value no choice has reads as the default, as on the watch; level and fire never on one button.
@@ -274,9 +275,10 @@ if (S.noseUp !== 'brake' && S.noseUp !== 'fire') S.noseUp = DEFAULTS.noseUp;
 function levelBesides(fire) { return LEVEL_FALLBACK.find(b => b !== fire); }
 if (S.tiltLevel === S.tiltFire) S.tiltLevel = levelBesides(S.tiltFire);
 // Lite build: fixed values, no settings. Keys not listed here are simulator knobs, not game settings.
+// Auto mode shows on, with every assist off, as Lite's watch menu shows it (#56): no assist acts.
 const LITE = {
   steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', noseUp: 'brake', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
-  range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
+  range: '1.5', selfShoot: 'off', autoMode: 'on', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
   shield: 'off', recharge: '4', bounce: 'mass',
   asteroids: 'on', astHits: 'pass', difficulty: 'speed', drag: 'arcade',
 };
@@ -293,8 +295,8 @@ const SCHEMA = [
   { group: 'Controls' },
   { key: 'steer', label: 'Control mode', opts: [['buttons', 'Buttons'], ['tilt', 'Tilt and tap']] },
   { key: 'layout', label: 'Button layout', opts: [['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']], needs: 'buttons' },
-  { key: 'thrust', label: 'Thrust', opts: [['off', 'Off'], ['kick', 'Kick on tap']] },
-  { key: 'kickTiming', label: 'Kick fires', opts: [['release', 'On short release'], ['press', 'On press, undo on menu']], needs: 'kick' },
+  { key: 'thrust', label: 'Thrust', opts: [['off', 'Off'], ['kick', 'Kick on tap']], hide: 'tilt' },
+  { key: 'kickTiming', label: 'Kick fires', opts: [['release', 'On short release'], ['press', 'On press, undo on menu']], needs: 'kick', hide: 'tilt' },
   { key: 'fwUp', label: 'Firmware UP events', opts: [['raw', 'Raw press'], ['held', 'Held until release']], sim: true },
   { key: 'headings', label: 'Heading steps', opts: [['16', '16'], ['32', '32'], ['64', '64']] },
   { key: 'shake', label: 'Shake the watch', opts: [['off', 'Off'], ['on', 'Restart wave, new layout']] },
@@ -311,18 +313,19 @@ const SCHEMA = [
   { key: 'tiltFire', label: 'Fire button', opts: [['UP', 'UP'], ['START', 'START'], ['DOWN', 'DOWN'], ['BACK', 'BACK']], needs: 'tilt' },
 
   { group: 'Weapons', hint: 'Range is measured from the ship. With antipodal wrap, a straight line through the centre closes after 2 R, so a 2 R shot fired from the centre comes back to the centre.' },
-  { key: 'range', label: 'Shot range', opts: [['0.5', '½ R'], ['1', 'R'], ['1.5', '1.5 R'], ['2', '2 R, diameter']] },
+  { key: 'range', label: 'Shot range', opts: [['0.5', '0.5 × radius'], ['1', '1 × radius'], ['1.5', '1.5 × radius'], ['2', '2 × radius, diameter']] },
   { key: 'selfShoot', label: 'Own bullets hit ship', opts: [['off', 'Off'], ['on', 'On']] },
 
-  { group: 'Autopilot', hint: 'Each assist steps aside while you steer yourself.' },
-  { key: 'autoShoot', label: 'Auto-shoot', opts: [['off', 'Off'], ['on', 'Fire when a shot will connect']] },
-  { key: 'autoRotate', label: 'Auto-rotate', opts: [['off', 'Off'], ['on', 'Aim at nearest threat']] },
-  { key: 'autoThrust', label: 'Auto-thrust', opts: [['off', 'Off'], ['on', 'Kick to escape']], needs: 'move' },
+  { group: 'Autopilot', hint: 'The assists act only with Auto mode on, and keep their own values while it is off. Each steps aside while you steer yourself.' },
+  { key: 'autoMode', label: 'Auto mode', opts: [['off', 'Off'], ['on', 'On']] },
+  { key: 'autoShoot', label: 'Auto-shoot', opts: [['off', 'Off'], ['on', 'Fire when a shot will connect']], hide: 'auto' },
+  { key: 'autoRotate', label: 'Auto-rotate', opts: [['off', 'Off'], ['on', 'Aim at nearest threat']], hide: 'auto' },
+  { key: 'autoThrust', label: 'Auto-thrust', opts: [['off', 'Off'], ['on', 'Kick to escape']], needs: 'move', hide: 'auto' },
 
   { group: 'Shield' },
   { key: 'shield', label: 'Shield duration', opts: [['off', 'Off'], ['1', '1 s'], ['2', '2 s'], ['perm', 'Permanent']] },
-  { key: 'recharge', label: 'Shield recharge', opts: [['2', '2 s'], ['4', '4 s'], ['8', '8 s']], needs: 'timed' },
-  { key: 'bounce', label: 'Shield bounce', opts: [['rigid', 'Rigid ship'], ['mass', 'By mass']], needs: 'shield' },
+  { key: 'recharge', label: 'Shield recharge', opts: [['2', '2 s'], ['4', '4 s'], ['8', '8 s']], needs: 'timed', hide: 'shield' },
+  { key: 'bounce', label: 'Shield bounce', opts: [['rigid', 'Rigid ship'], ['mass', 'By mass']], hide: 'shield' },
 
   { group: 'World' },
   { key: 'asteroids', label: 'Rocks', opts: [['on', 'On'], ['off', 'Off, empty space']] },
@@ -507,6 +510,8 @@ function refreshSettingsUI() {
     if (!f.key) continue;
     const off = (tier === 'lite' && !f.sim) || (f.needs === 'buttons' && S.steer === 'tilt') || (f.needs === 'tilt' && S.steer !== 'tilt') || (f.needs === 'kick' && S.thrust !== 'kick') || (f.needs === 'move' && !moving()) || (f.needs === 'timed' && !timedShield()) || (f.needs === 'shield' && S.shield === 'off') || (f.needs === 'ast' && S.asteroids === 'off');
     fieldEls[f.key].classList.toggle('off', off);
+    // A row that cannot act is hidden, as on the watch, and comes back in its place (#56).
+    fieldEls[f.key].hidden = (f.hide === 'auto' && S.autoMode !== 'on') || (f.hide === 'shield' && S.shield === 'off') || (f.hide === 'tilt' && S.steer === 'tilt');
     // The level and fire buttons each leave out the other's (#37).
     const taken = f.key === 'tiltLevel' ? S.tiltFire : f.key === 'tiltFire' ? S.tiltLevel : null;
     fieldEls[f.key].querySelectorAll('input').forEach(i => { i.disabled = off || i.value === taken; i.checked = S[f.key] === i.value; });
@@ -815,10 +820,12 @@ function missDistance(a, svx, svy) {
   t = Math.max(0, Math.min(2, t));
   return Math.hypot(px + vx * t, py + vy * t) - SHIP_R - a.r * 0.9;
 }
+// An assist acts only with Auto mode on (#56).
+function assist(key) { return S.autoMode === 'on' && S[key] === 'on'; }
 function autopilot(dt, turn) {
   const manualTurn = turn !== 0 || (S.steer === 'tilt' && band(T.roll, TILT.ROLL_DZ, TILT.ROLL_FULL) !== 0);
 
-  if (S.autoRotate === 'on' && !manualTurn) {
+  if (assist('autoRotate') && !manualTurn) {
     const th = threat(AIM_HORIZON, 0.03);
     const sol = th && aimSolution(th.a);
     if (sol) {
@@ -832,7 +839,7 @@ function autopilot(dt, turn) {
     } else { G.autoRotAcc = 0; G.lastThreat = null; }
   }
 
-  if (S.autoShoot === 'on' && !manualTurn && G.t - G.lastAutoShot >= AUTOFIRE && G.bul.length < MAX_BULLETS) {
+  if (assist('autoShoot') && !manualTurn && G.t - G.lastAutoShot >= AUTOFIRE && G.bul.length < MAX_BULLETS) {
     const a0 = heading(), dx = Math.sin(a0), dy = -Math.cos(a0);
     const bx = G.sx + dx * SHIP_R * 1.2, by = G.sy + dy * SHIP_R * 1.2;
     const bvx = dx * BULLET_V + G.vx, bvy = dy * BULLET_V + G.vy, life = +S.range / BULLET_V;
@@ -844,7 +851,7 @@ function autopilot(dt, turn) {
     }
   }
 
-  if (S.autoThrust === 'on' && !manualTurn && moving() && G.shield.st !== 'active' && G.t - G.lastAutoKick > ESCAPE_INTERVAL) {
+  if (assist('autoThrust') && !manualTurn && moving() && G.shield.st !== 'active' && G.t - G.lastAutoKick > ESCAPE_INTERVAL) {
     const th = threat(ESCAPE_HORIZON, 0.02);
     if (th) {
       // the ship can only kick forward, so kick only if that widens the closest approach

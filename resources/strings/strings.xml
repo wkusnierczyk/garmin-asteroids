@@ -99,11 +99,12 @@
     <string id="Headings64">64</string>
     <string id="SettingShake">Shake restarts wave</string>
     <string id="SettingRange">Shot range</string>
-    <string id="RangeHalfR">0.5 R</string>
-    <string id="Range1R">1 R</string>
-    <string id="RangeOneandhalfR">1.5 R</string>
-    <string id="Range2R">2 R</string>
+    <string id="RangeHalfR">0.5 × radius</string>
+    <string id="Range1R">1 × radius</string>
+    <string id="RangeOneandhalfR">1.5 × radius</string>
+    <string id="Range2R">2 × radius</string>
     <string id="SettingSelfShoot">Own bullets hit ship</string>
+    <string id="SettingAutoMode">Auto mode</string>
     <string id="SettingAutoShoot">Auto-shoot</string>
     <string id="SettingAutoRotate">Auto-rotate</string>
     <string id="SettingAutoThrust">Auto-thrust</string>

@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.25 (layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
+Version: 1.26 (Auto mode, and the watch's menu hides the rows that cannot act, Lite showing Auto mode on and the shield off; *Shot range* reads `× radius`, §2, §10, §13, §16.1, §16.3, A.9; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -69,7 +69,7 @@ Two separate store listings with separate app IDs. Garmin's monetization has no 
 | Waves | More asteroids and faster | Same, plus shake to restart the wave |
 | Asteroid vs asteroid | Pass through (as in the arcade original) | Pass through, bounce or split |
 | Ship protection | None, contact kills | Shield with duration, recharge and bounce settings |
-| Assists | None | Auto-shoot, auto-rotate, auto-thrust |
+| Assists | None | Auto mode, and under it auto-shoot, auto-rotate, auto-thrust |
 | Settings | None of its own. The on-watch Settings menu lists Premium's settings as inert rows marked `· Premium`, with *Reset best score* live; no phone settings (§16.3) | Phone settings and the same on-watch Settings menu, live |
 | About | Last item of the Settings menu: version, build commit, contact | Same |
 | Persisted | High score | High score and settings |
@@ -106,7 +106,7 @@ The design is solid high-contrast lines on black with no gradients or alpha, whi
 Every product whose device definition has a watch-app mode, a round screen, the five buttons, an AMOLED or ARGB2222 (64-colour MIP) display and Connect IQ 5.2.0 or newer, but the Instinct Crossover AMOLED, whose physical hands cover the screen: **51 products, 32 AMOLED and 19 MIP** (SDK 9.3.0's definitions, 2026-12-12; #45). The list, generated from the definitions (`make device-table`), and what is left out and why, are in `docs/devices.md`. Left out: the Instinct Crossover AMOLED (`DENIED` in `tools/device-table.py`, which fails if a manifest lists it), three Descents on Connect IQ 5.1.0 (below the API; they could come in with the touch switch compiled out for them), 36 older MIP watches on Connect IQ 2.4 to 3.4 (below the API, an older and unmeasured processor, nine with 128 KB for an app, none in CI's tester image), the five 16-colour MIP watches (a palette of their own), and every touch watch with fewer than five buttons.
 
 - **Memory.** Every listed product gives a device app 512 KB or more; the development build peaks at about 80 KB in the simulator with the worst-case scene (§17.1), the release `.prg` files are 42 to 51 KB (Lite), 52 to 61 KB (Premium) and 57 to 66 KB (development), the spread being the launcher icon's size and colour depth.
-- **Watchdog** (playbook `reference/devices.md`, *The device gate*). The heaviest call, a frame of the worst-case scene with every Premium assist, self-hit and splitting rock physics on (the ship is invulnerable in that scene, so its own collision with the rocks, 32 tests against rock physics' 32 × 32, is the one part left out), needs 30 to 40 % of the 240,000 instructions most products allow, and 60 to 70 % of the 120,000 of the Forerunner 255 and 255S, within the 75 % budget (dev build in the tester image's simulator, 2026-12-12); at 50 % the watchdog stops it in `RockPhysics.collide`. `make gate` (`tools/device-gate.sh`) runs that frame on the weakest product listed at 75 % of its watchdog, and checks its memory against the same share, in CI on every push.
+- **Watchdog** (playbook `reference/devices.md`, *The device gate*). The heaviest call, a frame of the worst-case scene with Auto mode and every Premium assist, self-hit and splitting rock physics on (the ship is invulnerable in that scene, so its own collision with the rocks, 32 tests against rock physics' 32 × 32, is the one part left out), needs 30 to 40 % of the 240,000 instructions most products allow, and 60 to 70 % of the 120,000 of the Forerunner 255 and 255S, within the 75 % budget (dev build in the tester image's simulator, 2026-12-12); at 50 % the watchdog stops it in `RockPhysics.collide`. `make gate` (`tools/device-gate.sh`) runs that frame on the weakest product listed at 75 % of its watchdog, and checks its memory against the same share, in CI on every push.
 - **Speed.** Not measurable off the watch. The listed products are the Connect IQ 5 generation the owner's two watches belong to (fēnix 7X Solar, epix Pro (Gen 2) 47 mm); whether the slowest of them keeps 18 fps is #11's to measure.
 
 The watch the owner wears, `epix2pro47mm`, is the `Makefile`'s default `DEVICE` and the reference for tests and captures.
@@ -442,7 +442,7 @@ Details:
 
 ## 10. Shield
 
-Premium only. In Lite there is no shield and contact kills.
+Premium only. In Lite there is no shield and contact kills; its menu shows *Shield* off, locked (§16.3).
 
 ### 10.1 Settings
 
@@ -557,7 +557,7 @@ Counting alternating peaks, not peak force, is what separates a shake from a har
 
 ## 13. Autopilot
 
-Premium only. Three independent assists, all off by default. Each steps aside while the player steers manually (a rotate button held, or tilt roll outside the deadzone). They are separate settings on purpose: auto-rotate turns toward a threat to shoot it, and from that heading a kick would close the gap, so auto-thrust holds back. Combined, auto-rotate effectively decides what auto-thrust can do.
+Premium only. Three independent assists, all off by default, which act only while **Auto mode** is on (off by default); while it is off, each keeps its own setting (owner, 2026-12-12, #56). `PremiumConfig` folds Auto mode into each assist's field, so the autopilot sees an assist on only when both are. Each steps aside while the player steers manually (a rotate button held, or tilt roll outside the deadzone). They are separate settings on purpose: auto-rotate turns toward a threat to shoot it, and from that heading a kick would close the gap, so auto-thrust holds back. Combined, auto-rotate effectively decides what auto-thrust can do.
 
 ### 13.1 Auto-shoot
 
@@ -730,18 +730,19 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 | tiltLevel | UP, START, DOWN, BACK | START | steer = tilt and tap; never the fire button's |
 | tiltFire | UP, START, DOWN, BACK | DOWN | steer = tilt and tap; hold for autofire, not on UP |
 | noseUp | brake, fire | brake | steer = tilt and tap; what pitching the nose up does (§11.1) |
-| thrust | off, kick | kick | |
-| kickTiming | release, press | release | thrust = kick; the kick on UP |
+| thrust | off, kick | kick | hidden on the watch in tilt and tap mode |
+| kickTiming | release, press | release | thrust = kick; the kick on UP; hidden on the watch in tilt and tap mode |
 | headings | 16, 32, 64 | 32 | |
 | shake | off, on | on | hidden without accelerometer |
-| range | 0.5, 1, 1.5, 2 R | 1.5 | |
+| range | 0.5, 1, 1.5, 2 R | 1.5 | read `0.5 × radius` to `2 × radius` |
 | selfShoot | off, on | off | |
-| autoShoot | off, on | off | |
-| autoRotate | off, on | off | |
-| autoThrust | off, on | off | ship can move |
+| autoMode | off, on | off | the three assists act only with it on |
+| autoShoot | off, on | off | autoMode on, else hidden on the watch |
+| autoRotate | off, on | off | autoMode on, else hidden on the watch |
+| autoThrust | off, on | off | autoMode on, else hidden on the watch; ship can move |
 | shield | off, 1 s, 2 s, permanent | 2 s | |
-| recharge | 2, 4, 8 s | 4 s | timed shield |
-| bounce | rigid, mass | mass | shield not off |
+| recharge | 2, 4, 8 s | 4 s | timed shield; hidden on the watch with the shield off |
+| bounce | rigid, mass | mass | shield not off, else hidden on the watch |
 | asteroids | on, off | on | |
 | astHits | pass, bounce, split | bounce | asteroids on |
 | difficulty | count, speed | speed | |
@@ -759,9 +760,10 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*): Lite and Premium have the same on-watch Settings menu, and in Lite the items only Premium offers are there too, as a teaser.
 
 - `source/SettingsMenu.mc` is shared. It opens from *Settings* in the menu a long UP gives, in play and on the title and game-over screens (§14, #46). It is a `Menu2` with one `MenuItem` per row of §16.1 that the watch shows, the current value as the sub-label, and select stepping to the next value. The value and label lists sit next to each other, in `settings.xml`'s order.
-- In Lite, every setting's row is locked (*Reset best score* and *About* stay live): a plain `MenuItem` whose value line reads, for example, `2 s · Premium`, showing the default. Select does nothing. Not an `IconMenuItem` with a star and not a `CustomMenu`: both were tried in Heartrate Time and failed on the watch (`reference/settings.md`, *Lite's menu with Premium's settings*).
+- In Lite, every setting's row is locked (*Reset best score* and *About* stay live): a plain `MenuItem` whose value line reads, for example, `32 · Premium`, showing Premium's default. Select does nothing. Two rows show another value (owner, 2026-12-12, #56): *Auto mode* reads `On · Premium`, so that the three assists show below it as a teaser, each `Off · Premium`; *Shield* reads `Off · Premium`, as Lite plays, so its recharge and bounce are hidden. Those are the only rows whose shown value is not Premium's default (`SettingsMenu.liteValueOf`). Not an `IconMenuItem` with a star and not a `CustomMenu`: both were tried in Heartrate Time and failed on the watch (`reference/settings.md`, *Lite's menu with Premium's settings*).
 - Rows are made by one function of (key, current settings, premium), so one test suite checks Lite's locked rows and Premium's live ones in any build. A test asserts that select on a locked row never writes a property.
-- Rows that need the accelerometer are left out on products without it (§3.1). A row whose *Depends on* is not met stays live and has no effect until it is: `Menu2` cannot dim a row, and rows that come and go would move the others.
+- Rows that need the accelerometer are left out on products without it (§3.1).
+- Rows that cannot act are hidden, and come back in their place when they can (owner, 2026-12-12, #56): the three assists while *Auto mode* is off, *Shield recharge* and *Shield bounce* while *Shield* is off, and *Thrust* and *Kick fires* in tilt and tap mode, where the ship thrusts by pitch. Until 1.25 no row came or went, since `Menu2` cannot dim a row and rows that come and go move the others. The owner prefers a shorter menu to rows that do nothing, and for these rows the move does no harm: each follows the row that governs it, so select on that row changes only the rows below it, and the rows above and the focus stay where they were. `Menu2` has no insert, so the open main list remakes its rows in place from the first that differs (`updateItem`) and adds or deletes rows at its end, rather than being replaced by a new menu; a change from the phone reaches it the same way (`SettingsMenu.refresh`). Every other row whose *Depends on* is not met (auto-thrust and drag when the ship cannot move, *Kick fires* with thrust off, *Rock against rock* with rocks off, recharge with a permanent shield) stays live and has no effect until it is.
 - The controls are submenus, one per control mode (§6.2; owner, 2026-12-12, #37):
 
   ```
@@ -779,8 +781,9 @@ The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*)
   ```
 
   The mode's submenu row follows *Control mode* at once and stays in its place, so no other row moves. *Customise layout* names the current layout and opens its buttons. *Reset to defaults* puts that layout's four buttons back to their defaults at once. The level and fire buttons each leave out the other's button from their choices. In a submenu a row's name is short (*UP*, *Nose up*, *Level button*); the phone's say whose they are (*Layout A: UP*, *Tilt: nose up*, *Tilt: level button*). Lite shows the same tree, its rows locked and *Reset to defaults* marked *Premium*, in buttons mode with layout A.
+- *Shot range*'s values read `0.5 × radius`, `1 × radius`, `1.5 × radius` and `2 × radius` on the watch and the phone: R is this document's unit, not a word a player knows (#56).
 - *Reset best score* follows the settings, before *About*: an action, not a setting of §16.1, so it is in no table and not on the phone. Its sub-label is the best score as it stands, the game in progress's once it beats the stored one (the stored one on the title and game-over screens), *Best 340*, in the game-over screen's words, and it is live in every edition, Lite included (§14).
-- The phone's settings are a flat list that cannot hide rows or follow the current layout, so it has every row of §16.1, in its order: control mode, layout, each layout's buttons with its reset, the level and fire buttons, nose up, then the rest. Where a setting cannot act, a layout's *reset* is a list the player sets to *reset*: the game applies it when it reads the settings, and sets it back to *keep*. The watch shows no reset rows; it has *Reset to defaults*.
+- The phone's settings are a flat list that cannot hide rows or follow the current layout, so it has every row of §16.1, in its order: control mode, layout, each layout's buttons with its reset, the level and fire buttons, nose up, then the rest. There, too, the assists act only with *Auto mode* on. Where a setting cannot act, a layout's *reset* is a list the player sets to *reset*: the game applies it when it reads the settings, and sets it back to *keep*. The watch shows no reset rows; it has *Reset to defaults*.
 - Many rows: group them under submenus that match §10 to §13 (Controls, Weapons, Assists, Shield, World) if the flat list is too long on the watch. Decide at the first sideload.
 
 ### 16.4 About
@@ -1076,7 +1079,7 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 
 ### A.9 Lite fixed values
 
-layout A, steer buttons, thrust kick, kickTiming release, headings 32, shake off, range 1.5, selfShoot off, autoShoot off, autoRotate off, autoThrust off, shield off, asteroids on, astHits pass, difficulty speed, drag arcade.
+layout A, steer buttons, thrust kick, kickTiming release, headings 32, shake off, range 1.5, selfShoot off, autoMode on, autoShoot off, autoRotate off, autoThrust off, shield off, asteroids on, astHits pass, difficulty speed, drag arcade. Auto mode on is what Lite's menu shows (§16.3); with every assist off, and no autopilot in Lite, no assist acts.
 
 ## 22. Appendix B. Algorithms
 
