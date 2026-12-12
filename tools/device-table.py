@@ -11,6 +11,10 @@ the same products (make check-manifests), so the one table serves every edition.
 launcher icon table below it is, so it cannot drift from the manifest: a product added there without
 running this fails make check-device-table, in CI too.
 
+The rule for the list (design/DESIGN.md, 3.3) is a round screen, the five buttons, an AMOLED or
+ARGB2222 display and Connect IQ 5.2.0 or newer. DENIED names the products that pass it and are left out
+on purpose, with the reason: one the manifest lists anyway fails here.
+
 Needs nothing but Python 3 and the device definitions the SDK manager downloads (tools/ci-devices.py
 finds them: macOS's, then Linux's, or CIQ_DEVICES).
 """
@@ -27,6 +31,15 @@ ci = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(ci)
 
 DOC = REPO / 'docs' / 'devices.md'
+# Products that pass the rule and are left out anyway, with the reason (docs/devices.md, Left out).
+DENIED = {
+    'instinctcrossoveramoled': 'physical hands over the screen',
+}
+# The label for each screen a listed product may have, by its definition's pixelFormat, or, where it
+# names none (the AMOLED ones, in SDK 9.3.0's definitions), by displayType and bitsPerPixel. Any other
+# stops the table: the game has a palette for these two only.
+DISPLAYS = {'ARGB2222': 'MIP, 64 colours', ('amoled', 16): 'AMOLED'}
+
 BEGIN = '<!-- BEGIN generated device table -- tools/device-table.py; regenerate with: make device-table -->'
 END = '<!-- END generated device table -->'
 
@@ -38,7 +51,10 @@ def row(root, product):
         s = json.load(fh)
     name = re.sub(r'\s*[®™]', '', c.get('displayName', product))
     r = c['resolution']
-    display = 'AMOLED' if c['displayType'] == 'amoled' else 'MIP, 64 colours'
+    screen = c.get('pixelFormat') or (c.get('displayType'), c.get('bitsPerPixel'))
+    display = DISPLAYS.get(screen)
+    if display is None:
+        sys.exit(f'{product}: a {screen} screen, which the game has no palette for (DISPLAYS in tools/device-table.py)')
     memory = next(a['memoryLimit'] for a in c['appTypes'] if a['type'] == 'watchApp')
     version = '.'.join(map(str, ci.version(root, product)))
     return (f"| `{product}` | {name} | {r['width']} × {r['height']} | {display} | {version} "
@@ -47,6 +63,10 @@ def row(root, product):
 
 def table(root, ids):
     """The table, markers included, as lines; exits naming any undefined product."""
+    denied = [f'{p} ({DENIED[p]})' for p in ids if p in DENIED]
+    if denied:
+        sys.exit('the manifest lists products left out on purpose (DENIED in tools/device-table.py):\n  '
+                 + '\n  '.join(denied))
     missing = [p for p in ids if ci.definition(root, p) is None]
     if missing:
         sys.exit(f'the manifest names products with no device definition under\n  {root}\n  {", ".join(missing)}')

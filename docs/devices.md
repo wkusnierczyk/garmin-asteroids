@@ -6,8 +6,8 @@ picture. It needs five buttons: LIGHT, UP, DOWN, START and BACK.
 ## Supported
 
 Every round watch with the five buttons, a screen the game has a palette for, and Connect IQ 5.2.0 or
-newer: 52 products, 33 with an AMOLED screen and 19 with a 64-colour MIP one (the device definitions
-of SDK 9.3.0, 2026-12-12). Each has the accelerometer that Premium's tilt steering and shake read;
+newer, but the Instinct Crossover (below): 51 products, 32 with an AMOLED screen and 19 with a
+64-colour MIP one (the device definitions of SDK 9.3.0, 2026-12-12). Each has the accelerometer that Premium's tilt steering and shake read;
 on a watch without one, those rows of the Settings menu are not offered (`Edition.hasAccelerometer`).
 
 `minApiLevel` is 5.2.0, the API the game needs: it turns the touch screen off during play with
@@ -17,7 +17,8 @@ product even behind a `has` check.
 The memory is what the watch gives a device app; the development build, the largest of the three,
 peaks at about 80 KB with the worst-case scene in the simulator. The watchdog is how many
 instructions one call may run before the watch stops the app: the game's heaviest frame (32 rocks,
-four shots, every Premium assist and rock physics on) needs 30 to 40 % of the 240,000 most products
+four shots, every Premium assist and rock physics on; the ship is invulnerable in that scene, so its
+own collision with the rocks, 32 tests against rock physics' 32 × 32, is left out) needs 30 to 40 % of the 240,000 most products
 allow, and 60 to 70 % of the 120,000 of the Forerunner 255 and 255S, within the 75 % the playbook
 allows. `make gate` runs that frame on the weakest product listed, in CI on every push. How fast the
 game runs on each watch is measured on the watch, not here (#11).
@@ -74,7 +75,6 @@ game runs on each watch is measured on the watch, not here (#11).
 | `fr970` | Forerunner 970 | 454 × 454 | AMOLED | 6.0.3 | 768 KB | 240,000 |
 | `instinct3amoled45mm` | Instinct 3 AMOLED 45mm | 390 × 390 | AMOLED | 6.0.2 | 768 KB | 240,000 |
 | `instinct3amoled50mm` | Instinct 3 AMOLED 50mm | 416 × 416 | AMOLED | 6.0.2 | 768 KB | 240,000 |
-| `instinctcrossoveramoled` | Instinct Crossover AMOLED | 390 × 390 | AMOLED | 6.0.2 | 768 KB | 240,000 |
 | `marq2` | MARQ (Gen 2) Athlete / Adventurer / Captain / Golfer / Carbon Edition / Commander - Carbon Edition | 390 × 390 | AMOLED | 5.2.0 | 768 KB | 240,000 |
 | `marq2aviator` | MARQ (Gen 2) Aviator | 390 × 390 | AMOLED | 5.2.0 | 768 KB | 240,000 |
 | `marq3` | MARQ (Gen 3) Athlete / Adventurer / Aviator / Commander / Golfer / Diver | 454 × 454 | AMOLED | 6.0.3 | 768 KB | 240,000 |
@@ -87,11 +87,12 @@ From the same definitions, the products with a watch-app mode that are not liste
 
 | Products | How many | Why |
 |:--|--:|:--|
+| Round, five buttons, AMOLED: `instinctcrossoveramoled`, the Instinct Crossover AMOLED | 1 | Physical hands over the screen, which would hide the ship and the rocks under them (`DENIED` in `tools/device-table.py`) |
 | Round, five buttons, AMOLED, Connect IQ 5.1.0: `descentg2`, `descentmk343mm`, `descentmk351mm` | 3 | Below the API the game needs. They could come in with the touch switch compiled out for them |
 | Round, five buttons, 64-colour MIP, Connect IQ 2.4 to 3.4: the fēnix 5, 6 and Chronos, Forerunner 245 to 945, MARQ (Gen 1), D2 Charlie and Delta, Descent Mk1 and Mk2, Enduro | 36 | Below the API the game needs, a generation older in processor and unmeasured, nine with 128 KB for an app, and not in CI's tester image, so no build could be checked |
 | Round, five buttons, 16-colour MIP: the fēnix 3, D2 Bravo, Forerunner 55 | 5 | A palette of their own, and 64 or 128 KB for an app |
 | Round, one to three buttons and a touchscreen: the Venu and vívoactive, the Approach S golf watches, the D2 Air | 30 | No touch controls: on two buttons the ship could turn one way and fire, and nothing else (#44) |
-| Not round: the Instincts, the Venu Sq and X1, the older Forerunners, the Edge and handheld units | 50 | A layout of their own |
+| Not round: the MIP Instincts, the Venu Sq and X1, the older Forerunners, the Edge and handheld units | 50 | A layout of their own |
 
 ## The MIP palette
 
@@ -103,60 +104,59 @@ has its own palette in `resources-mip/`. `make mip` writes which products get it
 
 Each product is mapped to the icon its device asks for.
 
-| Product                 |    Icon |
-| :---------------------- | ------: |
-| d2mach2                 | 65 x 65 |
-| d2mach2pro              | 65 x 65 |
-| fenix847mm              | 65 x 65 |
-| fenix8pro47mm           | 65 x 65 |
-| fenix947mm              | 65 x 65 |
-| fenix9pro47mm           | 65 x 65 |
-| fenix9pro51mm           | 65 x 65 |
-| fr57047mm               | 65 x 65 |
-| fr965                   | 65 x 65 |
-| fr970                   | 65 x 65 |
-| marq3                   | 65 x 65 |
-| d2mach1                 | 60 x 60 |
-| epix2                   | 60 x 60 |
-| epix2pro42mm            | 60 x 60 |
-| epix2pro47mm            | 60 x 60 |
-| epix2pro51mm            | 60 x 60 |
-| fenix843mm              | 60 x 60 |
-| fenix943mm              | 60 x 60 |
-| fenix9pro43mm           | 60 x 60 |
-| fenixe                  | 60 x 60 |
-| fr265                   | 60 x 60 |
-| fr265s                  | 60 x 60 |
-| instinct3amoled45mm     | 60 x 60 |
-| instinct3amoled50mm     | 60 x 60 |
-| marq2                   | 60 x 60 |
-| marq2aviator            | 60 x 60 |
-| fr165                   | 54 x 54 |
-| fr165m                  | 54 x 54 |
-| fr170                   | 54 x 54 |
-| fr170m                  | 54 x 54 |
-| fr57042mm               | 54 x 54 |
-| fr70                    | 54 x 54 |
-| enduro3                 | 40 x 40 |
-| enduro4                 | 40 x 40 |
-| fenix7                  | 40 x 40 |
-| fenix7pro               | 40 x 40 |
-| fenix7pronowifi         | 40 x 40 |
-| fenix7s                 | 40 x 40 |
-| fenix7spro              | 40 x 40 |
-| fenix7x                 | 40 x 40 |
-| fenix7xpro              | 40 x 40 |
-| fenix7xpronowifi        | 40 x 40 |
-| fenix8solar47mm         | 40 x 40 |
-| fenix8solar51mm         | 40 x 40 |
-| fenix9prosolar47mm      | 40 x 40 |
-| fenix9prosolar51mm      | 40 x 40 |
-| fr255                   | 40 x 40 |
-| fr255m                  | 40 x 40 |
-| fr255s                  | 40 x 40 |
-| fr255sm                 | 40 x 40 |
-| fr955                   | 40 x 40 |
-| instinctcrossoveramoled | 38 x 38 |
+| Product             |    Icon |
+| :------------------ | ------: |
+| d2mach2             | 65 x 65 |
+| d2mach2pro          | 65 x 65 |
+| fenix847mm          | 65 x 65 |
+| fenix8pro47mm       | 65 x 65 |
+| fenix947mm          | 65 x 65 |
+| fenix9pro47mm       | 65 x 65 |
+| fenix9pro51mm       | 65 x 65 |
+| fr57047mm           | 65 x 65 |
+| fr965               | 65 x 65 |
+| fr970               | 65 x 65 |
+| marq3               | 65 x 65 |
+| d2mach1             | 60 x 60 |
+| epix2               | 60 x 60 |
+| epix2pro42mm        | 60 x 60 |
+| epix2pro47mm        | 60 x 60 |
+| epix2pro51mm        | 60 x 60 |
+| fenix843mm          | 60 x 60 |
+| fenix943mm          | 60 x 60 |
+| fenix9pro43mm       | 60 x 60 |
+| fenixe              | 60 x 60 |
+| fr265               | 60 x 60 |
+| fr265s              | 60 x 60 |
+| instinct3amoled45mm | 60 x 60 |
+| instinct3amoled50mm | 60 x 60 |
+| marq2               | 60 x 60 |
+| marq2aviator        | 60 x 60 |
+| fr165               | 54 x 54 |
+| fr165m              | 54 x 54 |
+| fr170               | 54 x 54 |
+| fr170m              | 54 x 54 |
+| fr57042mm           | 54 x 54 |
+| fr70                | 54 x 54 |
+| enduro3             | 40 x 40 |
+| enduro4             | 40 x 40 |
+| fenix7              | 40 x 40 |
+| fenix7pro           | 40 x 40 |
+| fenix7pronowifi     | 40 x 40 |
+| fenix7s             | 40 x 40 |
+| fenix7spro          | 40 x 40 |
+| fenix7x             | 40 x 40 |
+| fenix7xpro          | 40 x 40 |
+| fenix7xpronowifi    | 40 x 40 |
+| fenix8solar47mm     | 40 x 40 |
+| fenix8solar51mm     | 40 x 40 |
+| fenix9prosolar47mm  | 40 x 40 |
+| fenix9prosolar51mm  | 40 x 40 |
+| fr255               | 40 x 40 |
+| fr255m              | 40 x 40 |
+| fr255s              | 40 x 40 |
+| fr255sm             | 40 x 40 |
+| fr955               | 40 x 40 |
 
 Premium's are the same with the family's gold star in the top right corner, in
 `premium/resources-icon-<size>/`, mapped in `premium.jungle`. `make icons` draws both editions'

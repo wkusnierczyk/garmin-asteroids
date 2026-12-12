@@ -91,7 +91,6 @@ fr965.resourcePath = $(fr965.resourcePath);resources-icon-65
 fr970.resourcePath = $(fr970.resourcePath);resources-icon-65
 instinct3amoled45mm.resourcePath = $(instinct3amoled45mm.resourcePath);resources-icon-60
 instinct3amoled50mm.resourcePath = $(instinct3amoled50mm.resourcePath);resources-icon-60
-instinctcrossoveramoled.resourcePath = $(instinctcrossoveramoled.resourcePath);resources-icon-38
 marq2.resourcePath = $(marq2.resourcePath);resources-icon-60
 marq2aviator.resourcePath = $(marq2aviator.resourcePath);resources-icon-60
 marq3.resourcePath = $(marq3.resourcePath);resources-icon-65

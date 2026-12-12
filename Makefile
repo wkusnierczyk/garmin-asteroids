@@ -255,8 +255,11 @@ check-golden:
 GRAPHICS_VENV ?= $(HOME)/.local/share/venvs/garmin-graphics-generator
 ## The Python icons, check-icons, graphics and preview run in: GRAPHICS_VENV's, else python3
 GRAPHICS_PYTHON ?= $(shell test -x "$(GRAPHICS_VENV)/bin/python" && printf '%s' "$(GRAPHICS_VENV)/bin/python" || echo python3)
+## The device definitions icons and check-icons read; empty: the tool's default, macOS's
+ICON_DEVICES ?=
 ICONS_TOOL = "$(GRAPHICS_PYTHON)" -c 'import sys; from garmin_graphics_generator.cli import main; \
   sys.argv[0] = "garmin-graphics-generator"; sys.exit(main())'
+ICONS_DEVICES = $(if $(ICON_DEVICES),--devices-directory "$(ICON_DEVICES)",)
 ICONS_README := --readme docs/devices.md --readme-anchor 'Each product is mapped to the icon its device asks for'
 # Premium's icons are Lite's with the star (render_premium): an icon root of their own, mapped in
 # premium.jungle, which the Premium build reads after monkey.jungle, and a fallback of their own.
@@ -272,11 +275,11 @@ icons:
 	@echo "Drawing the store covers..."
 	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py cover
 
-## Check the launcher icons of both editions, their mappings and the store covers [GRAPHICS_PYTHON]
+## Check the launcher icons of both editions, their mappings and the store covers [GRAPHICS_PYTHON ICON_DEVICES]
 check-icons:
-	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README) --check
+	@$(ICONS_TOOL) icons -R tools/launcher_icon.py $(ICONS_README) $(ICONS_DEVICES) --check
 	@echo "Checking Premium's launcher icons..."
-	@$(ICONS_TOOL) icons $(PREMIUM_ICONS) $(ICONS_README) --check
+	@$(ICONS_TOOL) icons $(PREMIUM_ICONS) $(ICONS_README) $(ICONS_DEVICES) --check
 	@echo "Checking Premium's icons' and the store covers' pixels..."
 	@"$(GRAPHICS_PYTHON)" tools/launcher_icon.py check
 
@@ -321,7 +324,7 @@ check-device-table:
 
 # The playbook's device gate, for the game (tools/device-gate.sh): the worst-case frame on the
 # weakest product listed, within 75 % of its watchdog and memory. It changes the device definitions
-# while it runs, so it runs in the tester container only: CI's test job, or the image locally.
+# while it runs, so it runs in the tester container only: CI's gate job, or the image locally.
 ## The product the gate runs on; empty: the manifest's with the least watchdog, then memory
 GATE_DEVICE ?=
 ## Run the worst-case frame on GATE_DEVICE within 75 % of its limits (tester container only) [GATE_DEVICE DEV_KEY]
