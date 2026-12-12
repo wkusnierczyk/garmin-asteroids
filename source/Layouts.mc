@@ -2,14 +2,14 @@ import Toybox.Application.Properties;
 import Toybox.Lang;
 
 
-// The button layouts (design/DESIGN.md, 6.2): three presets, A, B and C, each giving UP, START,
+// The button layouts (design/DESIGN.md, 6.2): four presets, A, B, C and D, each giving UP, START,
 // DOWN and BACK one of four choices. Lite plays A's default, fixed; in Premium the player can
-// change any button of any preset, stored as <a|b|c><Up|Start|Down|Back>, and reset a preset.
+// change any button of any preset, stored as <a|b|c|d><Up|Start|Down|Back>, and reset a preset.
 // Tilt and tap mode uses no layout: it has a level button and a fire button of its own (6.2, 11.1).
 module Layouts {
 
     // The keys' prefixes, by layout, and the buttons' names, in a layout's order.
-    const PREFIXES = ["a", "b", "c"] as Array<String>;
+    const PREFIXES = ["a", "b", "c", "d"] as Array<String>;
     const BUTTONS = ["Up", "Start", "Down", "Back"] as Array<String>;
 
     // A button's choices, the values of its setting in their order (turn left, turn right, thrust,
@@ -20,7 +20,8 @@ module Layouts {
     const DEFAULTS = [
         [0, 1, 3, 2],
         [2, 1, 0, 3],
-        [2, 3, 0, 1]
+        [2, 3, 0, 1],
+        [1, 3, 0, 2]
     ] as Array<Array<Number>>;
 
     // The action of a button's choice.

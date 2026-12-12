@@ -12,6 +12,7 @@
             <listEntry value="0">@Strings.LayoutA</listEntry>
             <listEntry value="1">@Strings.LayoutB</listEntry>
             <listEntry value="2">@Strings.LayoutC</listEntry>
+            <listEntry value="3">@Strings.LayoutD</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.aUp" title="@Strings.SettingAUp">
@@ -123,6 +124,44 @@
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.cReset" title="@Strings.SettingCReset">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ResetKeep</listEntry>
+            <listEntry value="1">@Strings.ResetNow</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.dUp" title="@Strings.SettingDUp">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
+            <listEntry value="3">@Strings.ActionFire</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.dStart" title="@Strings.SettingDStart">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
+            <listEntry value="3">@Strings.ActionFire</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.dDown" title="@Strings.SettingDDown">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
+            <listEntry value="3">@Strings.ActionFire</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.dBack" title="@Strings.SettingDBack">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
+            <listEntry value="3">@Strings.ActionFire</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.dReset" title="@Strings.SettingDReset">
         <settingConfig type="list">
             <listEntry value="0">@Strings.ResetKeep</listEntry>
             <listEntry value="1">@Strings.ResetNow</listEntry>

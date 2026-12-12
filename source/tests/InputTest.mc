@@ -13,7 +13,7 @@ class InputTest {
         return cfg;
     }
 
-    // A is the default and Lite's layout (6.2); then B's and C's bindings.
+    // A is the default and Lite's layout (6.2); then B's, C's and D's bindings.
     (:test)
     static function theLayouts(logger as Test.Logger) as Boolean {
         Check.equal(new Config().layout, Config.LAYOUT_A, "the default");
@@ -30,6 +30,14 @@ class InputTest {
         Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.FIRE, "START in C");
         Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.RIGHT, "BACK in C");
         Check.equal(input.actionOf(WatchUi.KEY_UP), Input.NONE, "UP without thrust");
+        // D: the turns on UP and DOWN, fire on START, the kick on BACK (#55).
+        cfg = new Config();
+        cfg.setLayout(Config.LAYOUT_D);
+        g.configure(cfg);
+        Check.equal(input.actionOf(WatchUi.KEY_UP), Input.RIGHT, "UP in D");
+        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.FIRE, "START in D");
+        Check.equal(input.actionOf(WatchUi.KEY_DOWN), Input.LEFT, "DOWN in D");
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.KICK, "BACK in D");
         return true;
     }
 
@@ -161,8 +169,11 @@ class InputTest {
         var presets = [
             [Input.LEFT, Input.RIGHT, Input.FIRE, Input.KICK],
             [Input.KICK, Input.RIGHT, Input.LEFT, Input.FIRE],
-            [Input.KICK, Input.FIRE, Input.LEFT, Input.RIGHT]
+            [Input.KICK, Input.FIRE, Input.LEFT, Input.RIGHT],
+            [Input.RIGHT, Input.FIRE, Input.LEFT, Input.KICK]
         ];
+        Check.equal(Layouts.PREFIXES.size(), presets.size(), "four presets");
+        Check.equal(Layouts.DEFAULTS.size(), presets.size(), "a default for each");
         for (var l = 0; l < presets.size(); l++) {
             Test.assertEqual(Layouts.defaults(l).toString(), presets[l].toString());
             for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
@@ -335,6 +346,38 @@ class InputTest {
         cfg.thrust = false;
         Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.NONE, "BACK without thrust");
         Check.equal(input.actionOf(WatchUi.KEY_UP), Input.LEFT, "UP without thrust");
+        return true;
+    }
+
+    // Layout D (6.2, #55): UP turns right, a step a press, which the menu a long UP opens turns back;
+    // START fires and autofires while held; DOWN turns left and keeps turning; BACK kicks on the press.
+    (:test)
+    static function layoutD(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.setLayout(Config.LAYOUT_D);
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_UP, 0);
+        Check.equal(g.h, 1, "the press turned");
+        Check.run(g, 20, 0.05);
+        Check.equal(g.h, 1, "held a second: one step");
+        Test.assert(input.menu());
+        Check.equal(g.h, 0, "the menu turned it back");
+        input.released(WatchUi.KEY_UP, 1000);
+        input.pressed(WatchUi.KEY_ENTER, 2000);
+        Check.equal(g.w.bullets, 1, "START fired at once");
+        Test.assertMessage(g.heldFire, "and autofires");
+        Check.run(g, 5, 0.05);
+        Check.equal(g.w.bullets, 2, "again after 0.25 s");
+        input.released(WatchUi.KEY_ENTER, 2250);
+        Test.assertMessage(!g.heldFire, "let go");
+        input.pressed(WatchUi.KEY_DOWN, 3000);
+        Check.run(g, 20, 0.05);
+        Test.assertMessage(g.h < 31, "DOWN held keeps turning left");
+        input.released(WatchUi.KEY_DOWN, 4000);
+        // The ship points where DOWN left it: the kick's size, whatever its direction.
+        input.pressed(WatchUi.KEY_ESC, 5000);
+        Check.near(g.vx * g.vx + g.vy * g.vy, 0.18 * 0.18, Check.CLOSE, "BACK kicked on the press");
         return true;
     }
 

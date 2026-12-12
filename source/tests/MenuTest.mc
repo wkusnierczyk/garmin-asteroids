@@ -84,7 +84,7 @@ class MenuTest {
         }
         // Each layout's buttons and reset, the layout, nose up and the tilt buttons are in submenus or
         // the phone's.
-        Check.equal(main.size(), SettingRows.KEYS.size() - 19 + 3 - (1 - at) * 2, "every other row");
+        Check.equal(main.size(), SettingRows.KEYS.size() - 24 + 3 - (1 - at) * 2, "every other row");
         Test.assertEqual(SettingsMenu.modeItems(false).toString(),
             [SettingRows.indexOf("layout"), SettingsMenu.CUSTOMISE].toString());
         var b = SettingsMenu.layoutItems(Config.LAYOUT_B);
@@ -92,6 +92,12 @@ class MenuTest {
             SettingRows.indexOf("bDown"), SettingRows.indexOf("bBack"), SettingsMenu.RESET - 1].toString());
         Test.assertEqual(SettingsMenu.itemFor(SettingsMenu.RESET - 1, premium).getId() as String, "bReset");
         Test.assertEqual(text(SettingsMenu.labelOf(SettingsMenu.RESET - 1, premium)), "Reset to defaults");
+        var d = SettingsMenu.layoutItems(Config.LAYOUT_D);
+        Test.assertEqual(d.toString(), [SettingRows.indexOf("dUp"), SettingRows.indexOf("dStart"),
+            SettingRows.indexOf("dDown"), SettingRows.indexOf("dBack"), SettingsMenu.RESET - 3].toString());
+        Test.assertEqual(SettingsMenu.itemFor(SettingsMenu.RESET - 3, premium).getId() as String, "dReset");
+        Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("dUp"))), "UP");
+        Test.assertEqual(SettingRows.valuesOf(SettingRows.indexOf("layout")).size(), 4);
         Test.assertEqual(text(SettingsMenu.itemFor(SettingsMenu.RESET, false).getSubLabel()), "Premium");
         Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("bStart"))), "START");
         Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("noseUp"))), "Nose up");
@@ -166,6 +172,35 @@ class MenuTest {
         } finally {
             SettingsMenu.open = null;
             Layouts.reset(Config.LAYOUT_A);
+        }
+        return true;
+    }
+
+    // Layout D's Reset to defaults, the same: UP turns right, START fires, DOWN turns left, BACK
+    // kicks (#55).
+    (:test)
+    static function resetLayoutDToDefaults(logger as Test.Logger) as Boolean {
+        if (!Edition.isPremium()) {
+            return true;
+        }
+        var view = new SettingsMenuView("Customise layout D", SettingsMenu.layoutItems(Config.LAYOUT_D));
+        try {
+            Properties.setValue("dUp", 2);
+            Properties.setValue("dBack", 0);
+            SettingsMenu.open = view;
+            view.refresh();
+            Test.assertEqual(text(itemOf(view, 0).getSubLabel()), "Thrust");
+            Test.assertEqual(itemOf(view, 4).getId() as String, "dReset");
+            SettingsMenu.step(itemOf(view, 4).getId() as String);
+            Check.equal(Properties.getValue("dUp") as Number, 1, "UP back");
+            Check.equal(Properties.getValue("dBack") as Number, 2, "BACK back");
+            Test.assertEqual(text(itemOf(view, 0).getSubLabel()), "Turn right");
+            Test.assertEqual(text(itemOf(view, 1).getSubLabel()), "Fire");
+            Test.assertEqual(text(itemOf(view, 2).getSubLabel()), "Turn left");
+            Test.assertEqual(text(itemOf(view, 3).getSubLabel()), "Thrust");
+        } finally {
+            SettingsMenu.open = null;
+            Layouts.reset(Config.LAYOUT_D);
         }
         return true;
     }
