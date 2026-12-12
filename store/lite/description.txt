@@ -5,7 +5,7 @@ Each new wave brings more rocks than the last, up to eight large ones, and until
 You have three ships; if you lose all three, the game is over.
 
 In the Lite edition, you play with the buttons:
-- UP turns the ship anticlockwise, one step each press. Hold it to pause and open the menu: Resume, Restart, Settings, Quit.
+- UP turns the ship anticlockwise, one step each press. Hold it to pause and open the menu: Resume, Restart, Settings, About, Quit.
 - START turns the ship clockwise, one step each press.
 - DOWN fires a shot. Hold it to keep firing.
 - BACK powers the engine: each press kicks the ship forward, and it slows down again by itself.

@@ -730,9 +730,10 @@ const G = {
   speedMul: 1, lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, lastThreat: null,
   upPressAt: null, upFireAt: null, pendingKick: null, menuIdx: 0, btnDown: {},
 };
-// The menu a long UP opens: over a game the pause menu; on the title and game-over screens, where
-// START starts a game, Settings and About (the watch's, the panel here) and Quit (14, 16.3).
-const PAUSE_MENU = ['Resume', 'Restart', 'Quit'], SCREEN_MENU = ['Settings', 'About', 'Quit'];
+// The menu a long UP opens: over a game the pause menu, as the watch's; on the title and game-over screens, where
+// START starts a game, Settings and About (the watch's, the panel here) and Quit (14, 16.3). About is
+// in the menu on every screen and not in Settings (16.4, #67).
+const PAUSE_MENU = ['Resume', 'Restart', 'Settings', 'About', 'Quit'], SCREEN_MENU = ['Settings', 'About', 'Quit'];
 function menuRows() { return G.prevState === 'title' || G.prevState === 'over' ? SCREEN_MENU : PAUSE_MENU; }
 
 function N() { return +S.headings; }
@@ -1535,16 +1536,19 @@ function render() {
     ctx.fillStyle = 'rgba(0,0,0,0.72)'; ctx.fillRect(0, 0, W, W);
     const rows = menuRows();
     text(rows === PAUSE_MENU ? 'Paused' : 'Rockits', c, c - W * 0.24, W * 0.06, P.dim, 600, 2);
+    // Centred on c + 0.03 W, between the title and the hint: three rows 0.12 W apart, as the title
+    // and game-over menu has them; more rows closer, so that five fit.
+    const pitch = rows.length > 3 ? 0.095 : 0.12, top = c + W * (0.03 - (rows.length - 1) / 2 * pitch);
     rows.forEach((m, i) => {
-      const y = c - W * 0.09 + i * W * 0.12, sel = i === G.menuIdx;
+      const y = top + i * W * pitch, sel = i === G.menuIdx;
       if (sel) {
         ctx.fillStyle = P.accent;
-        const w = W * 0.42, h = W * 0.095;
+        const w = W * 0.42, h = W * Math.min(0.095, pitch - 0.01);
         ctx.beginPath();
         if (ctx.roundRect) ctx.roundRect(c - w / 2, y - h / 2, w, h, h / 2); else ctx.rect(c - w / 2, y - h / 2, w, h);
         ctx.fill();
       }
-      text(m, c, y, W * 0.065, sel ? '#000' : P.hud, 600);
+      text(m, c, y, W * (rows.length > 3 ? 0.058 : 0.065), sel ? '#000' : P.hud, 600);
     });
     text('UP / DOWN · START selects', c, c + W * 0.3, W * 0.04, P.dim, 500);
   }

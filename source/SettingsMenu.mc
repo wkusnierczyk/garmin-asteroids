@@ -5,7 +5,7 @@ import Toybox.WatchUi;
 
 
 // The settings on the watch (design/DESIGN.md, 16.3): one row per setting with its value under
-// its name, the controls in submenus, then Reset best score and About. Select steps a live row to its
+// its name, the controls in submenus, then Reset best score. Select steps a live row to its
 // next value. In Lite every setting's row is locked: it shows Premium's default, marked, and select
 // does nothing; Reset best score is live in every edition. Every row is a plain MenuItem, the one
 // kind the watches draw as it should be (the playbook's settings reference).
@@ -15,7 +15,7 @@ import Toybox.WatchUi;
 //     Buttons: Button layout, Customise layout <current> ▸ (UP, START, DOWN, BACK, Reset to defaults);
 //       a button's choice swaps with the button that had it, so each action is on one button
 //     Tilt and tap: Nose up, Level button, Fire button
-//   the other settings, Reset best score, About
+//   the other settings, Reset best score
 //
 // A row that cannot act is hidden, and comes back in its place when it can (#56): the three assists
 // with Auto mode off, Shield recharge and Shield bounce with the shield off, Thrust and Kick fires in
@@ -27,7 +27,6 @@ module SettingsMenu {
     const MODE = -1;
     // Customise layout <current>.
     const CUSTOMISE = -2;
-    const ABOUT = -3;
     // Reset best score: an action, live in every edition (14).
     const RESET_BEST = -4;
     // Reset to defaults, of layout RESET - item: A's is RESET, B's RESET - 1, C's RESET - 2, D's RESET - 3.
@@ -128,9 +127,6 @@ module SettingsMenu {
             return Lang.format(Application.loadResource(Rez.Strings.MenuCustomise) as String,
                 [Layouts.PREFIXES[valueOfKey("layout", premium)].toUpper()]);
         }
-        if (item == ABOUT) {
-            return Rez.Strings.AboutTitle;
-        }
         if (item == RESET_BEST) {
             return Rez.Strings.MenuResetBest;
         }
@@ -147,9 +143,6 @@ module SettingsMenu {
         }
         if (item == CUSTOMISE) {
             return new WatchUi.MenuItem(labelOf(item, premium), null, CUSTOMISE_ID, null);
-        }
-        if (item == ABOUT) {
-            return new WatchUi.MenuItem(Rez.Strings.AboutTitle, Rez.Strings.AboutSubLabel, About.ID, null);
         }
         if (item == RESET_BEST) {
             return new WatchUi.MenuItem(labelOf(item, premium), bestLabel(), RESET_BEST_ID, null);
@@ -195,7 +188,7 @@ module SettingsMenu {
     }
 
     // The main list: Control mode, the mode's submenu, the other settings that show, Reset best
-    // score, About.
+    // score. About is not here but in the long UP's menu (PauseMenu, #67).
     function mainItems(premium as Boolean) as Array<Number> {
         var items = [] as Array<Number>;
         for (var row = 0; row < SettingRows.KEYS.size(); row++) {
@@ -208,7 +201,6 @@ module SettingsMenu {
             }
         }
         items.add(RESET_BEST);
-        items.add(ABOUT);
         return items;
     }
 
@@ -469,9 +461,7 @@ class SettingsMenuDelegate extends WatchUi.Menu2InputDelegate {
     function onSelect(item as WatchUi.MenuItem) as Void {
         var id = item.getId() as String;
         var premium = Edition.isPremium();
-        if (id.equals(About.ID)) {
-            WatchUi.pushView(new AboutView(), new AboutDelegate(), WatchUi.SLIDE_IMMEDIATE);
-        } else if (id.equals(SettingsMenu.MODE_ID)) {
+        if (id.equals(SettingsMenu.MODE_ID)) {
             push(item, SettingsMenu.modeItems(premium));
         } else if (id.equals(SettingsMenu.CUSTOMISE_ID)) {
             push(item, SettingsMenu.layoutItems(SettingsMenu.valueOfKey("layout", premium)));
