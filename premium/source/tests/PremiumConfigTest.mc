@@ -1,4 +1,5 @@
 import Toybox.Application.Properties;
+import Toybox.Application.Storage;
 import Toybox.Lang;
 import Toybox.Test;
 
@@ -8,15 +9,59 @@ import Toybox.Test;
 class PremiumConfigTest {
 
     // The config with one setting at one value, the stored setting left as it was, and the level
-    // button too, which the config may move (#37).
+    // button and the layouts' buttons too, which the config may move (#37, #65).
     private static function with(key as String, value as Number) as PremiumConfig {
         var was = PropertyUtils.getChoice(key, SettingRows.defaultOf(key), 99);
         var level = PropertyUtils.getChoice("tiltLevel", SettingRows.defaultOf("tiltLevel"), 99);
+        var buttons = layouts();
         Properties.setValue(key, value);
         var cfg = new PremiumConfig();
         Properties.setValue(key, was);
         Properties.setValue("tiltLevel", level);
+        setLayouts(buttons);
         return cfg;
+    }
+
+    // The four layouts' buttons as stored, A's four choices then B's, C's and D's.
+    private static function layouts() as Array<Number> {
+        var all = [] as Array<Number>;
+        for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
+            all.addAll(layoutOf(l));
+        }
+        return all;
+    }
+
+    private static function layoutOf(l as Number) as Array<Number> {
+        var choices = [] as Array<Number>;
+        for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
+            var key = Layouts.PREFIXES[l] + Layouts.BUTTONS[b];
+            choices.add(PropertyUtils.getChoice(key, SettingRows.defaultOf(key), 99));
+        }
+        return choices;
+    }
+
+    private static function setLayouts(all as Array<Number>) as Void {
+        for (var i = 0; i < all.size(); i++) {
+            Properties.setValue(Layouts.PREFIXES[i / 4] + Layouts.BUTTONS[i % 4], all[i]);
+        }
+    }
+
+    // Every layout at its default, read once, so that what was last read is the defaults.
+    private static function allDefaults() as Void {
+        for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
+            Layouts.reset(l);
+        }
+        new PremiumConfig();
+    }
+
+    // Whether a layout's choices give each action to exactly one button.
+    private static function isWhole(choices as Array<Number>) as Boolean {
+        for (var c = 0; c < Layouts.CHOICES.size(); c++) {
+            if (choices.indexOf(c) < 0) {
+                return false;
+            }
+        }
+        return choices.size() == Layouts.CHOICES.size();
     }
 
     (:test)
@@ -109,12 +154,14 @@ class PremiumConfigTest {
     static function presetsAndTheirReset(logger as Test.Logger) as Boolean {
         var layout = PropertyUtils.getChoice("layout", 0, 4);
         try {
+            allDefaults();
             Properties.setValue("layout", Config.LAYOUT_B);
-            // Fire, the fourth of a button's choices.
+            // Fire, the fourth of a button's choices: BACK, which had it, takes UP's thrust (#65).
             Properties.setValue("bUp", 3);
             var cfg = new PremiumConfig();
             Check.equal(cfg.buttons[0], Input.FIRE, "B's UP as set");
             Check.equal(cfg.buttons[1], Input.RIGHT, "B's START as by default");
+            Check.equal(cfg.buttons[3], Input.KICK, "B's BACK, UP's thrust");
             Properties.setValue("bReset", 1);
             cfg = new PremiumConfig();
             Check.equal(cfg.buttons[0], Input.KICK, "B's UP reset");
@@ -137,18 +184,18 @@ class PremiumConfigTest {
             var cfg = new PremiumConfig();
             Check.equal(cfg.layout, Config.LAYOUT_D, "layout D");
             Test.assertEqual(cfg.buttons.toString(), [Input.RIGHT, Input.FIRE, Input.LEFT, Input.KICK].toString());
-            // Turn left, the first of a button's choices, and fire.
+            // Turn left, the first of a button's choices, on UP, and UP's turn right on DOWN.
             Properties.setValue("dUp", 0);
-            Properties.setValue("dBack", 3);
+            Properties.setValue("dDown", 1);
             cfg = new PremiumConfig();
             Check.equal(cfg.buttons[0], Input.LEFT, "D's UP as set");
-            Check.equal(cfg.buttons[3], Input.FIRE, "D's BACK as set");
+            Check.equal(cfg.buttons[2], Input.RIGHT, "D's DOWN as set");
             Check.equal(cfg.buttons[1], Input.FIRE, "D's START as by default");
             Properties.setValue("dReset", 1);
             cfg = new PremiumConfig();
             Test.assertEqual(cfg.buttons.toString(), [Input.RIGHT, Input.FIRE, Input.LEFT, Input.KICK].toString());
             Check.equal(Properties.getValue("dUp") as Number, 1, "D's UP stored back");
-            Check.equal(Properties.getValue("dBack") as Number, 2, "D's BACK stored back");
+            Check.equal(Properties.getValue("dDown") as Number, 0, "D's DOWN stored back");
             Check.equal(Properties.getValue("dReset") as Number, 0, "the reset back to keep");
         } finally {
             // As it was, whatever failed.
@@ -164,6 +211,7 @@ class PremiumConfigTest {
     static function aButtonsChoicesAndOldValues(logger as Test.Logger) as Boolean {
         var layout = PropertyUtils.getChoice("layout", 0, 4);
         try {
+            allDefaults();
             Properties.setValue("layout", Config.LAYOUT_A);
             var actions = [Input.LEFT, Input.RIGHT, Input.KICK, Input.FIRE];
             for (var c = 0; c < 4; c++) {
@@ -211,6 +259,97 @@ class PremiumConfigTest {
         } finally {
             Properties.setValue("tiltLevel", level);
             Properties.setValue("tiltFire", fire);
+        }
+        return true;
+    }
+
+    // The presets give each action to exactly one button, and a whole layout is left as it is (#65).
+    (:test)
+    static function thePresetsAreWhole(logger as Test.Logger) as Boolean {
+        for (var l = 0; l < Layouts.DEFAULTS.size(); l++) {
+            Test.assertMessage(isWhole(Layouts.DEFAULTS[l]), "preset " + l);
+            Test.assertEqual(PremiumConfig.whole(Layouts.DEFAULTS[l], null).toString(), Layouts.DEFAULTS[l].toString());
+            Test.assertEqual(PremiumConfig.whole(Layouts.DEFAULTS[l], Layouts.DEFAULTS[(l + 1) % 4]).toString(),
+                Layouts.DEFAULTS[l].toString());
+        }
+        return true;
+    }
+
+    // A button the phone changed keeps its choice, and the button that had the choice takes the one
+    // it gave up: the two swap, for every button and choice of every preset (#65).
+    (:test)
+    static function thePhonesChangeKeepsItsButton(logger as Test.Logger) as Boolean {
+        for (var l = 0; l < Layouts.DEFAULTS.size(); l++) {
+            var seen = Layouts.DEFAULTS[l];
+            for (var b = 0; b < 4; b++) {
+                for (var c = 0; c < 4; c++) {
+                    var choices = seen.slice(0, null);
+                    choices[b] = c;
+                    var want = choices.slice(0, null);
+                    var holder = seen.indexOf(c);
+                    want[holder] = seen[b];
+                    var got = PremiumConfig.whole(choices, seen);
+                    Test.assertMessage(got.toString().equals(want.toString()),
+                        "preset " + l + ", button " + b + ", choice " + c + ": " + got.toString());
+                }
+            }
+        }
+        // Two changed to one choice: the first in order keeps it, the others take the free ones.
+        Test.assertEqual(PremiumConfig.whole([3, 3, 3, 2], [0, 1, 3, 2]).toString(), [3, 0, 1, 2].toString());
+        return true;
+    }
+
+    // With nothing read before, the buttons are made whole in order UP, START, DOWN, BACK, a later
+    // button with an earlier one's choice taking the first choice no button has (#65).
+    (:test)
+    static function withNothingSeenInOrder(logger as Test.Logger) as Boolean {
+        Test.assertEqual(PremiumConfig.whole([0, 1, 0, 2], null).toString(), [0, 1, 3, 2].toString());
+        Test.assertEqual(PremiumConfig.whole([3, 3, 0, 2], null).toString(), [3, 1, 0, 2].toString());
+        Test.assertEqual(PremiumConfig.whole([2, 2, 1, 1], null).toString(), [2, 0, 1, 3].toString());
+        Test.assertEqual(PremiumConfig.whole([3, 3, 3, 3], null).toString(), [3, 0, 1, 2].toString());
+        return true;
+    }
+
+    // A layout the phone set with an action on two buttons is made whole as the settings are read,
+    // and stored, so that the watch's menu and the next read show it; any layout, not only the one
+    // in play (#65).
+    (:test)
+    static function thePhonesLayoutIsMadeWholeAndStored(logger as Test.Logger) as Boolean {
+        var layout = PropertyUtils.getChoice("layout", 0, 4);
+        var was = layouts();
+        try {
+            allDefaults();
+            Properties.setValue("layout", Config.LAYOUT_A);
+            // DOWN to turn left, UP's: UP takes DOWN's fire.
+            Properties.setValue("aDown", 0);
+            // C's BACK to fire, START's: START takes BACK's turn right.
+            Properties.setValue("cBack", 3);
+            var cfg = new PremiumConfig();
+            Test.assertEqual(cfg.buttons.toString(), [Input.FIRE, Input.RIGHT, Input.LEFT, Input.KICK].toString());
+            Test.assertEqual(layoutOf(Config.LAYOUT_A).toString(), [3, 1, 0, 2].toString());
+            Test.assertEqual(layoutOf(Config.LAYOUT_C).toString(), [2, 1, 0, 3].toString());
+            // What was read is kept, as stored.
+            Test.assertEqual((Storage.getValue(PremiumConfig.SEEN) as Array<Number>).toString(), layouts().toString());
+            // Read again, nothing moves.
+            new PremiumConfig();
+            Test.assertEqual(layoutOf(Config.LAYOUT_A).toString(), [3, 1, 0, 2].toString());
+            // With nothing read before, a stored layout from an older build is made whole in order:
+            // UP keeps turn left, and DOWN takes the first choice free, fire.
+            Layouts.reset(Config.LAYOUT_A);
+            Properties.setValue("aDown", 0);
+            Storage.deleteValue(PremiumConfig.SEEN);
+            cfg = new PremiumConfig();
+            Test.assertEqual(cfg.buttons.toString(), [Input.LEFT, Input.RIGHT, Input.FIRE, Input.KICK].toString());
+            Test.assertEqual(layoutOf(Config.LAYOUT_A).toString(), [0, 1, 3, 2].toString());
+            Test.assert(PremiumConfig.seen() != null);
+            // What is kept and is not sixteen choices counts as nothing read.
+            Storage.setValue(PremiumConfig.SEEN, [0, 1, 2] as Array<Storage.ValueType>);
+            Test.assert(PremiumConfig.seen() == null);
+            Storage.setValue(PremiumConfig.SEEN, [0, 1, 3, 9, 2, 1, 0, 3, 2, 3, 0, 1, 1, 3, 0, 2] as Array<Storage.ValueType>);
+            Test.assert(PremiumConfig.seen() == null);
+        } finally {
+            setLayouts(was);
+            Properties.setValue("layout", layout);
         }
         return true;
     }

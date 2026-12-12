@@ -681,8 +681,12 @@ const DEFAULTS = [
 ] as Array<Array<Number>>;
 ```
 
-Each button's setting stores a choice, an index into `CHOICES`. `PremiumConfig` reads the four of the
-current layout into `Config.buttons`, and Lite's `Config` has layout A's defaults, fixed. Layout D,
+Each button's setting stores a choice, an index into `CHOICES`. A layout always has each choice on
+exactly one button (#65): on the watch, `SettingsMenu.swap` gives the button that had a new choice the
+stepped button's old one, and since the phone's flat list cannot do that, `PremiumConfig.whole` mends
+a layout as the settings are read, the button whose value differs from the last read keeping it.
+`PremiumConfig` reads the four of the current layout into `Config.buttons`, and Lite's `Config` has
+layout A's defaults, fixed. Layout D,
 for one, puts the right turn on UP and the left on DOWN, fire on START and the kick on BACK. In tilt and
 tap mode there is no layout at all: one button levels, one fires, and the other two do nothing.
 `Input.actionAt`:
