@@ -227,7 +227,7 @@ The game listens to raw events rather than BehaviorDelegate's semantic callbacks
 | `onKeyReleased(key)` | Clears held state, completes a short-tap kick |
 | `onKey(key)` | Returns `true` for every bound key. |
 | `onBack()` | Returns `true` during play, which is what stops BACK, and a swipe, from closing the app. The system asks `onBack` first, and calls `onKey` for BACK only if it returns `false` (the SDK's `BehaviorDelegate` page); in the simulator it comes while the button is still down. A BACK pressed during play is the game's even if the game ends before `onBack` comes. |
-| `onMenu()` | Long-press UP, about 1 s. Opens the pause menu. |
+| `onMenu()` | Long-press UP, after about 0.6 s (555 to 622 ms on the owner's `epix2pro47mm`, SDK 9.3.0, 2026-12-11 *(proved)*; the UP press itself arrives at once). Opens the pause menu, undoing what that press did: a kick on press (§6.5), or in layout C its turn. |
 | `onTap(click)` | Premium tilt mode: fire. Title and game-over screens: start. |
 
 LIGHT is handled by the firmware and never reaches the app.
@@ -238,10 +238,10 @@ LIGHT is handled by the firmware and never reaches the app.
 |---|---|---|
 | DOWN + START | locks or unlocks the watch | both rotate buttons of layout B together, which is why there is no shield chord (§10.3) |
 | Long DOWN, about 1 s | Do Not Disturb on or off; the game still gets the key and the ship goes on turning | holding DOWN to rotate ↺ (§6.3), or to autofire in layout C |
-| LIGHT + BACK | touch screen on or off | firing with BACK (layout B) while LIGHT is pressed |
+| LIGHT + BACK | touch screen on or off | firing with BACK (layout B) or kicking with it (layout C) while LIGHT is pressed |
 | Long START | the watch's controls menu; the game loses the screen | holding START: autofire in layout A, rotating ↻ in layout B (layout C turns by the press alone) |
 
-Holding a rotate button keeps turning, in both layouts, and leaving the game is through the pause menu, never a long BACK (owner, 2026-12-11, #22). The README says which hot keys a player may want to turn off, and the store texts (M2, M4) will.
+Holding a rotate button keeps turning, in layouts A and B, and leaving the game is through the pause menu, never a long BACK (owner, 2026-12-11, #22). The README says which hot keys a player may want to turn off, and the store texts (M2, M4) will.
 
 **Validate on hardware (M0):** whether `onKeyPressed` and `onKeyReleased` are delivered for all five buttons, the exact event sequence for a long UP press (some firmware may withhold the UP press until release), and whether two buttons pressed together arrive as two independent presses.
 
@@ -665,7 +665,7 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 | layout | A, B, C | C | |
 | steer | buttons, tilt | buttons | hidden without accelerometer |
 | thrust | off, kick | kick | |
-| kickTiming | release, press | release | thrust = kick |
+| kickTiming | release, press | release | thrust = kick; layouts A and B (in C the kick is on BACK, on the press) |
 | headings | 16, 32, 64 | 32 | |
 | shake | off, on | on | hidden without accelerometer |
 | range | 0.5, 1, 1.5, 2 R | 1.5 | |

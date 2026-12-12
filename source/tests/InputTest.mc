@@ -206,6 +206,19 @@ class InputTest {
         Check.near(g.vy, -0.18, Check.CLOSE, "and only once");
         input.pressed(WatchUi.KEY_DOWN, 5000);
         Check.equal(g.w.bullets, 1, "fired");
+        input.released(WatchUi.KEY_DOWN, 5100);
+        // A long UP: its press turns a step, and the menu it opens turns it back.
+        input.pressed(WatchUi.KEY_UP, 6000);
+        Check.equal(g.h, 31, "the press turned");
+        Test.assert(input.menu());
+        Check.equal(g.h, 0, "the menu turned it back");
+        // A tap and its release, then another press: the menu takes back only the last.
+        input.pressed(WatchUi.KEY_UP, 7000);
+        input.released(WatchUi.KEY_UP, 7100);
+        input.pressed(WatchUi.KEY_UP, 8000);
+        Check.equal(g.h, 30, "two taps");
+        input.menu();
+        Check.equal(g.h, 31, "one back");
         cfg.thrust = false;
         Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.NONE, "BACK without thrust");
         Check.equal(input.actionOf(WatchUi.KEY_UP), Input.LEFT, "UP without thrust");

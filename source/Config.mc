@@ -20,7 +20,7 @@ class Config {
     var layout as Number = LAYOUT_C;
     // Steered by tilt, fired by tap (11).
     var tilt as Boolean = false;
-    // A tap on UP kicks (7.1).
+    // The kick is on: a tap on UP, or a press on BACK in layout C (7.1, 6.2).
     var thrust as Boolean = true;
     // It kicks on the press, undone if the press opens the menu, rather than on a short release.
     var kickOnPress as Boolean = false;

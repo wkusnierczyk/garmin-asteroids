@@ -41,6 +41,8 @@ SCENARIOS = {
     'source/tests/Golden.mc': ('Golden', [
         ('Shooting', 11, 300, {}, '', LITE_PLAY),
         ('Drifting and dying', 23, 400, {}, '', DRIFT),
+        # Layout C turns by the press alone: the held rotate buttons of LITE_PLAY turn nothing more.
+        ('Layout C', 11, 300, {'layout': 'C'}, 'cfg.layout = Config.LAYOUT_C;', LITE_PLAY),
     ]),
     'premium/source/tests/PremiumGolden.mc': ('PremiumGolden', [
         ('A shield by mass, rocks bouncing, light drag', 5, 350,

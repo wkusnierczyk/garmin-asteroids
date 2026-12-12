@@ -14,7 +14,7 @@ class Input {
     static const FIRE = 3;
     static const KICK = 4;
 
-    // Milliseconds: a press on UP shorter than this kicks.
+    // Milliseconds: a press on the kick's button (UP in layouts A and B) shorter than this kicks.
     static const SHORT_TAP = 400;
 
     private var _g as Game;
@@ -22,6 +22,8 @@ class Input {
     private var _upAt as Number? = null;
     // UP is down and has kicked, and the menu would undo it.
     private var _kicked as Boolean = false;
+    // UP is down and has turned the ship by this step (layout C), which the menu turns back.
+    private var _upTurned as Number = 0;
     // BACK went down during play, so it is the game's even if the game ended before the system
     // asks what to do with it.
     private var _backInPlay as Boolean = false;
@@ -93,10 +95,16 @@ class Input {
             return true;
         }
         _g.rotate(step);
+        if (key == WatchUi.KEY_UP) {
+            _upTurned = step;
+        }
         return true;
     }
 
     function released(key as Number, now as Number) as Boolean {
+        if (key == WatchUi.KEY_UP) {
+            _upTurned = 0;
+        }
         var action = actionOf(key);
         if (action == KICK) {
             var at = _upAt;
@@ -142,6 +150,10 @@ class Input {
         if (_kicked) {
             _g.undoKick();
         }
+        // In layout C the press that opens the menu has turned the ship a step: pausing must not.
+        if (_upTurned != 0) {
+            _g.rotate(-_upTurned);
+        }
         release();
         return true;
     }
@@ -162,6 +174,7 @@ class Input {
     function release() as Void {
         _upAt = null;
         _kicked = false;
+        _upTurned = 0;
         _g.clearHeld();
     }
 
