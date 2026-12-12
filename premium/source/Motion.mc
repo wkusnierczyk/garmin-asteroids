@@ -11,9 +11,9 @@ import Toybox.Sensor;
 // by. So tilt asks Sensor.getInfo() for the newest sample in every frame. The listener runs for
 // tilt too: some watches leave the sensor off without one (the SDK's Sensor.Info.accel).
 //
-// The watch's axes (11.2): x runs across the face, positive toward 3 o'clock as tilting right
-// shows; y runs along it, from 6 o'clock to 12. Each angle is taken against the other two axes,
-// so that neither depends on which way z points.
+// The watch's axes (11.2): x runs across the face and grows as 3 o'clock goes down, as tilting
+// right shows; y runs along it and, by right-handed axes, grows as 12 o'clock goes down. Each
+// angle is taken against the other two axes, so that neither depends on which way z points.
 class Motion extends NoMotion {
 
     static const ROLL_SIGN = 1.0;
@@ -167,7 +167,8 @@ class Motion extends NoMotion {
         pitchTo = halfTurn(p - _neutralPitch);
     }
 
-    // An angle brought into -180 .. 180.
+    // An angle brought into -180 .. 180. Both angles lie within -90 .. 90, so their difference
+    // from the neutral one never needs it: a guard, should the angles change again.
     static function halfTurn(degrees as Float) as Float {
         if (degrees > 180.0) {
             return degrees - 360.0;
