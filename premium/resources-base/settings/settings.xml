@@ -1,6 +1,12 @@
 <settings>
     <!-- The phone's settings screen, in the order of design/DESIGN.md 16.1, with the watch menu's
          names and values (source/SettingRows.mc). -->
+    <setting propertyKey="@Properties.steer" title="@Strings.SettingSteer">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.SteerButtons</listEntry>
+            <listEntry value="1">@Strings.SteerTiltAndTap</listEntry>
+        </settingConfig>
+    </setting>
     <setting propertyKey="@Properties.layout" title="@Strings.SettingLayout">
         <settingConfig type="list">
             <listEntry value="0">@Strings.LayoutA</listEntry>
@@ -10,42 +16,34 @@
     </setting>
     <setting propertyKey="@Properties.aUp" title="@Strings.SettingAUp">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.aStart" title="@Strings.SettingAStart">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.aDown" title="@Strings.SettingADown">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.aBack" title="@Strings.SettingABack">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.aReset" title="@Strings.SettingAReset">
@@ -56,42 +54,34 @@
     </setting>
     <setting propertyKey="@Properties.bUp" title="@Strings.SettingBUp">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.bStart" title="@Strings.SettingBStart">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.bDown" title="@Strings.SettingBDown">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.bBack" title="@Strings.SettingBBack">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.bReset" title="@Strings.SettingBReset">
@@ -102,42 +92,34 @@
     </setting>
     <setting propertyKey="@Properties.cUp" title="@Strings.SettingCUp">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.cStart" title="@Strings.SettingCStart">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.cDown" title="@Strings.SettingCDown">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.cBack" title="@Strings.SettingCBack">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.ActionNothing</listEntry>
-            <listEntry value="1">@Strings.ActionTurnLeft</listEntry>
-            <listEntry value="2">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="0">@Strings.ActionTurnLeft</listEntry>
+            <listEntry value="1">@Strings.ActionTurnRight</listEntry>
+            <listEntry value="2">@Strings.ActionThrust</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
-            <listEntry value="4">@Strings.ActionKick</listEntry>
-            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.cReset" title="@Strings.SettingCReset">
@@ -146,10 +128,20 @@
             <listEntry value="1">@Strings.ResetNow</listEntry>
         </settingConfig>
     </setting>
-    <setting propertyKey="@Properties.steer" title="@Strings.SettingSteer">
+    <setting propertyKey="@Properties.tiltLevel" title="@Strings.SettingTiltLevel">
         <settingConfig type="list">
-            <listEntry value="0">@Strings.SteerButtons</listEntry>
-            <listEntry value="1">@Strings.SteerTiltAndTap</listEntry>
+            <listEntry value="0">@Strings.ButtonUp</listEntry>
+            <listEntry value="1">@Strings.ButtonStart</listEntry>
+            <listEntry value="2">@Strings.ButtonDown</listEntry>
+            <listEntry value="3">@Strings.ButtonBack</listEntry>
+        </settingConfig>
+    </setting>
+    <setting propertyKey="@Properties.tiltFire" title="@Strings.SettingTiltFire">
+        <settingConfig type="list">
+            <listEntry value="0">@Strings.ButtonUp</listEntry>
+            <listEntry value="1">@Strings.ButtonStart</listEntry>
+            <listEntry value="2">@Strings.ButtonDown</listEntry>
+            <listEntry value="3">@Strings.ButtonBack</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.thrust" title="@Strings.SettingThrust">

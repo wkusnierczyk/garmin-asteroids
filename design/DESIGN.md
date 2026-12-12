@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.16 (a button action that levels tilt steering; 1.15: tilt reads the watch's own axes)  
+Version: 1.17 (two control modes, buttons with the layouts and tilt and tap with a level and a fire button; 1.16: a button action that levels tilt steering)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -63,7 +63,7 @@ Two separate store listings with separate app IDs. Garmin's monetization has no 
 
 | Area | Lite | Premium |
 |---|---|---|
-| Controls | Layout A fixed, buttons only | Layouts A, B and C, each a preset the player can change; tilt and tap |
+| Controls | Layout A fixed, buttons only | Two control modes: buttons, with layouts A, B and C, each a preset the player can change; tilt and tap, with a level and a fire button |
 | Thrust | Kick on tap, arcade drag | Kick timing, all three drag modes, thrust can be turned off |
 | Weapons | Range 1.5 R | Range ½, 1, 1.5 or 2 R, optional self-hit |
 | Waves | More asteroids and faster | Same, plus shake to restart the wave |
@@ -247,25 +247,31 @@ Holding a rotate button keeps turning on DOWN and BACK (§6.2), and leaving the 
 
 ### 6.2 Bindings
 
-The game logic reads actions, never physical keys. A layout gives each of UP, START, DOWN and BACK one action: turn left, turn right, fire, kick, level tilt, or nothing. Premium has three layouts, A, B and C, each a **preset** with a default (owner, 2026-12-12, #28):
+The game logic reads actions, never physical keys. There are two control modes, the *Control mode* setting (owner, 2026-12-12, #37): **buttons**, where a layout gives each of UP, START, DOWN and BACK one of four choices, turn left, turn right, thrust (a kick, §7.1) or fire; and **tilt and tap** (Premium, §11), which uses no layout (below). Premium has three layouts, A, B and C, each a **preset** with a default (owner, 2026-12-12, #28):
 
 | Button | Layout A (default, Lite) | Layout B | Layout C |
 |---|---|---|---|
-| UP | Rotate ↺; hold for menu | Kick on tap; hold for menu | Kick on tap; hold for menu |
+| UP | Rotate ↺; hold for menu | Thrust, a kick on tap; hold for menu | Thrust, a kick on tap; hold for menu |
 | START (`KEY_ENTER`) | Rotate ↻ | Rotate ↻ | Fire |
 | DOWN | Fire | Rotate ↺ | Rotate ↺ |
-| BACK (`KEY_ESC`) | Kick | Fire | Rotate ↻ |
+| BACK (`KEY_ESC`) | Thrust, a kick | Fire | Rotate ↻ |
 | LIGHT | System | System | System |
 
 Layout A is the owner's (#26): rotation matters most, so both rotate buttons are under the thumb, and the one long press it uses is DOWN's autofire. It is Lite's only layout, fixed, and Premium's default; it was called C until 1.14, when the default went first and the old A became C.
 
-In Premium the player can change any button of any preset, on the phone and on the watch, and reset a preset to its default (16.1, 16.3). An action on two buttons works on both; a preset without fire or without a rotation is allowed. What a button does with a long press is the button's, whatever action it has:
+In Premium the player can change any button of any preset, on the phone and on the watch, and reset a preset to its default (16.1, 16.3). An action on two buttons works on both; a preset without fire or without a rotation is allowed. There is no *nothing* among the choices (#37), and a stored value that is no choice, from an older build, reads as that button's default. Values that are choices are not migrated: development builds stored actions where the positions of the four choices are now stored, so a layout changed on them reads differently and is to be reset once (no release stored them). What a button does with a long press is the button's, whatever action it has:
 
 - **UP:** a long press opens the pause menu (`onMenu`, §6.1), which undoes what the press did: a kick on press (§6.5) or a turn. A turn on UP is by the press alone, fire has no autofire, and a kick tells a tap from the menu (§6.5).
 - **START:** a long press opens the watch's controls on the owner's watch (§6.1), so a turn on START is by the press alone, in every preset (owner, #28). Fire keeps its autofire, for a player without that hot key.
 - **DOWN and BACK:** a turn keeps turning while held, fire autofires. A kick there is on the press: neither has a long press to tell it from. A long DOWN may be a player's Do Not Disturb hot key.
 - With thrust off, a kick does nothing.
-- **Level tilt** takes the attitude the watch is in as tilt steering's neutral one (§11.1), on the press; no preset has it by default (owner, 2026-12-12, #31). Without tilt steering it does nothing. On UP, the long press that opens the menu levels as well, which is harmless.
+
+**Tilt and tap mode** (owner, 2026-12-12, #37) uses no layout: the ship turns by roll and thrusts by pitch alone (§11.1), and a tap on the screen fires. Of the four buttons, two have a job and the other two do nothing:
+
+- The **level button**, START by default, takes the attitude the watch is in as tilt steering's neutral one (§11.1), on the press, and turns nothing. On UP, the long press that opens the menu levels as well, which is harmless. It was a layout action, *Level tilt*, from 1.16 (#31) until 1.17.
+- The **fire button**, DOWN by default, fires, with autofire as fire has on its button: none on UP.
+- The other two do nothing, but a long UP still opens the pause menu, with nothing to undo, and BACK is still kept in play (§6.1).
+- The two are never the same button. On the watch, each one's choices leave out the other's button. The phone cannot enforce it: set the same there, fire keeps the button and the level button takes the first of START, DOWN, UP and BACK that fire does not have, which the game stores.
 
 Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`, with whether the button that holds each direction may keep turning.
 
@@ -484,7 +490,7 @@ Premium only.
 
 ### 11.1 Control law
 
-Angles are in degrees, relative to the neutral attitude captured when a game starts (nobody holds a watch flat while reading it), when tilt steering is turned on, and again on every press of a button with the *Level tilt* action (§6.2, #31): played in a new position, the watch laid on a table say, the ship would otherwise turn or thrust by itself until the next game.
+Angles are in degrees, relative to the neutral attitude captured when a game starts (nobody holds a watch flat while reading it), when tilt steering is turned on, and again on every press of tilt and tap mode's level button (§6.2, #31, #37): played in a new position, the watch laid on a table say, the ship would otherwise turn or thrust by itself until the next game.
 
 ```
 band(v, dz, full) = 0 if |v| ≤ dz, else sign(v) · min(1, (|v| − dz)/(full − dz))
@@ -498,7 +504,7 @@ pitch up    = band(pitch, 5°, 22°) < 0 → |v| ← max(0, |v| − 0.9 · |p| �
 - Pitch-up brakes towards zero and stops there, so the ship can come to a full stop. This solves the inexact-stop problem of quantized kicks.
 - Sensor values pass a low-pass filter with τ = 0.12 s.
 - The flame's width scales with thrust (§15.2).
-- In tilt mode the rotate buttons stay active, and tap fires.
+- In tilt and tap mode no button turns or thrusts: the level button levels, the fire button and a tap fire, and the other two buttons do nothing (§6.2, #37).
 - The autopilot treats tilt roll outside the deadzone as manual steering (§13).
 
 ### 11.2 Sensor on the device
@@ -670,23 +676,25 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 
 | Key | Values (first is index 0) | Default | Depends on |
 |---|---|---|---|
-| layout | A, B, C | A | |
-| aUp | nothing, turn left, turn right, fire, kick, level tilt | turn left | layout A's UP |
-| aStart | nothing, turn left, turn right, fire, kick, level tilt | turn right | layout A's START |
-| aDown | nothing, turn left, turn right, fire, kick, level tilt | fire | layout A's DOWN |
-| aBack | nothing, turn left, turn right, fire, kick, level tilt | kick | layout A's BACK |
-| aReset | keep, reset | keep | resets layout A to its default; back to keep once done |
-| bUp | nothing, turn left, turn right, fire, kick, level tilt | kick | layout B's UP |
-| bStart | nothing, turn left, turn right, fire, kick, level tilt | turn right | layout B's START |
-| bDown | nothing, turn left, turn right, fire, kick, level tilt | turn left | layout B's DOWN |
-| bBack | nothing, turn left, turn right, fire, kick, level tilt | fire | layout B's BACK |
-| bReset | keep, reset | keep | resets layout B to its default; back to keep once done |
-| cUp | nothing, turn left, turn right, fire, kick, level tilt | kick | layout C's UP |
-| cStart | nothing, turn left, turn right, fire, kick, level tilt | fire | layout C's START |
-| cDown | nothing, turn left, turn right, fire, kick, level tilt | turn left | layout C's DOWN |
-| cBack | nothing, turn left, turn right, fire, kick, level tilt | turn right | layout C's BACK |
-| cReset | keep, reset | keep | resets layout C to its default; back to keep once done |
-| steer | buttons, tilt | buttons | hidden without accelerometer |
+| steer | buttons, tilt and tap | buttons | the control mode; hidden without accelerometer |
+| layout | A, B, C | A | steer = buttons |
+| aUp | turn left, turn right, thrust, fire | turn left | layout A's UP |
+| aStart | turn left, turn right, thrust, fire | turn right | layout A's START |
+| aDown | turn left, turn right, thrust, fire | fire | layout A's DOWN |
+| aBack | turn left, turn right, thrust, fire | thrust | layout A's BACK |
+| aReset | keep, reset | keep | resets layout A to its default; back to keep once done; the phone's only |
+| bUp | turn left, turn right, thrust, fire | thrust | layout B's UP |
+| bStart | turn left, turn right, thrust, fire | turn right | layout B's START |
+| bDown | turn left, turn right, thrust, fire | turn left | layout B's DOWN |
+| bBack | turn left, turn right, thrust, fire | fire | layout B's BACK |
+| bReset | keep, reset | keep | resets layout B to its default; back to keep once done; the phone's only |
+| cUp | turn left, turn right, thrust, fire | thrust | layout C's UP |
+| cStart | turn left, turn right, thrust, fire | fire | layout C's START |
+| cDown | turn left, turn right, thrust, fire | turn left | layout C's DOWN |
+| cBack | turn left, turn right, thrust, fire | turn right | layout C's BACK |
+| cReset | keep, reset | keep | resets layout C to its default; back to keep once done; the phone's only |
+| tiltLevel | UP, START, DOWN, BACK | START | steer = tilt and tap; never the fire button's |
+| tiltFire | UP, START, DOWN, BACK | DOWN | steer = tilt and tap; hold for autofire, not on UP |
 | thrust | off, kick | kick | |
 | kickTiming | release, press | release | thrust = kick; the kick on UP |
 | headings | 16, 32, 64 | 32 | |
@@ -715,11 +723,27 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 
 The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*): Lite and Premium have the same on-watch Settings menu, and in Lite the items only Premium offers are there too, as a teaser.
 
-- `source/SettingsMenu.mc` is shared. It is a `Menu2` with one `MenuItem` per row of §16.1, the current value as the sub-label, and select stepping to the next value. The value and label lists sit next to each other, in `settings.xml`'s order.
+- `source/SettingsMenu.mc` is shared. It is a `Menu2` with one `MenuItem` per row of §16.1 that the watch shows, the current value as the sub-label, and select stepping to the next value. The value and label lists sit next to each other, in `settings.xml`'s order.
 - In Lite, every row is locked: a plain `MenuItem` whose value line reads, for example, `2 s · Premium`, showing the default. Select does nothing. Not an `IconMenuItem` with a star and not a `CustomMenu`: both were tried in Heartrate Time and failed on the watch (`reference/settings.md`, *Lite's menu with Premium's settings*).
 - Rows are made by one function of (key, current settings, premium), so one test suite checks Lite's locked rows and Premium's live ones in any build. A test asserts that select on a locked row never writes a property.
 - Rows that need the accelerometer are left out on products without it (§3.1). A row whose *Depends on* is not met stays live and has no effect until it is: `Menu2` cannot dim a row, and rows that come and go would move the others.
-- The layouts' rows (§6.2, #28) are a submenu per layout, *Layout A buttons* and so on after the *Button layout* row, each with its four buttons and *Reset*; the main list holds the other rows. Selecting *Reset* puts the layout's four buttons back to their defaults at once. On the phone, where a setting cannot act, *Reset* is a list the player sets to *reset*: the game applies it when it reads the settings, and sets it back to *keep*.
+- The controls are submenus, one per control mode (§6.2; owner, 2026-12-12, #37):
+
+  ```
+  Control mode: Buttons | Tilt and tap
+  Buttons ▸                          (in buttons mode)
+    Button layout: A | B | C
+    Customise layout <current> ▸
+      UP, START, DOWN, BACK: Turn left | Turn right | Thrust | Fire
+      Reset to defaults              (one press)
+  Tilt and tap ▸                     (in tilt and tap mode, in the same place)
+    Level button: UP | START | DOWN | BACK
+    Fire button: UP | START | DOWN | BACK
+  the other settings, then About
+  ```
+
+  The mode's submenu row follows *Control mode* at once and stays in its place, so no other row moves. *Customise layout* names the current layout and opens its buttons. *Reset to defaults* puts that layout's four buttons back to their defaults at once. The level and fire buttons each leave out the other's button from their choices. In a submenu a row's name is short (*UP*, *Level button*); the phone's say whose they are (*Layout A: UP*, *Tilt: level button*). Lite shows the same tree, its rows locked and *Reset to defaults* marked *Premium*, in buttons mode with layout A.
+- The phone's settings are a flat list that cannot hide rows or follow the current layout, so it has every row of §16.1, in its order: control mode, layout, each layout's buttons with its reset, the level and fire buttons, then the rest. Where a setting cannot act, a layout's *reset* is a list the player sets to *reset*: the game applies it when it reads the settings, and sets it back to *keep*. The watch shows no reset rows; it has *Reset to defaults*.
 - Many rows: group them under submenus that match §10 to §13 (Controls, Weapons, Assists, Shield, World) if the flat list is too long on the watch. Decide at the first sideload.
 
 ### 16.4 About
@@ -894,7 +918,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | VAT on sales | Open | Check the first sales report. |
 | Repository licence | Settled | MIT, as in every other Garmin repository (owner, 2026-12-11). Everything is public, Premium included, so anyone may republish a Premium build under another name; accepted with the public Premium source (§17.5). |
 | Premium source public | Accepted | Anyone can build and sideload Premium from the repository (§17.5). |
-| Lite's teaser menu length | M3 | Eighteen locked rows and three layout submenus may be too many; submenus if so (§16.3). |
+| Lite's teaser menu length | M3 | Seventeen locked rows and the controls' submenus may be too many; more submenus if so (§16.3). |
 | Instinct (monochrome, small) | Later | May need its own palette and HUD layout. |
 
 ## 20. Milestones

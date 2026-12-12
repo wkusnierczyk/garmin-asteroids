@@ -27,13 +27,15 @@ class MenuTest {
     static function selectWritesOnlyLiveRows(logger as Test.Logger) as Boolean {
         for (var row = 0; row < SettingRows.KEYS.size(); row++) {
             SettingsMenu.tried = null;
+            var was = SettingsMenu.valueOf(row, Edition.isPremium());
             SettingsMenu.step(SettingRows.KEYS[row]);
             Test.assertEqual(SettingsMenu.tried != null, Edition.isPremium());
             // All the way round, so that the test leaves the settings as they were.
             if (Edition.isPremium()) {
-                for (var i = 1; i < SettingRows.valuesOf(row).size(); i++) {
+                for (var i = 0; i < 9 && SettingsMenu.valueOf(row, true) != was; i++) {
                     SettingsMenu.step(SettingRows.KEYS[row]);
                 }
+                Check.equal(SettingsMenu.valueOf(row, true), was, SettingRows.KEYS[row] + " back as it was");
             }
         }
         return true;
@@ -44,6 +46,153 @@ class MenuTest {
         Check.equal(SettingRows.DEFAULTS.size(), SettingRows.KEYS.size(), "defaults");
         for (var row = 0; row < SettingRows.KEYS.size(); row++) {
             Test.assert(SettingRows.DEFAULTS[row] < SettingRows.valuesOf(row).size());
+        }
+        return true;
+    }
+
+    // A label or a resource, as the watch shows it.
+    private static function text(label as Object?) as String {
+        if (label instanceof String) {
+            return label as String;
+        }
+        return Application.loadResource(label as ResourceId) as String;
+    }
+
+    private static function itemOf(view as SettingsMenuView, i as Number) as WatchUi.MenuItem {
+        return view.getItem(i) as WatchUi.MenuItem;
+    }
+
+    // The watch's menu (16.3): Control mode first, then the mode's submenu, the other settings and
+    // About; Buttons holds the layout and Customise layout <current>, which holds the four buttons and
+    // Reset to defaults; the layouts' resets are the phone's alone. Lite shows the same, locked.
+    (:test)
+    static function theMenusTree(logger as Test.Logger) as Boolean {
+        var premium = Edition.isPremium();
+        var main = SettingsMenu.mainItems();
+        var at = Edition.hasAccelerometer() ? 1 : 0;
+        if (at == 1) {
+            Check.equal(main[0], SettingRows.indexOf("steer"), "Control mode first");
+        }
+        Check.equal(main[at], SettingsMenu.MODE, "the mode's submenu next");
+        Check.equal(main[at + 1], SettingRows.indexOf("thrust"), "then the rest");
+        Check.equal(main[main.size() - 1], SettingsMenu.ABOUT, "About last");
+        for (var i = 0; i < main.size(); i++) {
+            if (main[i] >= 0) {
+                Test.assertMessage(!SettingsMenu.inSubmenu(SettingRows.KEYS[main[i]]), SettingRows.KEYS[main[i]]);
+            }
+        }
+        // Each layout's buttons and reset, the layout and the tilt buttons are in submenus or the phone's.
+        Check.equal(main.size(), SettingRows.KEYS.size() - 18 + 2 - (1 - at) * 2, "every other row");
+        Test.assertEqual(SettingsMenu.modeItems(false).toString(),
+            [SettingRows.indexOf("layout"), SettingsMenu.CUSTOMISE].toString());
+        var b = SettingsMenu.layoutItems(Config.LAYOUT_B);
+        Test.assertEqual(b.toString(), [SettingRows.indexOf("bUp"), SettingRows.indexOf("bStart"),
+            SettingRows.indexOf("bDown"), SettingRows.indexOf("bBack"), SettingsMenu.RESET - 1].toString());
+        Test.assertEqual(SettingsMenu.itemFor(SettingsMenu.RESET - 1, premium).getId() as String, "bReset");
+        Test.assertEqual(text(SettingsMenu.labelOf(SettingsMenu.RESET - 1, premium)), "Reset to defaults");
+        Test.assertEqual(text(SettingsMenu.itemFor(SettingsMenu.RESET, false).getSubLabel()), "Premium");
+        Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("bStart"))), "START");
+        Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("tiltLevel"))), "Level button");
+        Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("tiltFire"))), "Fire button");
+        Test.assertEqual(text(SettingsMenu.nameOf(SettingRows.indexOf("layout"))), "Button layout");
+        // Lite: buttons mode and layout A, fixed.
+        Test.assertEqual(text(SettingsMenu.labelOf(SettingsMenu.MODE, false)), "Buttons");
+        Test.assertEqual(text(SettingsMenu.labelOf(SettingsMenu.CUSTOMISE, false)), "Customise layout A");
+        return true;
+    }
+
+    // Control mode puts the submenu of the mode it is set to in the same place, and Button layout
+    // names the layout Customise opens (16.3). Premium's settings only.
+    (:test)
+    static function theSubmenusFollowTheirSettings(logger as Test.Logger) as Boolean {
+        if (!Edition.isPremium() || !Edition.hasAccelerometer()) {
+            return true;
+        }
+        var steer = SettingsMenu.valueOfKey("steer", true);
+        var layout = SettingsMenu.valueOfKey("layout", true);
+        var view = new SettingsMenuView("Settings", SettingsMenu.mainItems());
+        try {
+            Properties.setValue("steer", 0);
+            Properties.setValue("layout", Config.LAYOUT_A);
+            SettingsMenu.open = view;
+            view.refresh();
+            Test.assertEqual(text(itemOf(view, 1).getLabel()), "Buttons");
+            Test.assertEqual(itemOf(view, 1).getId() as String, SettingsMenu.MODE_ID);
+            SettingsMenu.step("steer");
+            Test.assertEqual(text(itemOf(view, 1).getLabel()), "Tilt and tap");
+            Test.assertEqual(text(itemOf(view, 0).getSubLabel()), "Tilt and tap");
+            Test.assertEqual(SettingsMenu.modeItems(true).toString(),
+                [SettingRows.indexOf("tiltLevel"), SettingRows.indexOf("tiltFire")].toString());
+            SettingsMenu.step("steer");
+            Test.assertEqual(text(itemOf(view, 1).getLabel()), "Buttons");
+            var buttons = new SettingsMenuView("Buttons", SettingsMenu.modeItems(true));
+            SettingsMenu.open = buttons;
+            SettingsMenu.step("layout");
+            Test.assertEqual(text(itemOf(buttons, 1).getLabel()), "Customise layout B");
+        } finally {
+            SettingsMenu.open = null;
+            Properties.setValue("steer", steer);
+            Properties.setValue("layout", layout);
+        }
+        return true;
+    }
+
+    // Reset to defaults puts the layout's buttons back at once, and its rows show it.
+    (:test)
+    static function resetToDefaults(logger as Test.Logger) as Boolean {
+        if (!Edition.isPremium()) {
+            return true;
+        }
+        var view = new SettingsMenuView("Customise layout A", SettingsMenu.layoutItems(Config.LAYOUT_A));
+        try {
+            Properties.setValue("aUp", 3);
+            Properties.setValue("aDown", 0);
+            SettingsMenu.open = view;
+            view.refresh();
+            Test.assertEqual(text(itemOf(view, 0).getSubLabel()), "Fire");
+            SettingsMenu.step(itemOf(view, 4).getId() as String);
+            Check.equal(Properties.getValue("aUp") as Number, 0, "UP back");
+            Check.equal(Properties.getValue("aDown") as Number, 3, "DOWN back");
+            Test.assertEqual(text(itemOf(view, 0).getSubLabel()), "Turn left");
+            Test.assertEqual(text(itemOf(view, 2).getSubLabel()), "Fire");
+        } finally {
+            SettingsMenu.open = null;
+            Layouts.reset(Config.LAYOUT_A);
+        }
+        return true;
+    }
+
+    // The level button's choices leave out the fire button's, and the other way round, so select
+    // never makes them the same (#37).
+    (:test)
+    static function theTiltButtonsAreNeverTheSame(logger as Test.Logger) as Boolean {
+        var level = SettingRows.indexOf("tiltLevel");
+        var fire = SettingRows.indexOf("tiltFire");
+        Test.assertEqual(SettingsMenu.choicesOf(level, false).toString(), [0, 1, 3].toString());
+        Test.assertEqual(SettingsMenu.choicesOf(fire, false).toString(), [0, 2, 3].toString());
+        if (!Edition.isPremium()) {
+            return true;
+        }
+        var was = [SettingsMenu.valueOf(level, true), SettingsMenu.valueOf(fire, true)];
+        try {
+            Properties.setValue("tiltLevel", 1);
+            Properties.setValue("tiltFire", 0);
+            Test.assertEqual(SettingsMenu.choicesOf(level, true).toString(), [1, 2, 3].toString());
+            var seen = [] as Array<Number>;
+            for (var i = 0; i < 3; i++) {
+                SettingsMenu.step("tiltLevel");
+                seen.add(SettingsMenu.valueOf(level, true));
+            }
+            Test.assertEqual(seen.toString(), [2, 3, 1].toString());
+            seen = [] as Array<Number>;
+            for (var i = 0; i < 3; i++) {
+                SettingsMenu.step("tiltFire");
+                seen.add(SettingsMenu.valueOf(fire, true));
+            }
+            Test.assertEqual(seen.toString(), [2, 3, 0].toString());
+        } finally {
+            Properties.setValue("tiltLevel", was[0]);
+            Properties.setValue("tiltFire", was[1]);
         }
         return true;
     }

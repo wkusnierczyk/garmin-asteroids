@@ -35,6 +35,9 @@
     <!-- The settings' names and values (16.1), Premium's, which Lite's menu shows locked. -->
     <string id="ValueOff">Off</string>
     <string id="ValueOn">On</string>
+    <string id="SettingSteer">Control mode</string>
+    <string id="SteerButtons">Buttons</string>
+    <string id="SteerTiltAndTap">Tilt and tap</string>
     <string id="SettingLayout">Button layout</string>
     <string id="LayoutA">A</string>
     <string id="LayoutB">B</string>
@@ -54,18 +57,25 @@
     <string id="SettingCDown">Layout C: DOWN</string>
     <string id="SettingCBack">Layout C: BACK</string>
     <string id="SettingCReset">Layout C: reset</string>
-    <string id="ActionNothing">Nothing</string>
     <string id="ActionTurnLeft">Turn left</string>
     <string id="ActionTurnRight">Turn right</string>
     <string id="ActionFire">Fire</string>
-    <string id="ActionKick">Kick</string>
-    <string id="ActionLevel">Level tilt</string>
+    <string id="ActionThrust">Thrust</string>
     <string id="ResetKeep">Keep</string>
     <string id="ResetNow">Reset</string>
-    <string id="MenuLayoutButtons">Layout $1$ buttons</string>
-    <string id="SettingSteer">Steering</string>
-    <string id="SteerButtons">Buttons</string>
-    <string id="SteerTiltAndTap">Tilt and tap</string>
+    <string id="SettingTiltLevel">Tilt: level button</string>
+    <string id="SettingTiltFire">Tilt: fire button</string>
+    <string id="ButtonUp">UP</string>
+    <string id="ButtonStart">START</string>
+    <string id="ButtonDown">DOWN</string>
+    <string id="ButtonBack">BACK</string>
+    <!-- The watch menu's own (16.3): its submenus, and the names of the rows in them. -->
+    <string id="MenuCustomise">Customise layout $1$</string>
+    <string id="MenuResetDefaults">Reset to defaults</string>
+    <string id="MenuLevelButton">Level button</string>
+    <string id="MenuFireButton">Fire button</string>
+    <!-- An action Lite only shows, under its name. -->
+    <string id="LockedAction">Premium</string>
     <string id="SettingThrust">Thrust</string>
     <string id="ThrustKickOnTap">Kick on tap</string>
     <string id="SettingKickTiming">Kick fires</string>

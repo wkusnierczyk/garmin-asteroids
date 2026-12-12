@@ -14,14 +14,18 @@ class Config {
     static const PERMANENT = -1;
 
     // The button layout (6.2): A, the default and Lite's, B or C; and its buttons' actions, of UP,
-    // START, DOWN and BACK.
+    // START, DOWN and BACK, as Input's codes.
     static const LAYOUT_A = 0;
     static const LAYOUT_B = 1;
     static const LAYOUT_C = 2;
     var layout as Number = LAYOUT_A;
     var buttons as Array<Number> = [1, 2, 3, 4] as Array<Number>;
-    // Steered by tilt, fired by tap (11).
+    // Steered by tilt, fired by tap (11): the control mode. In it the layout is not used: one
+    // button levels tilt, one fires, and the other two do nothing (6.2).
     var tilt as Boolean = false;
+    // Tilt and tap mode's buttons, UP, START, DOWN or BACK as 0 to 3; never the same one.
+    var tiltLevel as Number = 1;
+    var tiltFire as Number = 2;
     // The kick is on, on whichever button the layout gives it (7.1, 6.2).
     var thrust as Boolean = true;
     // It kicks on the press, undone if the press opens the menu, rather than on a short release.

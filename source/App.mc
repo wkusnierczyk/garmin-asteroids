@@ -31,6 +31,8 @@ class App extends Application.AppBase {
 
     // A setting changed, on the phone or on the watch: it applies at once (design/DESIGN.md, 16.2).
     function onSettingsChanged() as Void {
+        // A button held across the change may now stand for another action: let go of them all.
+        input.release();
         game.configure(Edition.config());
         SettingsMenu.refresh();
         WatchUi.requestUpdate();

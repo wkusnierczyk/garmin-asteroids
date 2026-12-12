@@ -13,7 +13,8 @@ class Input {
     static const RIGHT = 2;
     static const FIRE = 3;
     static const KICK = 4;
-    // Tilt steering's neutral attitude is the one the watch is in now (11.1).
+    // Tilt steering's neutral attitude is the one the watch is in now (11.1): tilt and tap mode's
+    // level button.
     static const LEVEL = 5;
 
     // Milliseconds: a press on UP, when it kicks, shorter than this kicks.
@@ -37,7 +38,8 @@ class Input {
         _g = game;
     }
 
-    // The action a key stands for, by the layout's buttons (6.2). A kick is nothing with thrust off.
+    // The action a key stands for (6.2): by the layout's buttons, or in tilt and tap mode by its level
+    // and fire buttons. A kick is nothing with thrust off.
     function actionOf(key as Number) as Number {
         return actionAt(buttonOf(key));
     }
@@ -53,6 +55,11 @@ class Input {
             return NONE;
         }
         var cfg = _g.cfg;
+        if (cfg.tilt) {
+            // No layout: the other two buttons do nothing, and thrust is by pitch alone. Fire first,
+            // as the phone's settings would have it if the two were the same.
+            return button == cfg.tiltFire ? FIRE : button == cfg.tiltLevel ? LEVEL : NONE;
+        }
         var action = cfg.buttons[button];
         return action == KICK && !cfg.thrust ? NONE : action;
     }
@@ -108,7 +115,7 @@ class Input {
         _down[buttonOf(key)] = true;
         var alive = _g.state == Game.PLAY;
         if (action == LEVEL) {
-            // Taken from the next reading, as when a game starts; nothing without tilt (11.1).
+            // Taken from the next reading, as when a game starts (11.1).
             _g.motion.capture();
             return true;
         }

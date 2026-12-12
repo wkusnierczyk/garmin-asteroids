@@ -10,13 +10,13 @@ Whatever leaves the screen comes back on the opposite side, your bullets include
 
 | Button | Layout A (Lite, and Premium's default) | Layout B (Premium) | Layout C (Premium) |
 |:--|:--|:--|:--|
-| UP | turns anticlockwise; hold for the menu | a tap kicks the ship forward; hold for the menu | the same as in B |
+| UP | turns anticlockwise; hold for the menu | thrust: a tap kicks the ship forward; hold for the menu | the same as in B |
 | START | turns clockwise, a step a press | turns clockwise, a step a press | fires; hold to keep firing |
 | DOWN | fires; hold to keep firing | turns anticlockwise; hold to keep turning | the same as in B |
-| BACK | kicks the ship forward | fires; hold to keep firing | turns clockwise; hold to keep turning |
+| BACK | thrust: kicks the ship forward | fires; hold to keep firing | turns clockwise; hold to keep turning |
 
-In Premium each layout is a preset: any of its buttons can be changed, on the phone or on the watch,
-and the preset reset to the table's. A long UP always opens the menu, so on UP a turn is a step a
+In Premium each layout is a preset: any of its buttons can be changed to *Turn left*, *Turn right*,
+*Thrust* or *Fire*, on the phone or on the watch, and the preset reset to the table's. A long UP always opens the menu, so on UP a turn is a step a
 press and fire has no autofire; a turn on START is a step a press too. Holds keep turning and firing
 on DOWN and BACK.
 
@@ -26,8 +26,13 @@ controls menu, the lock, the touch screen), turn that hot key off in the watch's
 play: layout A's autofire needs a long DOWN that does nothing else, and layout C's a long START. The
 touch screen is off during a game, except with Premium's tilt steering, which fires by a tap.
 
-With Premium's tilt steering, give a button *Level tilt* in your layout: a press takes the way you
-hold the watch now as level, so that the ship keeps still there.
+Premium has a second control mode, *Tilt and tap*: tilt the watch to turn, tip it away from you to
+thrust and towards you to brake, and tap the screen to fire. The layout is not used then. One button
+levels, START unless you choose another: a press takes the way you hold the watch now as level, so
+that the ship keeps still there. One button fires, DOWN unless you choose another; hold it to keep
+firing, except on UP. The other two do nothing, though a long UP still opens the menu. On the watch,
+*Settings*, *Control mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has
+that mode's buttons.
 
 ## Editions
 

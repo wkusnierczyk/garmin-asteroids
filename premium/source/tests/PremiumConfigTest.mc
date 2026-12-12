@@ -7,12 +7,15 @@ import Toybox.Test;
 (:test)
 class PremiumConfigTest {
 
-    // The config with one setting at one value, the stored setting left as it was.
+    // The config with one setting at one value, the stored setting left as it was, and the level
+    // button too, which the config may move (#37).
     private static function with(key as String, value as Number) as PremiumConfig {
         var was = PropertyUtils.getChoice(key, SettingRows.defaultOf(key), 99);
+        var level = PropertyUtils.getChoice("tiltLevel", SettingRows.defaultOf("tiltLevel"), 99);
         Properties.setValue(key, value);
         var cfg = new PremiumConfig();
         Properties.setValue(key, was);
+        Properties.setValue("tiltLevel", level);
         return cfg;
     }
 
@@ -66,7 +69,8 @@ class PremiumConfigTest {
         var layout = PropertyUtils.getChoice("layout", 0, 3);
         try {
             Properties.setValue("layout", Config.LAYOUT_B);
-            Properties.setValue("bUp", Input.FIRE);
+            // Fire, the fourth of a button's choices.
+            Properties.setValue("bUp", 3);
             var cfg = new PremiumConfig();
             Check.equal(cfg.buttons[0], Input.FIRE, "B's UP as set");
             Check.equal(cfg.buttons[1], Input.RIGHT, "B's START as by default");
@@ -78,6 +82,63 @@ class PremiumConfigTest {
             // As it was, whatever failed.
             Layouts.reset(Config.LAYOUT_B);
             Properties.setValue("layout", layout);
+        }
+        return true;
+    }
+
+    // A button's four choices reach the game as actions, and a value no choice has, stored by an
+    // older build, reads as the default (6.2, 16.1).
+    (:test)
+    static function aButtonsChoicesAndOldValues(logger as Test.Logger) as Boolean {
+        var layout = PropertyUtils.getChoice("layout", 0, 3);
+        try {
+            Properties.setValue("layout", Config.LAYOUT_A);
+            var actions = [Input.LEFT, Input.RIGHT, Input.KICK, Input.FIRE];
+            for (var c = 0; c < 4; c++) {
+                Check.equal(with("aBack", c).buttons[3], actions[c], "A's BACK, choice " + c);
+            }
+            Check.equal(with("aBack", 4).buttons[3], Input.KICK, "A's BACK, an old 4");
+            Check.equal(with("aUp", 5).buttons[0], Input.LEFT, "A's UP, an old 5");
+            Check.equal(with("aDown", -1).buttons[2], Input.FIRE, "A's DOWN, -1");
+            Check.equal(with("tiltLevel", 4).tiltLevel, 1, "the level button, 4");
+            Check.equal(with("tiltFire", 9).tiltFire, 2, "the fire button, 9");
+        } finally {
+            Properties.setValue("layout", layout);
+        }
+        return true;
+    }
+
+    // Tilt and tap mode's buttons; set to the same one on the phone, fire keeps it and the level
+    // button takes the first of START, DOWN, UP and BACK that fire does not have, stored (#37).
+    (:test)
+    static function theTiltButtons(logger as Test.Logger) as Boolean {
+        var level = PropertyUtils.getChoice("tiltLevel", 1, 4);
+        var fire = PropertyUtils.getChoice("tiltFire", 2, 4);
+        try {
+            Properties.setValue("tiltFire", 2);
+            for (var b = 0; b < 4; b++) {
+                if (b != 2) {
+                    Check.equal(with("tiltLevel", b).tiltLevel, b, "level on " + b);
+                }
+            }
+            Properties.setValue("tiltLevel", 1);
+            for (var b = 0; b < 4; b++) {
+                if (b != 1) {
+                    Check.equal(with("tiltFire", b).tiltFire, b, "fire on " + b);
+                }
+            }
+            var besides = [1, 2, 1, 1];
+            for (var b = 0; b < 4; b++) {
+                Properties.setValue("tiltLevel", b);
+                Properties.setValue("tiltFire", b);
+                var cfg = new PremiumConfig();
+                Check.equal(cfg.tiltFire, b, "fire keeps " + b);
+                Check.equal(cfg.tiltLevel, besides[b], "level moves from " + b);
+                Check.equal(Properties.getValue("tiltLevel") as Number, besides[b], "and is stored");
+            }
+        } finally {
+            Properties.setValue("tiltLevel", level);
+            Properties.setValue("tiltFire", fire);
         }
         return true;
     }
