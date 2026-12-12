@@ -46,9 +46,12 @@ class PremiumConfigTest {
         var recharges = [2, 4, 8];
         var drags = [0.0, 4.0, 1.5];
         var hits = [Config.PASS, Config.BOUNCE, Config.SPLIT];
-        var layouts = [Config.LAYOUT_A, Config.LAYOUT_B, Config.LAYOUT_C];
-        for (var v = 0; v < 3; v++) {
+        var layouts = [Config.LAYOUT_A, Config.LAYOUT_B, Config.LAYOUT_C, Config.LAYOUT_D];
+        for (var v = 0; v < 4; v++) {
             Test.assertEqual(with("layout", v).layout, layouts[v]);
+        }
+        Test.assertEqual(with("layout", 4).layout, Config.LAYOUT_A);
+        for (var v = 0; v < 3; v++) {
             Test.assertEqual(with("headings", v).headings, headings[v]);
             Test.assertEqual(with("recharge", v).recharge, recharges[v]);
             Test.assertEqual(with("drag", v).tau, drags[v]);
@@ -67,7 +70,7 @@ class PremiumConfigTest {
     // itself put back to keep (16.3).
     (:test)
     static function presetsAndTheirReset(logger as Test.Logger) as Boolean {
-        var layout = PropertyUtils.getChoice("layout", 0, 3);
+        var layout = PropertyUtils.getChoice("layout", 0, 4);
         try {
             Properties.setValue("layout", Config.LAYOUT_B);
             // Fire, the fourth of a button's choices.
@@ -87,11 +90,42 @@ class PremiumConfigTest {
         return true;
     }
 
+    // Layout D's defaults, its own keys, and its reset from the phone (#55).
+    (:test)
+    static function layoutDAndItsReset(logger as Test.Logger) as Boolean {
+        var layout = PropertyUtils.getChoice("layout", 0, 4);
+        try {
+            Layouts.reset(Config.LAYOUT_D);
+            Properties.setValue("layout", Config.LAYOUT_D);
+            var cfg = new PremiumConfig();
+            Check.equal(cfg.layout, Config.LAYOUT_D, "layout D");
+            Test.assertEqual(cfg.buttons.toString(), [Input.RIGHT, Input.FIRE, Input.LEFT, Input.KICK].toString());
+            // Turn left, the first of a button's choices, and fire.
+            Properties.setValue("dUp", 0);
+            Properties.setValue("dBack", 3);
+            cfg = new PremiumConfig();
+            Check.equal(cfg.buttons[0], Input.LEFT, "D's UP as set");
+            Check.equal(cfg.buttons[3], Input.FIRE, "D's BACK as set");
+            Check.equal(cfg.buttons[1], Input.FIRE, "D's START as by default");
+            Properties.setValue("dReset", 1);
+            cfg = new PremiumConfig();
+            Test.assertEqual(cfg.buttons.toString(), [Input.RIGHT, Input.FIRE, Input.LEFT, Input.KICK].toString());
+            Check.equal(Properties.getValue("dUp") as Number, 1, "D's UP stored back");
+            Check.equal(Properties.getValue("dBack") as Number, 2, "D's BACK stored back");
+            Check.equal(Properties.getValue("dReset") as Number, 0, "the reset back to keep");
+        } finally {
+            // As it was, whatever failed.
+            Layouts.reset(Config.LAYOUT_D);
+            Properties.setValue("layout", layout);
+        }
+        return true;
+    }
+
     // A button's four choices reach the game as actions, and a value no choice has, stored by an
     // older build, reads as the default (6.2, 16.1).
     (:test)
     static function aButtonsChoicesAndOldValues(logger as Test.Logger) as Boolean {
-        var layout = PropertyUtils.getChoice("layout", 0, 3);
+        var layout = PropertyUtils.getChoice("layout", 0, 4);
         try {
             Properties.setValue("layout", Config.LAYOUT_A);
             var actions = [Input.LEFT, Input.RIGHT, Input.KICK, Input.FIRE];

@@ -16,8 +16,8 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - Lite shows Premium's settings in its menu, locked.
 - The touch screen is off during a game, except with tilt steering; the shield goes up by itself.
 - Layout A, Lite's and Premium's default: UP and START turn, DOWN fires, BACK kicks. Premium also
-  has layouts B and C, and each of the three is a preset whose buttons the player can change and
-  reset, on the phone and on the watch.
+  has layouts B, C and D (UP and DOWN turn, START fires, BACK kicks), and each of the four is a
+  preset whose buttons the player can change and reset, on the phone and on the watch.
 - Premium: two control modes, each with settings of its own. Buttons: the layouts, whose buttons
   each turn left, turn right, thrust or fire. Tilt and tap: steering by tilt, fire by a tap, a button
   that levels tilt steering, taking the way the watch is held as level, and a button that fires; the

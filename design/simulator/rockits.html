@@ -241,14 +241,15 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
 'use strict';
 
 // ---------- settings ----------
-// The layouts' presets (6.2, #28): each button's action by default, one of four choices (turn ↺,
-// turn ↻, thrust, fire; #37). The player's own are in S as <a|b|c><Up|Start|Down|Back>, as the watch
-// stores them, with <a|b|c>Reset to put one back. Tilt and tap mode uses no layout: it has a level
+// The layouts' presets (6.2, #28; D, #55): each button's action by default, one of four choices (turn ↺,
+// turn ↻, thrust, fire; #37). The player's own are in S as <a|b|c|d><Up|Start|Down|Back>, as the watch
+// stores them, with <a|b|c|d>Reset to put one back. Tilt and tap mode uses no layout: it has a level
 // button and a fire button, tiltLevel and tiltFire, never the same one.
 const PRESETS = {
   A: { UP: 'ROT_L', START: 'ROT_R', DOWN: 'FIRE', BACK: 'KICK' },
   B: { UP: 'KICK', START: 'ROT_R', DOWN: 'ROT_L', BACK: 'FIRE' },
   C: { UP: 'KICK', START: 'FIRE', DOWN: 'ROT_L', BACK: 'ROT_R' },
+  D: { UP: 'ROT_R', START: 'FIRE', DOWN: 'ROT_L', BACK: 'KICK' },
 };
 const PRESET_BUTTONS = { UP: 'Up', START: 'Start', DOWN: 'Down', BACK: 'Back' };
 const CHOICES = [['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['KICK', 'Thrust'], ['FIRE', 'Fire']];
@@ -291,7 +292,7 @@ function saveSettings() {
 const SCHEMA = [
   { group: 'Controls' },
   { key: 'steer', label: 'Control mode', opts: [['buttons', 'Buttons'], ['tilt', 'Tilt and tap']] },
-  { key: 'layout', label: 'Button layout', opts: [['A', 'A'], ['B', 'B'], ['C', 'C']], needs: 'buttons' },
+  { key: 'layout', label: 'Button layout', opts: [['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']], needs: 'buttons' },
   { key: 'thrust', label: 'Thrust', opts: [['off', 'Off'], ['kick', 'Kick on tap']] },
   { key: 'kickTiming', label: 'Kick fires', opts: [['release', 'On short release'], ['press', 'On press, undo on menu']], needs: 'kick' },
   { key: 'fwUp', label: 'Firmware UP events', opts: [['raw', 'Raw press'], ['held', 'Held until release']], sim: true },
@@ -299,7 +300,7 @@ const SCHEMA = [
   { key: 'shake', label: 'Shake the watch', opts: [['off', 'Off'], ['on', 'Restart wave, new layout']] },
 
   { group: 'Layout buttons', hint: 'Control mode Buttons. Each layout is a preset: give any button one of four choices, or reset it to its default. A long UP opens the menu, so a turn on UP is by the press and fire has no autofire there; a long START opens the watch\'s controls, so a turn on START is by the press too. Holds turn and autofire on DOWN and BACK.' },
-  ...['A', 'B', 'C'].flatMap(L => [
+  ...Object.keys(PRESETS).flatMap(L => [
     ...Object.keys(PRESET_BUTTONS).map(b => ({ key: presetKey(L, b), label: L + ': ' + b, opts: CHOICES, needs: 'buttons' })),
     { key: L.toLowerCase() + 'Reset', label: L + ': reset', opts: [['keep', 'Keep'], ['reset', 'Reset']], needs: 'buttons' },
   ]),
@@ -522,7 +523,7 @@ function refreshSettingsUI() {
 function setSetting(key, val) {
   const old = S[key];
   S[key] = val;
-  if (/^[abc]Reset$/.test(key) && val === 'reset') { // a preset back to its default, and the reset to keep
+  if (/^[abcd]Reset$/.test(key) && val === 'reset') { // a preset back to its default, and the reset to keep
     const L = key[0].toUpperCase();
     for (const b of Object.keys(PRESETS[L])) S[presetKey(L, b)] = PRESETS[L][b];
     S[key] = 'keep';

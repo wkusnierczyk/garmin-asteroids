@@ -13,7 +13,7 @@ class InputTest {
         return cfg;
     }
 
-    // A is the default and Lite's layout (6.2); then B's and C's bindings.
+    // A is the default and Lite's layout (6.2); then B's, C's and D's bindings.
     (:test)
     static function theLayouts(logger as Test.Logger) as Boolean {
         Check.equal(new Config().layout, Config.LAYOUT_A, "the default");
@@ -30,6 +30,14 @@ class InputTest {
         Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.FIRE, "START in C");
         Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.RIGHT, "BACK in C");
         Check.equal(input.actionOf(WatchUi.KEY_UP), Input.NONE, "UP without thrust");
+        // D: the turns on UP and DOWN, fire on START, the kick on BACK (#55).
+        cfg = new Config();
+        cfg.setLayout(Config.LAYOUT_D);
+        g.configure(cfg);
+        Check.equal(input.actionOf(WatchUi.KEY_UP), Input.RIGHT, "UP in D");
+        Check.equal(input.actionOf(WatchUi.KEY_ENTER), Input.FIRE, "START in D");
+        Check.equal(input.actionOf(WatchUi.KEY_DOWN), Input.LEFT, "DOWN in D");
+        Check.equal(input.actionOf(WatchUi.KEY_ESC), Input.KICK, "BACK in D");
         return true;
     }
 
@@ -161,8 +169,11 @@ class InputTest {
         var presets = [
             [Input.LEFT, Input.RIGHT, Input.FIRE, Input.KICK],
             [Input.KICK, Input.RIGHT, Input.LEFT, Input.FIRE],
-            [Input.KICK, Input.FIRE, Input.LEFT, Input.RIGHT]
+            [Input.KICK, Input.FIRE, Input.LEFT, Input.RIGHT],
+            [Input.RIGHT, Input.FIRE, Input.LEFT, Input.KICK]
         ];
+        Check.equal(Layouts.PREFIXES.size(), presets.size(), "four presets");
+        Check.equal(Layouts.DEFAULTS.size(), presets.size(), "a default for each");
         for (var l = 0; l < presets.size(); l++) {
             Test.assertEqual(Layouts.defaults(l).toString(), presets[l].toString());
             for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
