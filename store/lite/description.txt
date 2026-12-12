@@ -1,20 +1,21 @@
-Rockits is a rock-shooting arcade game for your Garmin watch, drawn in bright lines on black and played on the watch's buttons.
+Rockits is a rock-shooting arcade game for your Garmin watch.
 
-Your ship sits in the middle of the round screen. Rocks drift in from the edge: shoot a large one and it splits in two, shoot a piece and it splits again, and the smallest shatter. Whatever leaves the screen comes back on the opposite side, your shots included. Each wave brings more rocks than the last, up to eight large ones, and until the fifth, faster ones. You have three ships; after a crash the next one blinks for a moment, safe, while you find your bearings.
+Your space ship sits in the middle of the round screen. Rocks drift in from the edge: shoot a large one and it splits in two, shoot a piece and it splits again, and the smallest shatter. Whatever leaves the screen comes back on the opposite side, your shots included.
+Each new wave brings more rocks than the last, and they keep moving faster.
+You have three ships; if you lose all three, game is over.
 
-Large rocks score 20, medium ones 50 and small ones 100. The game keeps your best score on the watch and shows it when a game is over. To start it over, open the menu, then Settings, Reset best score, and confirm.
-
-The buttons:
-- UP turns the ship anticlockwise, a step a press. Hold it to pause and open the menu: Resume, Restart, Settings, Quit. On the title and game-over screens, holding UP opens a menu too: Settings, About, Quit.
-- START turns it clockwise, a step a press.
-- DOWN fires. Hold it to keep firing.
-- BACK fires the engine: each press kicks the ship forward, and it slows down again by itself.
+In the Lite edition, you play with the buttons:
+- UP turns the ship anticlockwise, one step each press. Hold it to pause and open the menu: Resume, Restart, Settings, Quit.
+- START turns the ship clockwise.
+- DOWN fires a shot. Hold it to keep firing.
+- BACK powers the engine: each press kicks the ship forward, and it slows down again by itself.
 A short vibration marks each kick, a longer one a crash. On the title and game-over screens, START or a tap on the screen starts a game, and BACK leaves. During a game the touch screen is off, so a stray touch does nothing.
 
 Your watch's own hot keys come before the game, and a game cannot turn them off. If holding DOWN or START, or pressing two buttons together, does something else on your watch (Do Not Disturb, the controls menu, the lock, the touch screen), turn that hot key off in the watch's settings while you play: holding DOWN to keep firing needs a long DOWN that does nothing else.
 
 Your data stays on your watch. Rockits keeps one thing, your best score, and keeps it on the watch. It asks for no permissions, has no internet access and no analytics, and sends nothing anywhere.
 
-Rockits Premium, the paid edition, adds a shield that goes up by itself, rocks that bounce off each other or break each other up, steering by tilting the watch and firing by a tap, shaking the watch to lay a wave out again, three assists (auto-shoot, auto-rotate, auto-thrust), three button layouts, this one and two more, each of whose buttons you can change, and a setting for each of these and more, on the watch and in the Connect IQ app. In Rockits, the menu's Settings list them, marked Premium.
+Rockits Premium, the paid edition, adds a shield that goes up by itself, rocks that bounce off each other or break each other up, steering by tilting the watch and firing by a tap, shaking the watch to lay a wave out again, three assists (auto-shoot, auto-rotate, auto-thrust), three button layouts, this one and two more, each of whose buttons you can change, a setting for each of these, and much more.
+In Rockits Lite, these extra menu items are listed as disabled, marked Premium.
 
-About, at the end of the menu's Settings, shows the version, the build and how to reach the developer.
+See the product page https://wkusnierczyk.github.io/garmin-rockits/ for a complete list of details and instructions.
