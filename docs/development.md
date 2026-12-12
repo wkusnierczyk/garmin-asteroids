@@ -18,7 +18,7 @@ definitions of the products in `manifest.xml`; the developer key beside the repo
 | Command | Checks |
 |:--|:--|
 | `make test` | the unit tests, in the simulator; one run for each `EDITION` |
-| `make check` | manifests, settings, tools (the release check's refusals among them) and help; needs no SDK |
+| `make check` | manifests, settings, the snippets [`how-it-works.md`](how-it-works.md) quotes, tools (the release check's refusals among them) and help; needs no SDK |
 | `make check-lite` | Lite's release binary is the same without the other builds' files |
 | `make check-store` | no store binary holds a string of the development build's, nor Lite one of Premium's |
 | `make check-bundle BUNDLE=export/Rockits-<version>.iq` | the same in a bundle `make export` wrote, and that its name and id are its edition's |
@@ -138,7 +138,13 @@ A shared file never has a `(:premium)` or `(:dev)` member: a choice made by `Edi
 development build's switch can reach.
 
 `source/Game.mc` is the game, one `update(dt)` at a time; it reads no clock and draws nothing.
-`source/Render.mc` draws it and changes nothing.
+`source/Render.mc` draws it and changes nothing. [`how-it-works.md`](how-it-works.md) walks through the
+code, with snippets of its most interesting parts.
+
+Each snippet there is marked with the file it is quoted from (`<!-- snippet: source/Game.mc -->`), and
+`make check-snippets` fails when a snippet is no longer in its file, verbatim: copy it again from the
+file when the code changes, or pick another part. It also fails on a block of code with no marker;
+a diagram or a formula goes in a plain, `text` or `mermaid` block, which needs none.
 
 ## The instruments
 

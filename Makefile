@@ -116,7 +116,7 @@ EXPORT_FLAGS := -e -r -w -y "$(DEV_KEY)" -f "$(JUNGLES)"
 
 .PHONY: all build sim run test sideload export mip check-mip device-table check-device-table gate golden check-golden icons check-icons graphics preview \
         check check-manifests check-settings check-touch check-lite check-store check-bundle check-release test-release \
-        test-sideload clean help check-help
+        test-sideload check-snippets test-snippets clean help check-help
 
 ## The default: build [DEVICE EDITION DEV_KEY]
 all: build
@@ -410,9 +410,19 @@ test-sideload:
 	@echo "Testing the device log step of sideload..."
 	@python3 tools/test-sideload.py
 
+# docs/how-it-works.md quotes the code; each quote is marked with the file it comes from (#57).
+## Check that every code snippet in docs/how-it-works.md is still in its file, verbatim
+check-snippets:
+	@python3 tools/check-snippets.py
+
+## Test the snippet check, tools/check-snippets.py, on made-up documents
+test-snippets:
+	@echo "Testing the snippet check..."
+	@python3 tools/test-check-snippets.py
+
 # Every check that needs no SDK, so it runs on a bare clone.
-## Run the consistency checks: the manifests, the settings, the tests of the tools, and the help
-check: check-manifests check-settings check-touch test-sideload test-release check-help
+## Run the consistency checks: the manifests, the settings, the explainer's snippets, the tests of the tools, and the help
+check: check-manifests check-settings check-touch check-snippets test-sideload test-release test-snippets check-help
 
 ## Remove build output
 clean:

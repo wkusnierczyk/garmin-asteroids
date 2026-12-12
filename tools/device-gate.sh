@@ -80,7 +80,7 @@ def edit(path, pairs):
     open(path, 'w').write(t)
 edit('premium/resources-base/properties/properties.xml',
      [(r'(<property id="%s" type="number">)\d+' % k, r'\g<1>%d' % v)
-      for k, v in {'selfShoot': 1, 'autoShoot': 1, 'autoRotate': 1, 'autoThrust': 1, 'astHits': 2, 'headings': 2}.items()])
+      for k, v in {'selfShoot': 1, 'autoMode': 1, 'autoShoot': 1, 'autoRotate': 1, 'autoThrust': 1, 'astHits': 2, 'headings': 2}.items()])
 edit('source/GameView.mc', [
     (r'(    private var _last as Number = 0;)', r'\1\n    private var _gate as Boolean = false;'),
     (r'(\n        game\.update\()', r'\n        if (!_gate) { _gate = true; (_app.probe as Probe).worstCase(game); }\1'),

@@ -257,12 +257,13 @@ const CHOICES = [['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['KICK', 'Thrust'
 const LEVEL_FALLBACK = ['START', 'DOWN', 'UP', 'BACK'];
 function presetKey(layout, btn) { return layout.toLowerCase() + PRESET_BUTTONS[btn]; }
 const DEFAULTS = { steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', noseUp: 'brake', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
-  range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
+  fireMode: 'single', range: '1.5', selfShoot: 'off', autoMode: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
 for (const [L, p] of Object.entries(PRESETS)) {
   for (const b of Object.keys(p)) DEFAULTS[presetKey(L, b)] = p[b];
   DEFAULTS[L.toLowerCase() + 'Reset'] = 'keep';
 }
 const S = Object.assign({}, DEFAULTS);
+// Stored by name: Auto mode (#56) and Fire (#60) are new keys, absent from what v3 stored, and so take their defaults.
 const STORE_KEY = 'rockits-settings-v3'; // v3: two control modes, four choices a button (#37); v2: presets (#28)
 try { const saved = JSON.parse(localStorage.getItem(STORE_KEY) || 'null'); if (saved) Object.assign(S, saved); } catch (e) {}
 // A value no choice has reads as the default, as on the watch; level and fire never on one button.
@@ -271,12 +272,14 @@ for (const L of Object.keys(PRESETS)) for (const b of Object.keys(PRESET_BUTTONS
 }
 for (const k of ['tiltLevel', 'tiltFire']) if (!PRESET_BUTTONS[S[k]]) S[k] = DEFAULTS[k];
 if (S.noseUp !== 'brake' && S.noseUp !== 'fire') S.noseUp = DEFAULTS.noseUp;
+if (S.fireMode !== 'single' && S.fireMode !== 'continuous') S.fireMode = DEFAULTS.fireMode;
 function levelBesides(fire) { return LEVEL_FALLBACK.find(b => b !== fire); }
 if (S.tiltLevel === S.tiltFire) S.tiltLevel = levelBesides(S.tiltFire);
 // Lite build: fixed values, no settings. Keys not listed here are simulator knobs, not game settings.
+// Auto mode shows on, with every assist off, as Lite's watch menu shows it (#56): no assist acts.
 const LITE = {
   steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', noseUp: 'brake', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
-  range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
+  fireMode: 'single', range: '1.5', selfShoot: 'off', autoMode: 'on', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
   shield: 'off', recharge: '4', bounce: 'mass',
   asteroids: 'on', astHits: 'pass', difficulty: 'speed', drag: 'arcade',
 };
@@ -293,8 +296,8 @@ const SCHEMA = [
   { group: 'Controls' },
   { key: 'steer', label: 'Control mode', opts: [['buttons', 'Buttons'], ['tilt', 'Tilt and tap']] },
   { key: 'layout', label: 'Button layout', opts: [['A', 'A'], ['B', 'B'], ['C', 'C'], ['D', 'D']], needs: 'buttons' },
-  { key: 'thrust', label: 'Thrust', opts: [['off', 'Off'], ['kick', 'Kick on tap']] },
-  { key: 'kickTiming', label: 'Kick fires', opts: [['release', 'On short release'], ['press', 'On press, undo on menu']], needs: 'kick' },
+  { key: 'thrust', label: 'Thrust', opts: [['off', 'Off'], ['kick', 'Kick on tap']], hide: 'tilt' },
+  { key: 'kickTiming', label: 'Kick fires', opts: [['release', 'On short release'], ['press', 'On press, undo on menu']], needs: 'kick', hide: 'tilt' },
   { key: 'fwUp', label: 'Firmware UP events', opts: [['raw', 'Raw press'], ['held', 'Held until release']], sim: true },
   { key: 'headings', label: 'Heading steps', opts: [['16', '16'], ['32', '32'], ['64', '64']] },
   { key: 'shake', label: 'Shake the watch', opts: [['off', 'Off'], ['on', 'Restart wave, new layout']] },
@@ -305,24 +308,26 @@ const SCHEMA = [
     { key: L.toLowerCase() + 'Reset', label: L + ': reset', opts: [['keep', 'Keep'], ['reset', 'Reset']], needs: 'buttons' },
   ]),
 
-  { group: 'Tilt and tap', hint: 'Control mode Tilt and tap uses no layout: roll turns, pitch down thrusts, a tap fires. Nose up brakes, or with Fire fires as a held fire button does, the first shot at once and then every 0.22 s, with no brake. The level button takes the attitude the wrist is in, on the press, as level; the fire button fires, and autofires held unless it is UP. The other two buttons do nothing, but a long UP still opens the menu. The two are never the same button.' },
+  { group: 'Tilt and tap', hint: 'Control mode Tilt and tap uses no layout: roll turns, pitch down thrusts, a tap fires. Nose up brakes, or with Fire fires as a held fire button does, the first shot at once and then every 0.22 s, with no brake. The level button takes the attitude the wrist is in, on the press, as level; the fire button fires, and autofires held unless it is UP, or with Fire at Continuous a press switches continuous fire on and off. The other two buttons do nothing, but a long UP still opens the menu. The two are never the same button.' },
   { key: 'noseUp', label: 'Nose up', opts: [['brake', 'Brake'], ['fire', 'Fire']], needs: 'tilt' },
   { key: 'tiltLevel', label: 'Level button', opts: [['UP', 'UP'], ['START', 'START'], ['DOWN', 'DOWN'], ['BACK', 'BACK']], needs: 'tilt' },
   { key: 'tiltFire', label: 'Fire button', opts: [['UP', 'UP'], ['START', 'START'], ['DOWN', 'DOWN'], ['BACK', 'BACK']], needs: 'tilt' },
 
-  { group: 'Weapons', hint: 'Range is measured from the ship. With antipodal wrap, a straight line through the centre closes after 2 R, so a 2 R shot fired from the centre comes back to the centre.' },
-  { key: 'range', label: 'Shot range', opts: [['0.5', '½ R'], ['1', 'R'], ['1.5', '1.5 R'], ['2', '2 R, diameter']] },
+  { group: 'Weapons', hint: 'Fire: Single fires a shot a press, and a hold autofires (not on UP). Continuous: a press switches continuous fire on, a shot every 0.22 s, and the next press off (on UP it comes on at a short press\'s release, so that a long UP opens the menu without firing); a hold adds nothing. It goes off on a pause, a lost ship, a new game, a shake or a change of settings, and stays on across waves. Range is measured from the ship. With antipodal wrap, a straight line through the centre closes after 2 R, so a 2 R shot fired from the centre comes back to the centre.' },
+  { key: 'fireMode', label: 'Fire', opts: [['single', 'Single'], ['continuous', 'Continuous']] },
+  { key: 'range', label: 'Shot range', opts: [['0.5', '0.5 × radius'], ['1', '1 × radius'], ['1.5', '1.5 × radius'], ['2', '2 × radius, diameter']] },
   { key: 'selfShoot', label: 'Own bullets hit ship', opts: [['off', 'Off'], ['on', 'On']] },
 
-  { group: 'Autopilot', hint: 'Each assist steps aside while you steer yourself.' },
-  { key: 'autoShoot', label: 'Auto-shoot', opts: [['off', 'Off'], ['on', 'Fire when a shot will connect']] },
-  { key: 'autoRotate', label: 'Auto-rotate', opts: [['off', 'Off'], ['on', 'Aim at nearest threat']] },
-  { key: 'autoThrust', label: 'Auto-thrust', opts: [['off', 'Off'], ['on', 'Kick to escape']], needs: 'move' },
+  { group: 'Autopilot', hint: 'The assists act only with Auto mode on, and keep their own values while it is off. Each steps aside while you steer yourself.' },
+  { key: 'autoMode', label: 'Auto mode', opts: [['off', 'Off'], ['on', 'On']] },
+  { key: 'autoShoot', label: 'Auto-shoot', opts: [['off', 'Off'], ['on', 'Fire when a shot will connect']], hide: 'auto' },
+  { key: 'autoRotate', label: 'Auto-rotate', opts: [['off', 'Off'], ['on', 'Aim at nearest threat']], hide: 'auto' },
+  { key: 'autoThrust', label: 'Auto-thrust', opts: [['off', 'Off'], ['on', 'Kick to escape']], needs: 'move', hide: 'auto' },
 
   { group: 'Shield' },
   { key: 'shield', label: 'Shield duration', opts: [['off', 'Off'], ['1', '1 s'], ['2', '2 s'], ['perm', 'Permanent']] },
-  { key: 'recharge', label: 'Shield recharge', opts: [['2', '2 s'], ['4', '4 s'], ['8', '8 s']], needs: 'timed' },
-  { key: 'bounce', label: 'Shield bounce', opts: [['rigid', 'Rigid ship'], ['mass', 'By mass']], needs: 'shield' },
+  { key: 'recharge', label: 'Shield recharge', opts: [['2', '2 s'], ['4', '4 s'], ['8', '8 s']], needs: 'timed', hide: 'shield' },
+  { key: 'bounce', label: 'Shield bounce', opts: [['rigid', 'Rigid ship'], ['mass', 'By mass']], hide: 'shield' },
 
   { group: 'World' },
   { key: 'asteroids', label: 'Rocks', opts: [['on', 'On'], ['off', 'Off, empty space']] },
@@ -332,7 +337,7 @@ const SCHEMA = [
 
   { group: 'Device' },
   { key: 'display', label: 'Display', opts: [['amoled', 'AMOLED 454 px'], ['mip', 'MIP 260 px']], sim: true },
-  { key: 'jitter', label: 'Timer', opts: [['off', 'Steady 50 ms'], ['on', 'Jitter and GC pauses']], sim: true },
+  { key: 'jitter', label: 'Timer', opts: [['off', 'Steady 50 ms'], ['on', 'Jitter and long frames']], sim: true },
   { key: 'hitboxes', label: 'Hitboxes', opts: [['off', 'Hidden'], ['on', 'Shown']], sim: true },
 ];
 
@@ -396,6 +401,8 @@ const KEYCODE = { LIGHT: 'KEY_LIGHT', UP: 'KEY_UP', DOWN: 'KEY_DOWN', START: 'KE
 const BTN_ANGLE = { LIGHT: 305, UP: 262, DOWN: 222, START: 55, BACK: 125 };
 const BTN_KEY = { LIGHT: 'Q', UP: 'W', DOWN: 'S', START: 'O', BACK: 'L' };
 const ACTION_TEXT = { ROT_L: 'Rotate ↺', ROT_R: 'Rotate ↻', FIRE: 'Fire, hold for autofire', KICK: 'Thrust, a kick', LEVEL: 'Level tilt' };
+// Fire's text by the Fire setting: with Continuous a press switches continuous fire on and off (6.4, #60).
+function actionText(a) { return a === 'FIRE' && S.fireMode === 'continuous' ? 'Fire, a press: continuous on or off' : ACTION_TEXT[a]; }
 
 // A button's action: by the layout, or in tilt and tap mode by its level and fire buttons, the
 // other two doing nothing (6.2, #37). Fire first, as the phone's settings would have it.
@@ -507,6 +514,8 @@ function refreshSettingsUI() {
     if (!f.key) continue;
     const off = (tier === 'lite' && !f.sim) || (f.needs === 'buttons' && S.steer === 'tilt') || (f.needs === 'tilt' && S.steer !== 'tilt') || (f.needs === 'kick' && S.thrust !== 'kick') || (f.needs === 'move' && !moving()) || (f.needs === 'timed' && !timedShield()) || (f.needs === 'shield' && S.shield === 'off') || (f.needs === 'ast' && S.asteroids === 'off');
     fieldEls[f.key].classList.toggle('off', off);
+    // A row that cannot act is hidden, as on the watch, and comes back in its place (#56).
+    fieldEls[f.key].hidden = (f.hide === 'auto' && S.autoMode !== 'on') || (f.hide === 'shield' && S.shield === 'off') || (f.hide === 'tilt' && S.steer === 'tilt');
     // The level and fire buttons each leave out the other's (#37).
     const taken = f.key === 'tiltLevel' ? S.tiltFire : f.key === 'tiltFire' ? S.tiltLevel : null;
     fieldEls[f.key].querySelectorAll('input').forEach(i => { i.disabled = off || i.value === taken; i.checked = S[f.key] === i.value; });
@@ -578,9 +587,9 @@ for (const btn of Object.keys(BTN_ANGLE)) {
 function buttonText(btn) {
   if (btn === 'LIGHT') return ['Light', 'Backlight, system'];
   const a = bindingFor(btn);
-  if (btn === 'UP') return ['Up', (a === 'KICK' ? 'Thrust tap · ' : a === 'FIRE' ? 'Fire · ' : a ? ACTION_TEXT[a] + ' · ' : '') + 'hold: menu'];
+  if (btn === 'UP') return ['Up', (a === 'KICK' ? 'Thrust tap · ' : a === 'FIRE' ? (S.fireMode === 'continuous' ? 'Fire, continuous on or off · ' : 'Fire · ') : a ? ACTION_TEXT[a] + ' · ' : '') + 'hold: menu'];
   const name = { DOWN: 'Down', START: 'Start', BACK: 'Back' }[btn];
-  return [name, a ? ACTION_TEXT[a] : '–'];
+  return [name, a ? actionText(a) : '–'];
 }
 
 function placeLabels() {
@@ -689,11 +698,11 @@ const G = {
   h: 0, sx: 0, sy: 0, vx: 0, vy: 0,
   ast: [], bul: [], par: [],
   t: 0, lastShot: -9, flameT: 0, invT: 0, deadT: 0, waveT: 0.5, waveMsgT: 0,
-  held: { ROT_L: false, ROT_R: false, FIRE: false },
+  held: { ROT_L: false, ROT_R: false, FIRE: false }, fireOn: false,
   holdT: 0, rotAcc: 0, lastTurn: 0, tiltAcc: 0, thrust: 0,
   shield: { st: 'ready', t: 0, max: 0 },
   speedMul: 1, lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, lastThreat: null,
-  upPressAt: null, pendingKick: null, menuIdx: 0, btnDown: {},
+  upPressAt: null, upFireAt: null, pendingKick: null, menuIdx: 0, btnDown: {},
 };
 // The menu a long UP opens: over a game the pause menu; on the title and game-over screens, where
 // START starts a game, Settings and About (the watch's, the panel here) and Quit (14, 16.3).
@@ -702,16 +711,19 @@ function menuRows() { return G.prevState === 'title' || G.prevState === 'over' ?
 
 function N() { return +S.headings; }
 function heading() { return 2 * Math.PI * G.h / N(); }
-function clearHeld() { G.held.ROT_L = G.held.ROT_R = G.held.FIRE = false; G.holdsL = G.holdsR = false; G.btnDown = {}; G.upPressAt = null; G.pendingKick = null; G.upTurn = 0; }
+// Continuous fire (6.4, #60) is a fire button the game holds, so it goes with the held buttons: on a
+// pause, a lost ship, a new game, a shake and a change of settings.
+function clearHeld() { G.held.ROT_L = G.held.ROT_R = G.held.FIRE = false; G.holdsL = G.holdsR = false; G.btnDown = {}; G.upPressAt = null; G.pendingKick = null; G.upTurn = 0; G.fireOn = false; G.upFireAt = null; }
 // The held state from every button that is down (6.2, 6.3): a turn is held while any of its buttons
-// is, and keeps turning while one of them is DOWN or BACK; fire autofires from any button but UP.
+// is, and keeps turning while one of them is DOWN or BACK; fire autofires from any button but UP,
+// unless fire is continuous, where a hold adds nothing (6.4).
 function syncHeld() {
   G.held.ROT_L = G.held.ROT_R = G.held.FIRE = false; G.holdsL = G.holdsR = false;
   for (const b of Object.keys(G.btnDown || {})) {
     const a = bindingFor(b), holds = b === 'DOWN' || b === 'BACK';
     if (a === 'ROT_L') { G.held.ROT_L = true; G.holdsL = G.holdsL || holds; }
     else if (a === 'ROT_R') { G.held.ROT_R = true; G.holdsR = G.holdsR || holds; }
-    else if (a === 'FIRE' && b !== 'UP') G.held.FIRE = true;
+    else if (a === 'FIRE' && b !== 'UP' && S.fireMode !== 'continuous') G.held.FIRE = true;
   }
 }
 function rnd(a, b) { return a + Math.random() * (b - a); }
@@ -797,7 +809,7 @@ function aimSolution(a) {
   const px = a.x - G.sx, py = a.y - G.sy, ux = a.vx - G.vx, uy = a.vy - G.vy, B = BULLET_V;
   const qa = ux * ux + uy * uy - B * B, qb = 2 * (px * ux + py * uy), qc = px * px + py * py;
   let t;
-  if (Math.abs(qa) < 1e-9) t = qb < 0 ? -qc / qb : NaN;
+  if (Math.abs(qa) < 1e-6) t = qb < 0 ? -qc / qb : NaN;
   else {
     const disc = qb * qb - 4 * qa * qc;
     if (disc < 0) return null;
@@ -815,10 +827,12 @@ function missDistance(a, svx, svy) {
   t = Math.max(0, Math.min(2, t));
   return Math.hypot(px + vx * t, py + vy * t) - SHIP_R - a.r * 0.9;
 }
+// An assist acts only with Auto mode on (#56).
+function assist(key) { return S.autoMode === 'on' && S[key] === 'on'; }
 function autopilot(dt, turn) {
   const manualTurn = turn !== 0 || (S.steer === 'tilt' && band(T.roll, TILT.ROLL_DZ, TILT.ROLL_FULL) !== 0);
 
-  if (S.autoRotate === 'on' && !manualTurn) {
+  if (assist('autoRotate') && !manualTurn) {
     const th = threat(AIM_HORIZON, 0.03);
     const sol = th && aimSolution(th.a);
     if (sol) {
@@ -832,7 +846,7 @@ function autopilot(dt, turn) {
     } else { G.autoRotAcc = 0; G.lastThreat = null; }
   }
 
-  if (S.autoShoot === 'on' && !manualTurn && G.t - G.lastAutoShot >= AUTOFIRE && G.bul.length < MAX_BULLETS) {
+  if (assist('autoShoot') && !manualTurn && G.t - G.lastAutoShot >= AUTOFIRE && G.bul.length < MAX_BULLETS) {
     const a0 = heading(), dx = Math.sin(a0), dy = -Math.cos(a0);
     const bx = G.sx + dx * SHIP_R * 1.2, by = G.sy + dy * SHIP_R * 1.2;
     const bvx = dx * BULLET_V + G.vx, bvy = dy * BULLET_V + G.vy, life = +S.range / BULLET_V;
@@ -844,7 +858,7 @@ function autopilot(dt, turn) {
     }
   }
 
-  if (S.autoThrust === 'on' && !manualTurn && moving() && G.shield.st !== 'active' && G.t - G.lastAutoKick > ESCAPE_INTERVAL) {
+  if (assist('autoThrust') && !manualTurn && moving() && G.shield.st !== 'active' && G.t - G.lastAutoKick > ESCAPE_INTERVAL) {
     const th = threat(ESCAPE_HORIZON, 0.02);
     if (th) {
       // the ship can only kick forward, so kick only if that widens the closest approach
@@ -1114,12 +1128,27 @@ function handleInput(type, key) {
       if (btn === 'UP') G.upTurn = dir; // the menu turns it back
       return act === 'ROT_R' ? 'rotate ↻' : 'rotate ↺';
     }
+    if (act === 'FIRE' && S.fireMode === 'continuous') { // a press switches it on, with a shot, and the next off (6.4)
+      if (G.fireOn) { G.fireOn = false; return 'continuous fire off'; }
+      // On UP at a short press's release, as the kick: a long UP opens the menu and must not fire.
+      if (btn === 'UP') { G.upFireAt = performance.now(); return 'continuous fire armed, on at a short release'; }
+      G.fireOn = true;
+      return 'continuous fire on, ' + (tryFire(false) ? 'fire' : 'fire blocked (4 bullets max)');
+    }
     if (act === 'FIRE') return tryFire(false) ? 'fire' : 'fire blocked (4 bullets max)';
   }
   if (type === 'onKeyReleased') {
     if (btn === 'UP') G.upTurn = 0;
     delete G.btnDown[btn];
     syncHeld();
+    if (act === 'FIRE' && btn === 'UP' && G.upFireAt !== null) { // continuous fire on UP, at a short release (6.4)
+      const ms = performance.now() - G.upFireAt;
+      G.upFireAt = null;
+      if (st !== 'play') return null;
+      if (ms >= SHORT_TAP_MS) return 'too long for a tap (' + Math.round(ms) + ' ms)';
+      G.fireOn = true;
+      return 'continuous fire on, ' + (tryFire(false) ? 'fire' : 'fire blocked (4 bullets max)');
+    }
     if (act === 'KICK' && btn === 'UP') { // a kick off UP was made on the press
       G.pendingKick = null;
       if (S.kickTiming === 'release' && G.upPressAt !== null) {
@@ -1176,7 +1205,7 @@ function update(dt) {
         while (G.rotAcc >= 1) { G.h = (G.h + turn + N()) % N(); G.rotAcc -= 1; }
       }
     }
-    if (G.held.FIRE) tryFire(true);
+    if (G.held.FIRE || G.fireOn) tryFire(true);
     autopilot(dt, turn);
 
     G.thrust = 0;

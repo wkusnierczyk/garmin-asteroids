@@ -35,9 +35,13 @@ class Config {
     var kickOnPress as Boolean = false;
     var headings as Number = 32;
     var shake as Boolean = false;
+    // Fire is continuous (6.4): a press on the fire button switches it on, the next off, and a hold
+    // adds nothing. Off, each press fires a shot and a hold autofires: Lite's, and Premium's default.
+    var continuousFire as Boolean = false;
     // A bullet's range, in radii.
     var range as Float = 1.5;
     var selfShoot as Boolean = false;
+    // The assists, each on only while Auto mode is on too (13): PremiumConfig reads the two into one.
     var autoShoot as Boolean = false;
     var autoRotate as Boolean = false;
     var autoThrust as Boolean = false;

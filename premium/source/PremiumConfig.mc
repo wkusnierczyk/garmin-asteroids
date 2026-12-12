@@ -55,11 +55,14 @@ class PremiumConfig extends Config {
         kickOnPress = read("kickTiming", 2) == 1;
         headings = HEADINGS[read("headings", 3)];
         shake = read("shake", 2) == 1;
+        continuousFire = read("fireMode", 2) == 1;
         range = RANGES[read("range", 4)];
         selfShoot = read("selfShoot", 2) == 1;
-        autoShoot = read("autoShoot", 2) == 1;
-        autoRotate = read("autoRotate", 2) == 1;
-        autoThrust = read("autoThrust", 2) == 1;
+        // The assists act only with Auto mode on; off, each keeps its own setting (13, #56).
+        var auto = read("autoMode", 2) == 1;
+        autoShoot = auto && read("autoShoot", 2) == 1;
+        autoRotate = auto && read("autoRotate", 2) == 1;
+        autoThrust = auto && read("autoThrust", 2) == 1;
         shield = SHIELDS[read("shield", 4)];
         recharge = RECHARGES[read("recharge", 3)];
         bounceByMass = read("bounce", 2) == 1;

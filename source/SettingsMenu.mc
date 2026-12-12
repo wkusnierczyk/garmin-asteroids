@@ -15,6 +15,10 @@ import Toybox.WatchUi;
 //     Buttons: Button layout, Customise layout <current> ▸ (UP, START, DOWN, BACK, Reset to defaults)
 //     Tilt and tap: Nose up, Level button, Fire button
 //   the other settings, Reset best score, About
+//
+// A row that cannot act is hidden, and comes back in its place when it can (#56): the three assists
+// with Auto mode off, Shield recharge and Shield bounce with the shield off, Thrust and Kick fires in
+// tilt and tap mode. Each follows the row that governs it, so nothing above that row moves.
 module SettingsMenu {
 
     // A menu's items, each a setting's row or one of these, which are no setting.
@@ -40,8 +44,9 @@ module SettingsMenu {
     // declared, so a write of one would fail by itself and hide a broken lock.
     var tried as String? = null;
 
+    // The main list, which follows the settings: its rows come and go as they change.
     function build() as SettingsMenuView {
-        return new SettingsMenuView(Rez.Strings.MenuSettings, mainItems());
+        return new SettingsMenuView(Rez.Strings.MenuSettings, null);
     }
 
     function refresh() as Void {
@@ -51,12 +56,25 @@ module SettingsMenu {
         }
     }
 
-    // A setting's value now: the stored one, or in Lite the default it shows.
+    // A setting's value now: the stored one, or in Lite the one it shows.
     function valueOf(row as Number, premium as Boolean) as Number {
-        var fallback = SettingRows.DEFAULTS[row];
         return premium
-            ? PropertyUtils.getChoice(SettingRows.KEYS[row], fallback, SettingRows.valuesOf(row).size())
-            : fallback;
+            ? PropertyUtils.getChoice(SettingRows.KEYS[row], SettingRows.DEFAULTS[row], SettingRows.valuesOf(row).size())
+            : liteValueOf(row);
+    }
+
+    // What Lite shows, Premium's default but in two rows (16.3, #56): Auto mode on, so that the three
+    // assists show below it as a teaser, each off; and the shield off, as Lite plays, so that its
+    // recharge and bounce are hidden.
+    function liteValueOf(row as Number) as Number {
+        var key = SettingRows.KEYS[row];
+        if (key.equals("autoMode")) {
+            return 1;
+        }
+        if (key.equals("shield")) {
+            return 0;
+        }
+        return SettingRows.DEFAULTS[row];
     }
 
     function valueOfKey(key as String, premium as Boolean) as Number {
@@ -175,12 +193,13 @@ module SettingsMenu {
             || inLayout(key);
     }
 
-    // The main list: Control mode, the mode's submenu, the other settings, Reset best score, About.
-    function mainItems() as Array<Number> {
+    // The main list: Control mode, the mode's submenu, the other settings that show, Reset best
+    // score, About.
+    function mainItems(premium as Boolean) as Array<Number> {
         var items = [] as Array<Number>;
         for (var row = 0; row < SettingRows.KEYS.size(); row++) {
             var key = SettingRows.KEYS[row];
-            if (!inSubmenu(key) && offered(key)) {
+            if (!inSubmenu(key) && shown(key, premium)) {
                 items.add(row);
             }
             if (key.equals("steer")) {
@@ -216,6 +235,25 @@ module SettingsMenu {
     // Whether the watch has what a setting needs.
     function offered(key as String) as Boolean {
         return !(key.equals("steer") || key.equals("shake")) || Edition.hasAccelerometer();
+    }
+
+    // Whether a setting's row shows: the watch has what it needs, and it can act as the settings
+    // stand (#56). The assists act only with Auto mode on, recharge and bounce only with a shield,
+    // and in tilt and tap mode the ship thrusts by pitch, so Thrust and Kick fires do nothing.
+    function shown(key as String, premium as Boolean) as Boolean {
+        if (!offered(key)) {
+            return false;
+        }
+        if (key.equals("autoShoot") || key.equals("autoRotate") || key.equals("autoThrust")) {
+            return valueOfKey("autoMode", premium) == 1;
+        }
+        if (key.equals("recharge") || key.equals("bounce")) {
+            return valueOfKey("shield", premium) != 0;
+        }
+        if (key.equals("thrust") || key.equals("kickTiming")) {
+            return !tiltMode(premium);
+        }
+        return true;
     }
 
     // The values select steps through: all of a setting's, but the level button's leave out the
@@ -270,6 +308,11 @@ module SettingsMenu {
         }
         // The system calls this for a change from the phone, not for one made here.
         (Application.getApp() as App).onSettingsChanged();
+        // Rows below this one may have come or gone: the focus stays on it.
+        var menu = open;
+        if (menu != null) {
+            menu.keepFocus(key);
+        }
         return true;
     }
 
@@ -280,20 +323,97 @@ class SettingsMenuView extends WatchUi.Menu2 {
 
     // What each item is, in order: a setting's row, or SettingsMenu's code of an item that is none.
     private var _items as Array<Number> = [] as Array<Number>;
+    // The main list, whose rows follow the settings, rather than a submenu's fixed ones.
+    private var _main as Boolean = false;
+    // Rows came or went since select last kept the focus.
+    private var _moved as Boolean = false;
+    // The row this view last put the focus on, or -1. Menu2 has no getFocus: a test reads this.
+    private var _focus as Number = -1;
 
-    function initialize(title as String or ResourceId, items as Array<Number>) {
+    // A submenu with the items given, or with none given the main list.
+    function initialize(title as String or ResourceId, items as Array<Number>?) {
         Menu2.initialize({ :title => title });
-        _items = items;
         var premium = Edition.isPremium();
-        for (var i = 0; i < items.size(); i++) {
-            addItem(SettingsMenu.itemFor(items[i], premium));
+        _main = items == null;
+        show(items == null ? SettingsMenu.mainItems(premium) : items as Array<Number>, premium);
+        _moved = false;
+    }
+
+    // The row this view last put the focus on, or -1 if none.
+    function focused() as Number {
+        return _focus;
+    }
+
+    // The focus on a row, which the view remembers.
+    function focusOn(at as Number) as Void {
+        _focus = at;
+        setFocus(at);
+    }
+
+    // What each item is, in order.
+    function items() as Array<Number> {
+        return _items;
+    }
+
+    // The rows made the items given. Menu2 has no insert: from the first item that differs, each row
+    // is made again in its place, and the list grows or shrinks at its end. A row that comes or goes
+    // follows the one that governs it, so the rows above that one stay as they are. The first index
+    // that differs, or -1 if none does.
+    private function show(items as Array<Number>, premium as Boolean) as Number {
+        var from = 0;
+        while (from < _items.size() && from < items.size() && _items[from] == items[from]) {
+            from++;
+        }
+        if (from == _items.size() && from == items.size()) {
+            return -1;
+        }
+        for (var i = from; i < items.size(); i++) {
+            var item = SettingsMenu.itemFor(items[i], premium);
+            if (i < _items.size()) {
+                updateItem(item, i);
+            } else {
+                addItem(item);
+            }
+        }
+        for (var i = _items.size() - 1; i >= items.size(); i--) {
+            deleteItem(i);
+        }
+        _items = items;
+        _moved = true;
+        return from;
+    }
+
+    // The focus on the row select stepped, once rows have come or gone: refresh() put it on the row
+    // before the first that changed, which in buttons and tilt and tap mode is the mode's submenu,
+    // not Control mode.
+    function keepFocus(key as String) as Void {
+        if (_moved) {
+            _moved = false;
+            var at = findItemById(key);
+            if (at >= 0) {
+                focusOn(at);
+            }
         }
     }
 
-    // The values under the rows, and the names that follow a setting: the mode's submenu follows
-    // Control mode, Customise layout follows Button layout; and the best score under its reset.
+    // The rows that show, the values under them, and the names that follow a setting: the mode's
+    // submenu follows Control mode, Customise layout follows Button layout; and the best score under
+    // its reset.
     function refresh() as Void {
         var premium = Edition.isPremium();
+        if (_main) {
+            // Menu2 keeps its focus's index, which after rows came or went may be another row or
+            // past the end (a change from the phone). The focus goes to the row before the first
+            // that changed: the one that governs it.
+            var from = show(SettingsMenu.mainItems(premium), premium);
+            if (from >= 0) {
+                var at = from - 1;
+                if (at > _items.size() - 1) {
+                    at = _items.size() - 1;
+                }
+                focusOn(at < 0 ? 0 : at);
+            }
+        }
         for (var i = 0; i < _items.size(); i++) {
             var item = getItem(i);
             var code = _items[i];
