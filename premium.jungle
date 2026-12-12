@@ -15,3 +15,13 @@ base.excludeAnnotations = $(base.excludeAnnotations);lite;dev
 # Premium's own resources: its name, its settings' properties and the phone's settings screen.
 # Then the build stamp, as in lite.jungle.
 base.resourcePath = $(base.resourcePath);premium/resources-base;premium/resources-stamp
+
+# Premium's launcher icons: Lite's with the family's gold star (tools/launcher_icon.py, render_premium),
+# overriding Lite's. Regenerate with make icons, which also redraws Lite's icons and the store covers;
+# the command recorded below redoes Premium's icons alone.
+# BEGIN generated launcher icon mapping -- garmin-graphics-generator
+# Launcher icon size is per device, not per device family.
+# Regenerate with: garmin-graphics-generator icons -R tools/launcher_icon.py:render_premium --manifest manifest-premium.xml --jungle premium.jungle --icon-root premium --fallback-icon premium/resources-base/drawables/launcher_icon.png
+epix2pro47mm.resourcePath = $(epix2pro47mm.resourcePath);premium/resources-icon-60
+fenix7x.resourcePath = $(fenix7x.resourcePath);premium/resources-icon-40
+# END generated launcher icon mapping

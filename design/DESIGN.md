@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.23 (every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 52 products, §3; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress; 1.19: *Reset best score* on the watch's Settings menu, in every edition)  
+Version: 1.24 (every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 52 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -676,6 +676,23 @@ Copyright protects a game's expression (its artwork, animation, sounds and overa
 
 **Review gate before M2:** put screenshots of the title screen, gameplay and icon side by side with the original and check each row of the tables above. Record the outcome in the repository. This is general guidance, not legal advice; a short review by an IP lawyer before the commercial release is recommended.
 
+**The gate's outcome: passed, 2026-12-12 (#10).** Checked on captures of the real app, Lite and Premium on `epix2pro47mm` (`make graphics`, the store gallery in `store/<edition>/graphics/`: play, a later wave, the title and game over, and Premium's shield and autopilot flame), the launcher icon at 60 and 40 px and enlarged, the store covers, and the store texts. The original was compared from its well-known look (a notched triangle ship, four fixed rock outlines, two saucers, a two-note heartbeat, the score in its own vector digits at the top left with the lives under it), not from its screenshots, which this repository does not hold (above). Row by row:
+
+| Element | Found |
+|---|---|
+| Name and title treatment | *Rockits*; the title screen's ROCKITS in the device font, in the accent colour, with the build label above. No "Asteroids" in any name, string, icon, store title or store text. The browser simulator's labels say *Rocks* too (*Rocks*, *Rock against rock*, *More rocks*). Internal identifiers still say it, which no player sees: the property key `asteroids` (the *Rocks* setting), the string id `SettingAsteroids`, the simulator's setting keys and function names, and names in the tests and `tools/make-golden.py`; left as they are, for the owner to decide (renaming the key resets that setting once) |
+| Ship silhouette | The shuttle outline of A.2, not a notched triangle; the spare-lives icons are the same outline |
+| Flame | A straight line behind the flat back, red, orange for the autopilot; not a flickering V |
+| Rock outlines | Eleven vertices per rock from its seed (8.2): every capture shows a different set of irregular outlines, no fixed shapes |
+| Sounds | None: the game has no sound, only vibration (1.2, 15.4) |
+| Saucers | None; the game has no enemy |
+| App icon, covers, store artwork | Drawn from our ship outline and two seeded rocks (`tools/launcher_icon.py`), Premium's icon and cover with the family's gold star; the gallery and the hero are captures of the game. Nothing of the original's artwork, screenshots or logo |
+| HUD and fonts | Device fonts only. The score centred at the top, the spare lives in a centred row at the bottom, WAVE n below the centre: not the original's layout or digits |
+| Colour | The palettes of 15.1: near-white rocks, a white ship, a cyan accent, a red or orange flame, on black |
+| Store description | Describes the genre ("a rock-shooting arcade game"); never presents the game as the original or as a version of it |
+
+One rule matches the original exactly: 20, 50 and 100 points for large, medium and small rocks (14). Scoring by size is a rule, free to use (above); it is noted so that the owner knows. The recommended lawyer's review has not been made.
+
 ## 16. Settings
 
 Every setting is Premium's. Lite has none of its own, but shows Premium's in its on-watch menu as inert rows (§16.3). The infrastructure follows the playbook (`reference/settings.md`) and is built once, in M3, before the first Premium feature.
@@ -924,7 +941,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Item | Status | Notes |
 |---|---|---|
 | Name and trademark | Settled | "Asteroids" is a trademark held by Atari, so the game is **Rockits** and the repository `garmin-rockits` (owner, 2026-12-11). A web search found no game of that name; the nearest are ROKiT Games, a publisher, and LeapFrog's RockIt Twist learning toys. No trademark search was made; get advice if in doubt. |
-| Visual similarity to the original | Open | The ship is a space shuttle in outline since 1.6 (§15.2). The §15.5 review gate, before M2, is still to pass. |
+| Visual similarity to the original | Reviewed | The ship is a space shuttle in outline since 1.6 (§15.2). The §15.5 review gate passed on 2026-12-12; a lawyer's review is still recommended before the commercial release. |
 | Two- and three-button touch watches | Open | §3.1 admits them, but nothing in §6 lets them kick or turn both ways. Left out until there are touch controls. |
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
 | Two-button chords | Settled | DOWN + START locks the watch, so the shield chord is gone (§6.1, §10.3). Rotating while firing is still to be measured. |

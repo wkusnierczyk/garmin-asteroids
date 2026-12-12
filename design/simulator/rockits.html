@@ -220,13 +220,13 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
           <div><dt>Wave · speed</dt><dd id="st-wave">–</dd></div>
           <div><dt>Ship speed</dt><dd id="st-v">–</dd></div>
           <div><dt>Glide per kick</dt><dd id="st-glide">–</dd></div>
-          <div><dt>Bullets · asteroids</dt><dd id="st-b">–</dd></div>
+          <div><dt>Bullets · rocks</dt><dd id="st-b">–</dd></div>
           <div><dt>Shield</dt><dd id="st-sh">–</dd></div>
           <div><dt>Heading step</dt><dd id="st-h">–</dd></div>
           <div><dt>Wrist roll · pitch</dt><dd id="st-tilt">–</dd></div>
         </dl>
         <div class="check" id="st-tunnel"></div>
-        <p class="hint">Distances are in screen radii (R). The tunnelling check compares the worst closing distance per frame between ship and small asteroid with the sum of their radii.</p>
+        <p class="hint">Distances are in screen radii (R). The tunnelling check compares the worst closing distance per frame between ship and small rock with the sum of their radii.</p>
       </section>
       <section class="card" aria-labelledby="h-log">
         <h2 id="h-log">Firmware events</h2>
@@ -324,9 +324,9 @@ const SCHEMA = [
   { key: 'bounce', label: 'Shield bounce', opts: [['rigid', 'Rigid ship'], ['mass', 'By mass']], needs: 'shield' },
 
   { group: 'World' },
-  { key: 'asteroids', label: 'Asteroids', opts: [['on', 'On'], ['off', 'Off, empty space']] },
-  { key: 'astHits', label: 'Asteroid vs asteroid', opts: [['pass', 'Pass through'], ['bounce', 'Bounce'], ['split', 'Split, small bounce']], needs: 'ast' },
-  { key: 'difficulty', label: 'Later waves', opts: [['count', 'More asteroids'], ['speed', 'More and faster']] },
+  { key: 'asteroids', label: 'Rocks', opts: [['on', 'On'], ['off', 'Off, empty space']] },
+  { key: 'astHits', label: 'Rock against rock', opts: [['pass', 'Pass through'], ['bounce', 'Bounce'], ['split', 'Split, small bounce']], needs: 'ast' },
+  { key: 'difficulty', label: 'Later waves', opts: [['count', 'More rocks'], ['speed', 'More and faster']] },
   { key: 'drag', label: 'Drag', opts: [['none', 'Newtonian'], ['light', 'Light, τ 4 s'], ['arcade', 'Arcade, τ 1.5 s']], needs: 'move' },
 
   { group: 'Device' },
