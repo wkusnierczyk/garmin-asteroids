@@ -218,6 +218,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
         <dl class="stats">
           <div><dt>Frames</dt><dd id="st-fps">–</dd></div>
           <div><dt>Wave · speed</dt><dd id="st-wave">–</dd></div>
+          <div><dt>Wave cap · lost %</dt><dd id="st-cap">–</dd></div>
           <div><dt>Ship speed</dt><dd id="st-v">–</dd></div>
           <div><dt>Glide per kick</dt><dd id="st-glide">–</dd></div>
           <div><dt>Bullets · rocks</dt><dd id="st-b">–</dd></div>
@@ -371,7 +372,7 @@ const SCHEMA = [
 
   { group: 'Device' },
   { key: 'display', label: 'Display', opts: [['amoled', 'AMOLED 454 px'], ['mip', 'MIP 260 px']], sim: true },
-  { key: 'jitter', label: 'Timer', opts: [['off', 'Steady 50 ms'], ['on', 'Jitter and long frames']], sim: true },
+  { key: 'jitter', label: 'Timer', opts: [['off', 'Steady 50 ms'], ['on', 'Jitter and long frames'], ['slow', 'Slow watch: and 2 ms a rock']], sim: true },
   { key: 'hitboxes', label: 'Hitboxes', opts: [['off', 'Hidden'], ['on', 'Shown']], sim: true },
 ];
 
@@ -396,6 +397,12 @@ const SELF_ARM = 0.12;
 // Wave speed ramp, capped so ship + fastest small asteroid still cannot tunnel in one clamped frame.
 const SPEED_STEP = 0.1;
 const SPEED_CAP = ((SHIP_R + SIZES[2].r) / DT_CLAMP - VMAX - 0.03) / SIZES[2].v[1];
+// The waves (8.3, 8.4): min(wave, cap) large rocks, the cap from the watch's own frames. When a wave
+// ends, the share of its time the clamp lost, per mille (each frame's interval over DT_CLAMP, summed,
+// against the intervals, summed, from 5 ms buckets at their middles, the last over 200 ms at 200):
+// over PACE_HOLD holds the next wave to this one's count, over PACE_DROP one fewer, never below one;
+// otherwise the curve goes on. Fewer than PACE_FRAMES frames decide nothing. Per game.
+const WAVE_MAX = 8, PACE_CLAMP = Math.round(DT_CLAMP * 1000), PACE_HOLD = 20, PACE_DROP = 50, PACE_FRAMES = 20, PACE_STEP = 5, PACE_BUCKETS = 42;
 // Autopilot horizons
 const AIM_HORIZON = 2.5, ESCAPE_HORIZON = 0.9, ESCAPE_INTERVAL = 0.35;
 
@@ -589,6 +596,7 @@ function setSetting(key, val) {
     if (val === 'off') G.ast = [];
     else if (G.state === 'title') titleDemo();
     G.waveT = 0.5;
+    paceStart(0); // the wave cut short decides nothing (8.4)
   }
   if (key === 'steer') { T.keys = { l: false, r: false, f: false, b: false }; T.pad = null; levelTilt(); }
   // The level and fire buttons: the other, if it had the button, takes this one's (#69).
@@ -742,7 +750,8 @@ const G = {
   held: { ROT_L: false, ROT_R: false, FIRE: false }, fireOn: false,
   holdT: 0, rotAcc: 0, lastTurn: 0, tiltAcc: 0, thrust: 0,
   shield: { st: 'ready', t: 0, max: 0 },
-  speedMul: 1, lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, lastThreat: null,
+  speedMul: 1, pace: { cap: WAVE_MAX, last: -1, rocks: 0, frames: 0, counts: new Array(PACE_BUCKETS).fill(0) },
+  lastAutoShot: -9, lastAutoKick: -9, autoRotAcc: 0, lastThreat: null,
   upPressAt: null, upFireAt: null, pendingKick: null, menuIdx: 0, btnDown: {},
 };
 // The menu a long UP opens: over a game the pause menu, as the watch's; on the title and game-over screens, where
@@ -784,11 +793,53 @@ function spawnFromRim() {
   const L = Math.hypot(dx, dy), v = rnd(s.v[0], s.v[1]) * G.speedMul;
   return makeAsteroid(0, x, y, dx / L * v, dy / L * v);
 }
+// ---------- the waves' cap (8.4) ----------
+function paceNextCap(cap, rocks, lost) {
+  if (lost > PACE_DROP) return Math.max(1, rocks - 1);
+  if (lost > PACE_HOLD) return rocks;
+  return Math.max(cap, Math.min(rocks + 1, WAVE_MAX)); // the curve goes on, one more than this wave
+}
+function paceClear() { G.pace.counts.fill(0); G.pace.frames = 0; }
+function paceReset() { G.pace.cap = WAVE_MAX; G.pace.last = -1; G.pace.rocks = 0; paceClear(); }
+function paceStart(rocks) { G.pace.rocks = rocks; paceClear(); }
+// The per mille of the wave's time the clamp lost, in whole numbers as on the watch, or -1 with too few frames.
+function paceLost() {
+  const P = G.pace;
+  if (P.frames < PACE_FRAMES) return -1;
+  let total = 0, over = 0;
+  for (let b = 1; b < PACE_BUCKETS; b++) {
+    const ms = b < PACE_BUCKETS - 1 ? b * PACE_STEP - 2 : (PACE_BUCKETS - 2) * PACE_STEP;
+    total += P.counts[b] * ms;
+    if (ms > PACE_CLAMP) over += P.counts[b] * (ms - PACE_CLAMP);
+  }
+  return total === 0 ? 0 : Math.floor(over * 1000 / total);
+}
+function pacePercent(perMille) { return perMille < 0 ? '–' : (perMille / 10).toFixed(1) + ' %'; }
+function paceEnd() {
+  const P = G.pace;
+  if (P.rocks === 0) return;
+  P.last = paceLost();
+  if (P.last >= 0) {
+    const was = P.cap;
+    P.cap = paceNextCap(P.cap, P.rocks, P.last);
+    if (P.cap !== was) log('app', '', 'wave ' + G.wave + ' lost ' + pacePercent(P.last) + ' to the clamp, wave cap ' + was + ' → ' + P.cap);
+  }
+  P.rocks = 0; paceClear();
+}
+// A frame's interval in ms: it counts while a wave's rocks are on the field, the explosion included.
+function timed(ms) {
+  if ((G.state === 'play' || G.state === 'dying') && G.ast.length > 0 && ms >= 0) {
+    G.pace.counts[Math.min(Math.ceil(ms / PACE_STEP), PACE_BUCKETS - 1)]++;
+    G.pace.frames++;
+  }
+}
+
 function startWave() {
   G.wave++;
   G.waveScore = G.score; // a restarted wave rolls the score back here, so reshuffling cannot farm points
   G.speedMul = S.difficulty === 'speed' ? Math.min(1 + SPEED_STEP * (G.wave - 1), SPEED_CAP) : 1;
-  const n = Math.min(2 + G.wave, 8);
+  const n = Math.min(G.wave, G.pace.cap);
+  paceStart(n);
   for (let i = 0; i < n; i++) G.ast.push(spawnFromRim());
   G.waveMsgT = 1.4;
 }
@@ -1022,7 +1073,7 @@ function updateShield(dt) {
   if (sh.st === 'ready' && imminent()) activateShield('auto');
 }
 function newGame() {
-  G.score = 0; G.lives = 3; G.wave = 0; G.ast = []; G.bul = []; G.par = []; G.speedMul = 1;
+  G.score = 0; G.lives = 3; G.wave = 0; G.ast = []; G.bul = []; G.par = []; G.speedMul = 1; paceReset();
   G.h = 0; resetShip(); G.invT = 1.5; G.waveT = 0.5; G.state = 'play'; clearHeld(); levelTilt();
 }
 function titleDemo() {
@@ -1390,7 +1441,7 @@ function update(dt) {
   }
 
   if (G.state === 'play' && S.asteroids === 'on') {
-    if (G.ast.length === 0) { G.waveT -= dt; if (G.waveT <= 0) { startWave(); G.waveT = 1.2; } }
+    if (G.ast.length === 0) { G.waveT -= dt; if (G.waveT <= 0) { paceEnd(); startWave(); G.waveT = 1.2; } }
     else G.waveT = 1.2;
   }
 }
@@ -1574,10 +1625,16 @@ function render() {
 // ---------- timer loop (models Timer.Timer at 50 ms) ----------
 let lastT = performance.now(), loopHandle = 0;
 const frames = [], dts = [];
+// The first frame after the menu or a hidden tab is left out of the waves' cap, as the watch leaves
+// out the first after its view shows again (8.4).
+let paceSkip = true;
 function tick() {
   const now = performance.now();
   const raw = (now - lastT) / 1000;
   lastT = now;
+  const away = document.hidden || G.state === 'menu';
+  if (!away && !paceSkip) timed(Math.round(raw * 1000));
+  paceSkip = away;
   frames.push(now); dts.push([now, raw]);
   while (frames.length && now - frames[0] > 1000) frames.shift();
   while (dts.length && now - dts[0][0] > 2000) dts.shift();
@@ -1587,7 +1644,9 @@ function tick() {
 }
 function schedule() {
   let ms = 50;
-  if (S.jitter === 'on') { ms += Math.random() * 25; if (Math.random() < 0.04) ms += 90; }
+  if (S.jitter !== 'off') { ms += Math.random() * 25; if (Math.random() < 0.04) ms += 90; }
+  // A watch that takes longer the more rocks there are, so that the waves' cap shows (8.4).
+  if (S.jitter === 'slow') ms += 2 * G.ast.length;
   loopHandle = setTimeout(tick, ms);
 }
 
@@ -1597,6 +1656,7 @@ function telemetry() {
   const maxMs = dts.length ? Math.max(...dts.map(d => d[1])) * 1000 : 0;
   $('st-fps').textContent = frames.length + ' fps · max ' + maxMs.toFixed(0) + ' ms';
   $('st-wave').textContent = G.wave + ' · ×' + G.speedMul.toFixed(2) + (G.speedMul >= SPEED_CAP - 1e-9 ? ' cap' : '');
+  $('st-cap').textContent = G.pace.cap + ' rocks · ' + pacePercent(G.pace.last);
   const kick = S.thrust === 'kick';
   $('st-v').textContent = moving() ? Math.hypot(G.vx, G.vy).toFixed(2) + ' R/s' : 'fixed ship';
   const tau = TAU[S.drag];

@@ -103,6 +103,10 @@ function onTick() as Void {
         _litAt = now;
         _mayLight = Feedback.light();
     }
+    if (!_shown) {
+        game.timed(interval);
+    }
+    _shown = false;
     var dt = interval / 1000.0;
     game.update(dt < Physics.DT_CLAMP ? dt : Physics.DT_CLAMP);
     _app.probe.onFrame(interval, System.getTimer() - now);
@@ -112,7 +116,10 @@ function onTick() as Void {
 
 The clamp, `Physics.DT_CLAMP`, is 0.1 s. It is the longest step the game ever takes, and every speed
 limit in the game is derived from it ([section 8](#8-waves-and-the-speed-budget)). A watch that stalls
-for half a second does not throw the ship across the screen: the game slows down instead.
+for half a second does not throw the ship across the screen: the game slows down instead. The
+interval also goes to `Game.timed`, which the waves' cap counts
+([section 8](#the-cap-the-watch-sets)); not the first after the view shows again, which would hold the
+gap of a pause.
 
 The tick also does the frame's housekeeping. It starts or stops the accelerometer as play starts and
 stops, switches the touch screen ([section 11](#11-buttons-become-actions)), and keeps the backlight
@@ -427,7 +434,8 @@ the frame fits ([section 19](#19-the-watchdog-and-the-device-gate)).
 
 ## 8. Waves and the speed budget
 
-A wave brings min(2 + wave, 8) large rocks in from just outside the rim, each aimed at a random point
+A wave brings min(wave, cap) large rocks: one in wave 1, one more each wave, up to eight, unless the
+watch cannot keep up (below). They come in from just outside the rim, each aimed at a random point
 0.1 to 0.6 R from the centre (`Game.spawnFromRim`). The next wave starts 1.2 s after the field is
 clear ([design 8.3](../design/DESIGN.md#83-waves)). With the default difficulty, each wave is also
 faster: the rocks' speeds grow by a tenth of their base speed per wave, up to a cap. `Rocks.speedMul`,
@@ -440,8 +448,13 @@ const SPEED_STEP = 0.1;
 // in one clamped frame (7.4, 8.3): ((SHIP_R + 0.055) / DT_CLAMP - VMAX - 0.03) / 0.38.
 const SPEED_CAP = 1.3684211;
 
-function waveSize(wave as Number) as Number {
-    return wave < 6 ? 2 + wave : 8;
+// The most large rocks a wave brings: eight come to at most 32 small ones, the pool's bound (5.3).
+const WAVE_MAX = 8;
+
+// A wave brings one large rock more than the last, from one, up to the cap the watch's own frames
+// set (8.3, 8.4), which is never above WAVE_MAX.
+function waveSize(wave as Number, cap as Number) as Number {
+    return wave < cap ? wave : cap;
 }
 
 // The speeds' multiplier in a wave. ramped is the difficulty "more and faster".
@@ -469,7 +482,60 @@ Every change of velocity in the game is followed by a cap that keeps to it: `Gam
 kick, a tilt or a bounce, and `Game.capRock` after any bounce of a rock. A unit test
 (`noPairCanPassThroughInOneFrame` in [`source/tests/PhysicsTest.mc`](../source/tests/PhysicsTest.mc))
 checks the inequality for waves 1 to 29. The speed ramp stops at wave 5, and from there the
-game gets harder only by having more rocks.
+game gets harder only by having more rocks, up to wave 8.
+
+### The cap the watch sets
+
+The clamp has a cost. A frame longer than 0.1 s steps the game by 0.1 s all the same, so on a watch
+whose frames run past it the game itself runs slower than real time, not only less smoothly. More rocks
+make dearer frames: more pairs to test, more outlines to draw. So the game times its own frames, and
+the waves stop growing where the watch no longer keeps up
+([design 8.4](../design/DESIGN.md#84-the-cap-the-watch-sets)), with no table of watches.
+
+[`source/core/Pace.mc`](../source/core/Pace.mc) keeps the intervals of the wave in progress in 42
+buckets of 5 ms, made with the game, so a frame only adds one to a count. `Game.timed` hands it a frame
+only while the game is in play and rocks are on the field, so the title, the game-over screen and the
+pause between waves leave it alone. When the field is clear and the next wave is due, `Pace.end` works
+out what the clamp cost the wave: the time each frame ran over 100 ms, summed, against the wave's time,
+in per mille. That is the slowdown itself, so a few slow frames among many, from the timer's lateness
+or the once-a-second backlight call, cost a fraction of a percent, while a crowd of rocks that pushes
+every frame past the clamp costs tens of percent. `Pace.lost`, from the buckets' middles:
+
+<!-- snippet: source/core/Pace.mc -->
+```monkey-c
+var total = 0;
+var over = 0;
+for (var b = 1; b < BUCKETS; b++) {
+    var ms = b < BUCKETS - 1 ? b * STEP - STEP / 2 : (BUCKETS - 2) * STEP;
+    total += _counts[b] * ms;
+    if (ms > CLAMP) {
+        over += _counts[b] * (ms - CLAMP);
+    }
+}
+```
+
+and the cap that figure sets:
+
+<!-- snippet: source/core/Pace.mc -->
+```monkey-c
+static function nextCap(cap as Number, rocks as Number, lost as Number) as Number {
+    if (lost > DROP) {
+        return rocks > 1 ? rocks - 1 : 1;
+    }
+    if (lost > HOLD) {
+        return rocks;
+    }
+    // The curve goes on: one rock more than this wave, if the cap held it.
+    var more = rocks < Rocks.WAVE_MAX ? rocks + 1 : Rocks.WAVE_MAX;
+    return cap > more ? cap : more;
+}
+```
+
+`HOLD` is 20 per mille: a wave that lost more than 2 % of its time holds the next to its count. `DROP`
+is 50: over 5 %, the next wave has a rock fewer. The cap lasts a game; `Game.newGame` resets it, and a
+few cheap early waves find it again. No test reads a clock, so outside the cap's own tests, which feed
+`Pace` fixed figures, no frame is counted, the cap stays at eight, and the golden values follow the
+curve.
 
 ## 9. Splitting, and rock against rock
 
@@ -1343,7 +1409,9 @@ binaries for any string of the development build's, or of Premium's in Lite's.
 The unit tests run in the Connect IQ simulator, through `make test`. They can test the arithmetic
 directly because it is pure: `Physics.wrapFactor` or `Solver.interceptTime` take numbers and return
 numbers, and a `ShakeDetector` is a small object a test feeds made-up samples to. And they can play whole games, because `Game` reads no clock and draws
-nothing: a test makes a `Game`, sets a scene, and calls `update` with frame lengths of its choosing.
+nothing: a test makes a `Game`, sets a scene, and calls `update` with frame lengths of its choosing. The
+frames' real times reach the game only through `Game.timed`, for the waves' cap, and a test of the cap
+hands it figures of its own.
 `Check.emptyGame`, in [`source/tests/Check.mc`](../source/tests/Check.mc), makes the usual starting
 point:
 

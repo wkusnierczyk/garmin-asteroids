@@ -111,11 +111,12 @@ class Probe extends NoProbe {
         }
         var lines = [] as Array<String>;
         if (_page == 1) {
-            lines = [(1000 / _recent).format("%.1f") + " fps, " + g.w.rocks + " rocks"] as Array<String>;
+            lines = [(1000 / _recent).format("%.1f") + " fps, " + g.w.rocks + " rocks, cap " + g.pace.cap] as Array<String>;
         } else if (_page == 2) {
             var stats = System.getSystemStats();
             lines = ["50 / 95 / worst, ms", "frame " + _interval.text(), "update " + _update.text(),
                 "draw " + _draw.text(), _interval.total() + " frames",
+                "cap " + g.pace.cap + ", last wave lost " + Pace.percent(g.pace.last),
                 "memory " + stats.usedMemory / 1024 + " of " + stats.totalMemory / 1024 + " K",
                 "battery -" + (_battery - stats.battery).format("%.1f") + "% in "
                     + (System.getTimer() - _since) / 60000 + " min"] as Array<String>;

@@ -16,7 +16,7 @@ class GameTest {
         Check.equal(g.w.rocks, 0, "rocks before");
         Check.run(g, 2, 0.05);
         Check.equal(g.wave, 1, "wave");
-        Check.equal(g.w.rocks, 3, "rocks");
+        Check.equal(g.w.rocks, 1, "rocks");
         return true;
     }
 
@@ -262,7 +262,7 @@ class GameTest {
         Check.equal(g.wave, 1, "still");
         Check.run(g, 3, 0.05);
         Check.equal(g.wave, 2, "next");
-        Check.equal(g.w.rocks, 4, "rocks");
+        Check.equal(g.w.rocks, 2, "rocks");
         Check.equal(g.waveScore, 260, "the score it started with");
         return true;
     }
@@ -279,7 +279,7 @@ class GameTest {
         g.sx = 0.4;
         g.restartWave();
         Check.equal(g.wave, 1, "wave");
-        Check.equal(g.w.rocks, 3, "rocks");
+        Check.equal(g.w.rocks, 1, "rocks");
         Check.equal(g.score, 0, "score");
         Check.equal(g.lives, 2, "lives");
         Check.near(g.sx, 0.0, 0.0, "centred");

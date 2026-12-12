@@ -19,6 +19,8 @@ class GameView extends WatchUi.View {
     private var _last as Number = 0;
     private var _litAt as Number = 0;
     private var _mayLight as Boolean = true;
+    // The first frame after the view shows again, whose interval the waves' cap leaves out (8.4).
+    private var _shown as Boolean = true;
 
     function initialize(app as App) {
         View.initialize();
@@ -34,6 +36,7 @@ class GameView extends WatchUi.View {
         _last = System.getTimer();
         _litAt = _last - LIGHT;
         _mayLight = true;
+        _shown = true;
         Touch.retry();
         _timer.start(method(:onTick), INTERVAL, true);
     }
@@ -56,6 +59,10 @@ class GameView extends WatchUi.View {
             _litAt = now;
             _mayLight = Feedback.light();
         }
+        if (!_shown) {
+            game.timed(interval);
+        }
+        _shown = false;
         var dt = interval / 1000.0;
         game.update(dt < Physics.DT_CLAMP ? dt : Physics.DT_CLAMP);
         _app.probe.onFrame(interval, System.getTimer() - now);

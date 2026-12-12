@@ -46,6 +46,8 @@ class Game {
     var wave as Number = 0;
     var waveScore as Number = 0;
     var speedMul as Float = 1.0;
+    // How many large rocks the next waves may have, which the watch's own frames decide (8.4).
+    var pace as Pace = new Pace();
 
     // The ship: its heading step, position and velocity.
     var h as Number = 0;
@@ -135,6 +137,8 @@ class Game {
         if (next.rocks != was.rocks) {
             w.rocks = 0;
             waveT = FIRST_WAVE_DELAY;
+            // The wave cut short decides nothing: the next is measured afresh (8.4).
+            pace.start(0);
             if (state == TITLE) {
                 showTitle();
             }
@@ -144,6 +148,14 @@ class Game {
 
     function playing() as Boolean {
         return state == PLAY || state == DYING;
+    }
+
+    // A frame's interval in ms, which the view measures: it counts towards the cap on the waves while
+    // a wave's rocks are on the field, the lost ship's explosion included (8.4).
+    function timed(ms as Number) as Void {
+        if (playing() && w.rocks > 0) {
+            pace.frame(ms);
+        }
     }
 
     // The title screen, with its drifting rocks.
@@ -167,6 +179,7 @@ class Game {
         lives = LIVES;
         wave = 0;
         speedMul = 1.0;
+        pace.reset();
         h = 0;
         t = 0.0;
         lastShot = -9.0;
@@ -484,6 +497,7 @@ class Game {
             }
             waveT -= dt;
             if (waveT <= 0.0) {
+                pace.end();
                 startWave();
                 waveT = WAVE_DELAY;
             }
@@ -494,7 +508,8 @@ class Game {
         wave++;
         waveScore = score;
         speedMul = Rocks.speedMul(wave, cfg.ramped);
-        var count = Rocks.waveSize(wave);
+        var count = Rocks.waveSize(wave, pace.cap);
+        pace.start(count);
         for (var i = 0; i < count; i++) {
             spawnFromRim();
         }
