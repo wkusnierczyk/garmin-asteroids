@@ -802,7 +802,7 @@ function aimSolution(a) {
   const px = a.x - G.sx, py = a.y - G.sy, ux = a.vx - G.vx, uy = a.vy - G.vy, B = BULLET_V;
   const qa = ux * ux + uy * uy - B * B, qb = 2 * (px * ux + py * uy), qc = px * px + py * py;
   let t;
-  if (Math.abs(qa) < 1e-9) t = qb < 0 ? -qc / qb : NaN;
+  if (Math.abs(qa) < 1e-6) t = qb < 0 ? -qc / qb : NaN;
   else {
     const disc = qb * qb - 4 * qa * qc;
     if (disc < 0) return null;
