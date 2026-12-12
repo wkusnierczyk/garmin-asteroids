@@ -145,12 +145,14 @@ module SettingsMenu {
         return (Application.getApp() as App).game;
     }
 
-    // Reset best score's sub-label: the best score it would reset, as the game-over screen shows it.
+    // Reset best score's sub-label: the best score it would reset, the game in progress's score once
+    // it beats the stored one, in the game-over screen's words.
     function bestLabel() as String {
-        return Lang.format(Application.loadResource(Rez.Strings.BestScore) as String, [game().best]);
+        return Lang.format(Application.loadResource(Rez.Strings.BestScore) as String, [game().record()]);
     }
 
-    // The best score back to 0, stored and in the game, and the open menu shows it.
+    // The best score over all games from the game in progress, stored and in the game, and the open
+    // menu shows it.
     function resetBest() as Void {
         game().resetBest();
         refresh();

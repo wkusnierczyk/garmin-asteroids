@@ -175,9 +175,10 @@ class GameTest {
             Check.equal(g.best, 90, "the game's score is the best");
             Check.equal(HighScore.load(), 90, "stored");
             g.score = 120;
+            Check.equal(g.record(), 120, "raised as the game goes on");
             g.keepBest();
-            Check.equal(g.best, 120, "raised as the game goes on");
-            Check.equal(HighScore.load(), 120, "and stored");
+            Check.equal(g.best, 120, "and when it ends");
+            Check.equal(HighScore.load(), 120, "stored");
             g.newGame();
             g.score = 50;
             g.newGame();

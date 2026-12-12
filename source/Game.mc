@@ -187,6 +187,12 @@ class Game {
         }
     }
 
+    // The best score as it stands while a game is played: the game's score once it beats the stored
+    // one, which is stored only when the game ends (14).
+    function record() as Number {
+        return score > best ? score : best;
+    }
+
     // The best score over all games starts again, on the watch's Settings menu (14). The game under
     // the menu is not reset: its score is the best from now on, and raises it as it grows (owner).
     function resetBest() as Void {

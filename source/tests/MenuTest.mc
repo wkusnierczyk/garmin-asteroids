@@ -191,8 +191,8 @@ class MenuTest {
         return true;
     }
 
-    // Its question: no leaves the best score, yes puts it to 0, stored and in the game, and the open
-    // menu's row shows it at once.
+    // Its question: no leaves the best score, yes makes the game in progress's score the best, stored
+    // and in the game, and the open menu's row shows it at once, then follows the game's score.
     (:test)
     static function resetBestAsksFirst(logger as Test.Logger) as Boolean {
         var game = SettingsMenu.game();
@@ -215,6 +215,9 @@ class MenuTest {
             Check.equal(game.best, 25, "yes: the game in progress is the best");
             Check.equal(HighScore.load(), 25, "yes: stored");
             Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 25");
+            game.score = 60;
+            view.refresh();
+            Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 60");
         } finally {
             SettingsMenu.open = null;
             game.best = was[0];
