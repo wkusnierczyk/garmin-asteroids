@@ -45,6 +45,7 @@ class Config {
     var autoShoot as Boolean = false;
     var autoRotate as Boolean = false;
     var autoThrust as Boolean = false;
+    // Auto-shield, an assist too (#70): 0 with Auto mode off.
     var shield as Number = 0;
     // Seconds.
     var recharge as Number = 4;

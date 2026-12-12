@@ -10,18 +10,22 @@ import Toybox.WatchUi;
 class MenuTest {
 
     // Rows are made from (row, value, premium), so any build can check both editions' (16.3). Lite
-    // shows Premium's defaults, but Auto mode on and the shield off (#56).
+    // shows Premium's defaults, but Auto-shield off (#56, #70).
     (:test)
     static function litesRowsShowPremiumsDefaultsLocked(logger as Test.Logger) as Boolean {
         for (var row = 0; row < SettingRows.KEYS.size(); row++) {
             var key = SettingRows.KEYS[row];
-            var value = key.equals("autoMode") ? 1 : key.equals("shield") ? 0 : SettingRows.DEFAULTS[row];
+            var value = key.equals("shield") ? 0 : SettingRows.DEFAULTS[row];
             Check.equal(SettingsMenu.valueOf(row, false), value, key);
             var plain = SettingsMenu.subLabel(row, value, true);
             Test.assertEqual(SettingsMenu.subLabel(row, value, false), plain + " · Premium");
         }
-        Check.equal(SettingRows.defaultOf("autoMode"), 0, "Premium's Auto mode off by default");
-        Test.assert(SettingRows.defaultOf("shield") != 0);
+        // Premium out of the box (#70): Auto mode on, Auto-shield 2 s, the other three assists off.
+        Check.equal(SettingRows.defaultOf("autoMode"), 1, "Premium's Auto mode on by default");
+        Check.equal(SettingRows.defaultOf("shield"), 2, "Premium's Auto-shield 2 s by default");
+        Check.equal(SettingRows.defaultOf("autoShoot"), 0, "Auto-shoot off by default");
+        Check.equal(SettingRows.defaultOf("autoRotate"), 0, "Auto-rotate off by default");
+        Check.equal(SettingRows.defaultOf("autoThrust"), 0, "Auto-thrust off by default");
         return true;
     }
 
@@ -33,8 +37,10 @@ class MenuTest {
             return true;
         }
         var was = SettingsMenu.valueOfKey("autoMode", true);
+        var shieldWas = SettingsMenu.valueOfKey("shield", true);
         try {
             Properties.setValue("autoMode", 1);
+            Properties.setValue("shield", 2);
             var view = new SettingsMenuView("Settings", null);
             SettingsMenu.open = view;
             var size = view.items().size();
@@ -43,7 +49,7 @@ class MenuTest {
             // As the system calls it for a change made on the phone.
             Properties.setValue("autoMode", 0);
             (Application.getApp() as App).onSettingsChanged();
-            Check.equal(view.items().size(), size - 3, "the three assists gone");
+            Check.equal(view.items().size(), size - 6, "the four assists, recharge and bounce gone");
             Check.equal(view.focused(), view.findItemById("autoMode"), "the focus on Auto mode");
             Test.assert(view.focused() < view.items().size());
             // Nothing changed, nothing moves.
@@ -53,6 +59,7 @@ class MenuTest {
         } finally {
             SettingsMenu.open = null;
             Properties.setValue("autoMode", was);
+            Properties.setValue("shield", shieldWas);
         }
         return true;
     }
@@ -75,24 +82,22 @@ class MenuTest {
         return ids.toString();
     }
 
-    // Lite's teaser (16.3, #56): Auto mode on and locked, the three assists below it each off and
-    // locked; the shield off and locked, and so no recharge or bounce; Thrust and Kick fires, as in
+    // Lite's teaser (16.3, #56, #70): Auto mode on and locked, the four assists below it each off and
+    // locked, Auto-shield the fourth, and so no recharge or bounce; Thrust and Kick fires, as in
     // buttons mode.
     (:test)
     static function litesTeaser(logger as Test.Logger) as Boolean {
         var main = SettingsMenu.mainItems(false);
         var auto = main.indexOf(SettingRows.indexOf("autoMode"));
         Test.assert(auto > 0);
-        var assists = ["autoShoot", "autoRotate", "autoThrust"] as Array<String>;
+        var assists = ["autoShoot", "autoRotate", "autoThrust", "shield"] as Array<String>;
         for (var i = 0; i < assists.size(); i++) {
             var row = SettingRows.indexOf(assists[i]);
             Check.equal(main[auto + 1 + i], row, assists[i] + " below Auto mode");
             Test.assertEqual(text(SettingsMenu.itemFor(row, false).getSubLabel()), "Off · Premium");
         }
         Test.assertEqual(text(SettingsMenu.itemFor(SettingRows.indexOf("autoMode"), false).getSubLabel()), "On · Premium");
-        var shield = SettingRows.indexOf("shield");
-        Check.equal(main[auto + 4], shield, "the shield after the assists");
-        Test.assertEqual(text(SettingsMenu.itemFor(shield, false).getSubLabel()), "Off · Premium");
+        Test.assertEqual(text(SettingsMenu.itemFor(SettingRows.indexOf("shield"), false).getLabel()), "Auto-shield");
         Check.equal(main[auto + 5], SettingRows.indexOf("asteroids"), "no recharge or bounce: Rocks next");
         Test.assert(main.indexOf(SettingRows.indexOf("recharge")) < 0 && main.indexOf(SettingRows.indexOf("bounce")) < 0);
         Test.assert(main.indexOf(SettingRows.indexOf("thrust")) > 0 && main.indexOf(SettingRows.indexOf("kickTiming")) > 0);
@@ -106,9 +111,10 @@ class MenuTest {
         return true;
     }
 
-    // Premium's rows that cannot act are hidden, and come back in their place (16.3, #56): the
-    // assists with Auto mode off, recharge and bounce with the shield off, Thrust and Kick fires in
-    // tilt and tap mode. The open menu follows select at once, and a change from the phone too.
+    // Premium's rows that cannot act are hidden, and come back in their place (16.3, #56, #70): the
+    // four assists with Auto mode off, recharge and bounce with Auto-shield off or Auto mode off,
+    // recharge with a permanent shield too, Thrust and Kick fires in tilt and tap mode. The open menu follows select at once, and a change
+    // from the phone too.
     (:test)
     static function rowsThatCannotActAreHidden(logger as Test.Logger) as Boolean {
         if (!Edition.isPremium()) {
@@ -128,31 +134,65 @@ class MenuTest {
             var main = SettingsMenu.mainItems(true);
             Test.assertEqual(idsOf(view), idsFor(main));
             Test.assertEqual(view.items().toString(), main.toString());
-            var gone = ["autoShoot", "autoRotate", "autoThrust", "recharge", "bounce"] as Array<String>;
+            var gone = ["autoShoot", "autoRotate", "autoThrust", "shield", "recharge", "bounce"] as Array<String>;
             for (var i = 0; i < gone.size(); i++) {
                 Test.assertMessage(view.findItemById(gone[i]) < 0, gone[i] + " hidden");
             }
             var auto = view.findItemById("autoMode");
             var size = view.items().size();
 
-            // Auto mode on: the three assists below it, the rows above it where they were.
+            // Auto mode on: the four assists below it, Auto-shield off and so no recharge or bounce,
+            // the rows above it where they were.
             SettingsMenu.step("autoMode");
             Check.equal(view.findItemById("autoMode"), auto, "Auto mode in its place");
             Check.equal(view.findItemById("autoShoot"), auto + 1, "Auto-shoot");
             Check.equal(view.findItemById("autoRotate"), auto + 2, "Auto-rotate");
             Check.equal(view.findItemById("autoThrust"), auto + 3, "Auto-thrust");
-            Check.equal(view.items().size(), size + 3, "three rows more");
+            Check.equal(view.findItemById("shield"), auto + 4, "Auto-shield");
+            Test.assert(view.findItemById("recharge") < 0 && view.findItemById("bounce") < 0);
+            Check.equal(view.items().size(), size + 4, "four rows more");
             Check.equal(view.focused(), auto, "the focus on Auto mode");
             Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
             Test.assertEqual(text(itemOf(view, auto).getSubLabel()), "On");
 
-            // A shield: its recharge and bounce below it.
+            // Auto-shield on: its recharge and bounce below it.
             SettingsMenu.step("shield");
             var shield = view.findItemById("shield");
-            Check.equal(shield, auto + 4, "the shield after the assists");
+            Check.equal(shield, auto + 4, "Auto-shield after the other assists");
             Check.equal(view.findItemById("recharge"), shield + 1, "recharge");
             Check.equal(view.findItemById("bounce"), shield + 2, "bounce");
+            Check.equal(view.focused(), shield, "the focus on Auto-shield");
             Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
+
+            // 2 s, then permanent: a permanent shield never recharges, so recharge goes, bounce stays.
+            SettingsMenu.step("shield");
+            Check.equal(view.findItemById("recharge"), shield + 1, "recharge with 2 s");
+            SettingsMenu.step("shield");
+            Test.assertMessage(view.findItemById("recharge") < 0, "recharge hidden with a permanent shield");
+            Check.equal(view.findItemById("bounce"), shield + 1, "bounce with a permanent shield");
+            Check.equal(view.focused(), shield, "the focus on Auto-shield");
+            Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
+            // Off, then 1 s again: both go, and both come back.
+            SettingsMenu.step("shield");
+            Test.assert(view.findItemById("recharge") < 0 && view.findItemById("bounce") < 0);
+            SettingsMenu.step("shield");
+            Check.equal(view.findItemById("recharge"), shield + 1, "recharge back");
+            Check.equal(view.findItemById("bounce"), shield + 2, "bounce back");
+            Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
+
+            // Auto mode off with Auto-shield on: the four assists, recharge and bounce all go.
+            SettingsMenu.step("autoMode");
+            for (var i = 0; i < gone.size(); i++) {
+                Test.assertMessage(view.findItemById(gone[i]) < 0, gone[i] + " hidden with Auto mode off");
+            }
+            Check.equal(view.items().size(), size, "as many rows as with everything off");
+            Check.equal(view.focused(), auto, "the focus on Auto mode");
+            Test.assertEqual(idsOf(view), idsFor(SettingsMenu.mainItems(true)));
+            // And on again: Auto-shield comes back with its recharge and bounce.
+            SettingsMenu.step("autoMode");
+            Check.equal(view.findItemById("shield"), auto + 4, "Auto-shield back");
+            Check.equal(view.findItemById("bounce"), auto + 6, "bounce back");
+            Check.equal(view.items().size(), size + 6, "six rows more");
 
             // Tilt and tap: Thrust and Kick fires go, the mode's submenu stays in its place.
             if (Edition.hasAccelerometer()) {

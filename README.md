@@ -70,8 +70,9 @@ and raises it as you play on.
 
 ## Editions
 
-**Lite** is the game. **Premium** adds a shield, rocks that bounce off each other, steering by tilt,
-shaking the watch for a new layout, three assists, *Fire* (continuous fire, a press to start and one
+**Lite** is the game. **Premium** adds *Auto mode* with four assists, a shield that goes up by itself
+among them, rocks that bounce off each other, steering by tilt, shaking the watch for a new layout,
+*Fire* (continuous fire, a press to start and one
 to stop), and a setting for each of these and more. Both are built from this repository.
 
 ## Documentation

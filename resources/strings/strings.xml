@@ -111,7 +111,7 @@
     <string id="SettingAutoShoot">Auto-shoot</string>
     <string id="SettingAutoRotate">Auto-rotate</string>
     <string id="SettingAutoThrust">Auto-thrust</string>
-    <string id="SettingShield">Shield</string>
+    <string id="SettingShield">Auto-shield</string>
     <string id="Shield1S">1 s</string>
     <string id="Shield2S">2 s</string>
     <string id="ShieldPermanent">Permanent</string>
