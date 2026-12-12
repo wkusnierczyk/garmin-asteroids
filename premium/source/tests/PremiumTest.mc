@@ -305,12 +305,35 @@ class PremiumTest {
     (:test)
     static function tiltIsRelativeAndIgnoresJolts(logger as Test.Logger) as Boolean {
         var motion = new Motion();
-        motion.sample(0.0, 0.5, 0.866);
+        motion.sample(0.5, 0.0, 0.866);
         Check.near(motion.rollTo, 0.0, 0.0, "neutral");
-        motion.sample(0.0, 0.6428, 0.766);
+        motion.sample(0.6428, 0.0, 0.766);
         Check.near(motion.rollTo, 10.0, 0.05, "ten degrees on");
         motion.sample(2.0, 0.0, 1.0);
         Check.near(motion.rollTo, 10.0, 0.05, "a jolt");
+        return true;
+    }
+
+    // Tilting right (x) turns and tipping 12 o'clock away (y) thrusts, never the other way round,
+    // whichever way z points (11.2; the owner's epix Pro turned on pitch and thrust on roll).
+    (:test)
+    static function tiltReadsTheWatchsAxes(logger as Test.Logger) as Boolean {
+        var s = 0.17365;
+        var c = 0.98481;
+        var up = [1.0, -1.0] as Array<Float>;
+        for (var i = 0; i < up.size(); i++) {
+            var z = up[i];
+            var motion = new Motion();
+            motion.sample(0.0, 0.0, z);
+            motion.sample(s, 0.0, c * z);
+            Check.near(motion.rollTo, 10.0, 0.05, "right turns");
+            Check.near(motion.pitchTo, 0.0, 0.05, "right does not thrust");
+            motion.sample(0.0, s, c * z);
+            Check.near(motion.rollTo, 0.0, 0.05, "away does not turn");
+            Check.near(motion.pitchTo, 10.0, 0.05, "away thrusts");
+            motion.sample(-s, -s, c * z);
+            Test.assertMessage(motion.rollTo < -9.0 && motion.pitchTo < -9.0, "left and toward");
+        }
         return true;
     }
 
