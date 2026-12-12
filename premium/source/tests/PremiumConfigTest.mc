@@ -46,6 +46,15 @@ class PremiumConfigTest {
         }
     }
 
+    // The layouts' buttons as last read, kept as they were before a test, or none.
+    private static function restoreSeen(record as Storage.ValueType?) as Void {
+        if (record == null) {
+            Storage.deleteValue(PremiumConfig.SEEN);
+        } else {
+            Storage.setValue(PremiumConfig.SEEN, record);
+        }
+    }
+
     // Every layout at its default, read once, so that what was last read is the defaults.
     private static function allDefaults() as Void {
         for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
@@ -153,6 +162,7 @@ class PremiumConfigTest {
     (:test)
     static function presetsAndTheirReset(logger as Test.Logger) as Boolean {
         var layout = PropertyUtils.getChoice("layout", 0, 4);
+        var record = Storage.getValue(PremiumConfig.SEEN);
         try {
             allDefaults();
             Properties.setValue("layout", Config.LAYOUT_B);
@@ -167,6 +177,7 @@ class PremiumConfigTest {
             Check.equal(cfg.buttons[0], Input.KICK, "B's UP reset");
             Check.equal(Properties.getValue("bReset") as Number, 0, "the reset back to keep");
         } finally {
+            restoreSeen(record);
             // As it was, whatever failed.
             Layouts.reset(Config.LAYOUT_B);
             Properties.setValue("layout", layout);
@@ -178,6 +189,7 @@ class PremiumConfigTest {
     (:test)
     static function layoutDAndItsReset(logger as Test.Logger) as Boolean {
         var layout = PropertyUtils.getChoice("layout", 0, 4);
+        var record = Storage.getValue(PremiumConfig.SEEN);
         try {
             Layouts.reset(Config.LAYOUT_D);
             Properties.setValue("layout", Config.LAYOUT_D);
@@ -198,6 +210,7 @@ class PremiumConfigTest {
             Check.equal(Properties.getValue("dDown") as Number, 0, "D's DOWN stored back");
             Check.equal(Properties.getValue("dReset") as Number, 0, "the reset back to keep");
         } finally {
+            restoreSeen(record);
             // As it was, whatever failed.
             Layouts.reset(Config.LAYOUT_D);
             Properties.setValue("layout", layout);
@@ -210,6 +223,7 @@ class PremiumConfigTest {
     (:test)
     static function aButtonsChoicesAndOldValues(logger as Test.Logger) as Boolean {
         var layout = PropertyUtils.getChoice("layout", 0, 4);
+        var record = Storage.getValue(PremiumConfig.SEEN);
         try {
             allDefaults();
             Properties.setValue("layout", Config.LAYOUT_A);
@@ -223,6 +237,7 @@ class PremiumConfigTest {
             Check.equal(with("tiltLevel", 4).tiltLevel, 1, "the level button, 4");
             Check.equal(with("tiltFire", 9).tiltFire, 2, "the fire button, 9");
         } finally {
+            restoreSeen(record);
             Properties.setValue("layout", layout);
         }
         return true;
@@ -316,6 +331,7 @@ class PremiumConfigTest {
     (:test)
     static function thePhonesLayoutIsMadeWholeAndStored(logger as Test.Logger) as Boolean {
         var layout = PropertyUtils.getChoice("layout", 0, 4);
+        var record = Storage.getValue(PremiumConfig.SEEN);
         var was = layouts();
         try {
             allDefaults();
@@ -348,6 +364,7 @@ class PremiumConfigTest {
             Storage.setValue(PremiumConfig.SEEN, [0, 1, 3, 9, 2, 1, 0, 3, 2, 3, 0, 1, 1, 3, 0, 2] as Array<Storage.ValueType>);
             Test.assert(PremiumConfig.seen() == null);
         } finally {
+            restoreSeen(record);
             setLayouts(was);
             Properties.setValue("layout", layout);
         }

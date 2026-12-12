@@ -724,8 +724,9 @@ game still gets the key. So:
 
 `Input` keeps which of the four buttons are down, and `Input.sync` works the game's held state out
 from all of them: a turn is held while any of its buttons is, and keeps turning while one of those is
-DOWN or BACK. An action on two buttons then works on both, and letting go of one does not cancel the
-other.
+DOWN or BACK. A layout never has one action on two buttons
+([design 6.2](../design/DESIGN.md#62-bindings), #65), but working it out from all four keeps `sync`
+free of any assumption about the layout.
 
 That a long START is the watch's is why Premium has *Fire* at *Continuous*
 ([design 6.4](../design/DESIGN.md#64-fire)): a press on the fire button switches continuous fire on,

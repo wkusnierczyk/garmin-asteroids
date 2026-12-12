@@ -93,6 +93,9 @@ class PremiumConfig extends Config {
         // give one action to two buttons, and the layout is made whole here and stored (#65).
         var before = seen();
         var all = [] as Array<Number>;
+        // A repair not stored keeps the record as it was: stored, the next read would take the
+        // unstored value for a change and undo the player's.
+        var stored = true;
         for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
             var prefix = Layouts.PREFIXES[l];
             var choices = [] as Array<Number>;
@@ -106,6 +109,7 @@ class PremiumConfig extends Config {
                     try {
                         Properties.setValue(prefix + Layouts.BUTTONS[b], fixed[b]);
                     } catch (e) {
+                        stored = false;
                     }
                 }
             }
@@ -116,7 +120,7 @@ class PremiumConfig extends Config {
             }
             all.addAll(fixed);
         }
-        if (before == null || !before.toString().equals(all.toString())) {
+        if (stored && (before == null || !before.toString().equals(all.toString()))) {
             try {
                 Storage.setValue(SEEN, all as Array<Storage.ValueType>);
             } catch (e) {
