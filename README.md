@@ -31,8 +31,10 @@ on DOWN and BACK.
 The watch's own hot keys come before the game, and a game cannot turn them off. If holding DOWN or
 START, or pressing two buttons together, does something else on your watch (Do Not Disturb, the
 controls menu, the lock, the touch screen), turn that hot key off in the watch's settings while you
-play: layout A's autofire needs a long DOWN that does nothing else, and layouts C's and D's a long START. The
-touch screen is off during a game, except with Premium's tilt steering, which fires by a tap.
+play: layout A's autofire needs a long DOWN that does nothing else, and those of layouts C and D a
+long START. If DOWN and START together lock your watch, turning with DOWN while firing with START in
+layouts C and D locks it too. The touch screen is off during a game, except with Premium's tilt
+steering, which fires by a tap.
 
 Premium has a second control mode, *Tilt and tap*: tilt the watch to turn, tip it away from you to
 thrust and towards you to brake, and tap the screen to fire. *Nose up* can make tipping it towards

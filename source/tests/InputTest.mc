@@ -349,6 +349,38 @@ class InputTest {
         return true;
     }
 
+    // Layout D (6.2, #55): UP turns right, a step a press, which the menu a long UP opens turns back;
+    // START fires and autofires while held; DOWN turns left and keeps turning; BACK kicks on the press.
+    (:test)
+    static function layoutD(logger as Test.Logger) as Boolean {
+        var cfg = new Config();
+        cfg.setLayout(Config.LAYOUT_D);
+        var g = Check.emptyGame(cfg);
+        var input = new Input(g);
+        input.pressed(WatchUi.KEY_UP, 0);
+        Check.equal(g.h, 1, "the press turned");
+        Check.run(g, 20, 0.05);
+        Check.equal(g.h, 1, "held a second: one step");
+        Test.assert(input.menu());
+        Check.equal(g.h, 0, "the menu turned it back");
+        input.released(WatchUi.KEY_UP, 1000);
+        input.pressed(WatchUi.KEY_ENTER, 2000);
+        Check.equal(g.w.bullets, 1, "START fired at once");
+        Test.assertMessage(g.heldFire, "and autofires");
+        Check.run(g, 5, 0.05);
+        Check.equal(g.w.bullets, 2, "again after 0.25 s");
+        input.released(WatchUi.KEY_ENTER, 2250);
+        Test.assertMessage(!g.heldFire, "let go");
+        input.pressed(WatchUi.KEY_DOWN, 3000);
+        Check.run(g, 20, 0.05);
+        Test.assertMessage(g.h < 31, "DOWN held keeps turning left");
+        input.released(WatchUi.KEY_DOWN, 4000);
+        // The ship points where DOWN left it: the kick's size, whatever its direction.
+        input.pressed(WatchUi.KEY_ESC, 5000);
+        Check.near(g.vx * g.vx + g.vy * g.vy, 0.18 * 0.18, Check.CLOSE, "BACK kicked on the press");
+        return true;
+    }
+
     // A turn on START is by the press alone in every layout, B's included (6.3); on DOWN it keeps
     // turning.
     (:test)

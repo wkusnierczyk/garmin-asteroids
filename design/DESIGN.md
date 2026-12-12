@@ -244,7 +244,7 @@ LIGHT is handled by the firmware and never reaches the app.
 
 | Hot key | Does | Collides with |
 |---|---|---|
-| DOWN + START | locks or unlocks the watch | both rotate buttons of layout B together, which is why there is no shield chord (§10.3) |
+| DOWN + START | locks or unlocks the watch | both rotate buttons of layout B together, which is why there is no shield chord (§10.3); turning with DOWN while firing with START in layouts C and D |
 | Long DOWN, about 1 s | Do Not Disturb on or off; the game still gets the key and the ship goes on turning | holding DOWN to rotate (layouts B, C, D) or to autofire (layout A) |
 | LIGHT + BACK | touch screen on or off | firing with BACK (layout B), kicking (A, D) or turning (C) while LIGHT is pressed |
 | Long START | the watch's controls menu; the game loses the screen | holding START: autofire in layouts C and D; a turn on START is by the press alone (§6.2) |
@@ -265,7 +265,7 @@ The game logic reads actions, never physical keys. There are two control modes, 
 | BACK (`KEY_ESC`) | Thrust, a kick | Fire | Rotate ↻ | Thrust, a kick |
 | LIGHT | System | System | System | System |
 
-Layout A is the owner's (#26): rotation matters most, so both rotate buttons are under the thumb, and the one long press it uses is DOWN's autofire. It is Lite's only layout, fixed, and Premium's default; it was called C until 1.14, when the default went first and the old A became C. Layout D (owner, #55) puts both turns on the up-down pair, ↻ on UP and ↺ on DOWN, so a turn on UP is a step a press and one on DOWN keeps turning; START fires with autofire on a hold, as in C, and BACK kicks, as in A.
+Layout A is the owner's (#26): rotation matters most, so both rotate buttons are under the thumb, and the one long press it uses is DOWN's autofire. It is Lite's only layout, fixed, and Premium's default; it was called C until 1.14, when the default went first and the old A became C. Layout D (owner, #55) puts both turns on the up-down pair, ↻ on UP and ↺ on DOWN, so a turn on UP is a step a press and one on DOWN keeps turning; START fires, as in C, with autofire on a hold only where a long START does nothing else (§6.1), and BACK kicks, as in A. Turning with DOWN while firing with START is the watch's lock chord, as in C.
 
 In Premium the player can change any button of any preset, on the phone and on the watch, and reset a preset to its default (16.1, 16.3). An action on two buttons works on both; a preset without fire or without a rotation is allowed. There is no *nothing* among the choices (#37), and a stored value that is no choice, from an older build, reads as that button's default. Values that are choices are not migrated: development builds stored actions where the positions of the four choices are now stored, so a layout changed on them reads differently and is to be reset once (no release stored them). What a button does with a long press is the button's, whatever action it has:
 
@@ -287,12 +287,12 @@ Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`, with whet
 
 - A press rotates one step immediately, so taps give precise single steps.
 - After the button has been held for `ROT_DELAY` = 0.15 s, rotation continues at N/2 steps per second, which is one full turn every 2 s at any step count. Only on DOWN and BACK: a long UP opens the menu after about 0.6 s, and a long START the watch's controls (§6.1), so there a held button turns its one step and no more (§6.2).
-- Holding both rotate buttons gives turn = 0. There is no shield chord: DOWN and START together lock the watch (§6.1), and they are the rotate buttons of layout B.
+- Holding both rotate buttons gives turn = 0. There is no shield chord: DOWN and START together lock the watch (§6.1), and they are the rotate buttons of layout B. In layouts C and D the same chord is turning with DOWN while firing with START.
 
 ### 6.4 Fire
 
 - A press fires at once if fewer than `MAX_BULLETS` = 4 are in flight and at least `MIN_SHOT` = 0.08 s have passed since the last shot.
-- Holding fire repeats every `AUTOFIRE` = 0.22 s. Autofire also makes chorded play easier: hold fire with one finger and steer with the other.
+- Holding fire repeats every `AUTOFIRE` = 0.22 s. Autofire also makes chorded play easier: hold fire with one finger and steer with the other, unless the two are DOWN and START, the watch's lock (§6.1). Autofire on START is only for a watch whose long START does nothing else; on the owner's it opens the watch's controls (§6.1).
 
 ### 6.5 Kick timing on UP
 
@@ -950,7 +950,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Visual similarity to the original | Reviewed | The ship is a space shuttle in outline since 1.6 (§15.2). The §15.5 review gate passed on 2026-12-12; a lawyer's review is still recommended before the commercial release. |
 | Two- and three-button touch watches | Open | §3.1 admits them, but nothing in §6 lets them kick or turn both ways. Left out until there are touch controls. |
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
-| Two-button chords | Settled | DOWN + START locks the watch, so the shield chord is gone (§6.1, §10.3). Rotating while firing is still to be measured. |
+| Two-button chords | Settled | DOWN + START locks the watch, so the shield chord is gone (§6.1, §10.3); it is also turning with DOWN while firing with START, in layouts C and D. Rotating while firing on other buttons is still to be measured. |
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
 | Accelerometer axes and thresholds | M0 | x across the face and y along it (§11.2, #30); the sign of y and the shake thresholds are still to measure. |
 | VAT on sales | Open | Check the first sales report. |

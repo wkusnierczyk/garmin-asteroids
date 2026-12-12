@@ -1107,7 +1107,8 @@ function handleInput(type, key) {
     syncHeld();
     if (st !== 'play') return 'ignored, ship down';
     if (act === 'ROT_L' || act === 'ROT_R') {
-      // No shield chord: in layout B both rotate buttons, DOWN and START, lock the watch.
+      // No shield chord: in layout B both rotate buttons, DOWN and START, lock the watch; in C and D,
+      // turning with DOWN while firing with START is the same chord.
       const dir = act === 'ROT_R' ? 1 : -1;
       G.h = (G.h + dir + N()) % N();
       if (btn === 'UP') G.upTurn = dir; // the menu turns it back
