@@ -53,7 +53,7 @@ module SettingRows {
         "drag"
     ] as Array<String>;
 
-    const DEFAULTS = [0, 0, 0, 1, 3, 2, 0, 2, 1, 0, 3, 0, 2, 3, 0, 1, 0, 1, 3, 0, 2, 0, 1, 2, 0, 1, 0, 1, 1, 0, 2, 0, 0, 0, 0, 0, 2, 1, 1, 0, 1, 1, 2] as Array<Number>;
+    const DEFAULTS = [0, 0, 0, 1, 3, 2, 0, 2, 1, 0, 3, 0, 2, 3, 0, 1, 0, 1, 3, 0, 2, 0, 1, 2, 0, 1, 0, 1, 1, 0, 2, 0, 1, 0, 0, 0, 2, 1, 1, 0, 1, 1, 2] as Array<Number>;
 
     function indexOf(key as String) as Number {
         return KEYS.indexOf(key);

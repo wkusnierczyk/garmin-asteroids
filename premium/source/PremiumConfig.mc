@@ -210,12 +210,13 @@ class PremiumConfig extends Config {
         continuousFire = read("fireMode", 2) == 1;
         range = RANGES[read("range", 4)];
         selfShoot = read("selfShoot", 2) == 1;
-        // The assists act only with Auto mode on; off, each keeps its own setting (13, #56).
+        // The assists, Auto-shield among them, act only with Auto mode on; off, each keeps its own
+        // setting (13, #56, #70).
         var auto = read("autoMode", 2) == 1;
         autoShoot = auto && read("autoShoot", 2) == 1;
         autoRotate = auto && read("autoRotate", 2) == 1;
         autoThrust = auto && read("autoThrust", 2) == 1;
-        shield = SHIELDS[read("shield", 4)];
+        shield = auto ? SHIELDS[read("shield", 4)] : 0;
         recharge = RECHARGES[read("recharge", 3)];
         bounceByMass = read("bounce", 2) == 1;
         rocks = read("asteroids", 2) == 0;

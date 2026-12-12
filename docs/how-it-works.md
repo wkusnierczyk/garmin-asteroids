@@ -1061,7 +1061,9 @@ so reshuffling a hard wave cannot farm points.
 ## 15. The shield
 
 Premium's shield raises itself: there is no button for it
-([design 10](../design/DESIGN.md#10-shield)). It is a small state machine in
+([design 10](../design/DESIGN.md#10-shield)). So it is an assist, *Auto-shield*, the fourth under
+*Auto mode*, and with Auto mode off there is no shield ([section 16](#16-the-autopilot) has how;
+#70). It is a small state machine in
 [`premium/source/Shield.mc`](../premium/source/Shield.mc):
 
 ```mermaid
@@ -1115,12 +1117,13 @@ small one flies off fast
 
 ## 16. The autopilot
 
-Premium has three assists, each its own setting and all off by default
+Premium has four assists, each its own setting
 ([design 13](../design/DESIGN.md#13-autopilot)): auto-shoot fires when a shot would hit, auto-rotate
-turns toward the most urgent threat, and auto-thrust kicks out of the way. They act only while
-*Auto mode* is on, and keep their own settings while it is off (#56). `PremiumConfig` folds it into
-`cfg.autoShoot`, `cfg.autoRotate` and `cfg.autoThrust` as it reads the settings, so `Autopilot.step`
-never sees it:
+turns toward the most urgent threat, auto-thrust kicks out of the way, and auto-shield is the shield
+of [section 15](#15-the-shield). They act only while *Auto mode* is on, and keep their own settings
+while it is off (#56, #70). As it comes, Auto mode is on, auto-shield at 2 s and the other three off.
+`PremiumConfig` folds Auto mode into `cfg.autoShoot`, `cfg.autoRotate`, `cfg.autoThrust` and
+`cfg.shield` as it reads the settings, so neither `Autopilot.step` nor `Shield.update` ever sees it:
 
 <!-- snippet: premium/source/PremiumConfig.mc -->
 ```monkey-c
@@ -1128,6 +1131,7 @@ var auto = read("autoMode", 2) == 1;
 autoShoot = auto && read("autoShoot", 2) == 1;
 autoRotate = auto && read("autoRotate", 2) == 1;
 autoThrust = auto && read("autoThrust", 2) == 1;
+shield = auto ? SHIELDS[read("shield", 4)] : 0;
 ```
 
 ### The solvers
@@ -1300,7 +1304,7 @@ private function escape(g as Game) as Void {
 ```
 
 `autoKick` makes `Render` draw that kick's flame orange instead of red, so the player sees which kicks
-were the assist's. The three assists interact through the heading: auto-rotate turns toward a threat to
+were the assist's. The steering assists, auto-rotate and auto-thrust, interact through the heading: auto-rotate turns toward a threat to
 shoot it, and from that heading a kick would close the gap, so auto-thrust holds back. Combined,
 auto-rotate decides what auto-thrust can do, which is why they are separate settings.
 

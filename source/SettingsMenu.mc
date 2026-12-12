@@ -18,9 +18,10 @@ import Toybox.WatchUi;
 //       when it is that one's, so the two are never the same button
 //   the other settings, Reset best score
 //
-// A row that cannot act is hidden, and comes back in its place when it can (#56): the three assists
-// with Auto mode off, Shield recharge and Shield bounce with the shield off, Thrust and Kick fires in
-// tilt and tap mode. Each follows the row that governs it, so nothing above that row moves.
+// A row that cannot act is hidden, and comes back in its place when it can (#56): the four assists,
+// Auto-shield among them (#70), with Auto mode off, Shield recharge and Shield bounce with no shield,
+// Shield recharge with a permanent one too, Thrust and Kick fires in tilt and tap mode. Each follows the row that governs it, so nothing above
+// that row moves.
 module SettingsMenu {
 
     // A menu's items, each a setting's row or one of these, which are no setting.
@@ -64,15 +65,11 @@ module SettingsMenu {
             : liteValueOf(row);
     }
 
-    // What Lite shows, Premium's default but in two rows (16.3, #56): Auto mode on, so that the three
-    // assists show below it as a teaser, each off; and the shield off, as Lite plays, so that its
-    // recharge and bounce are hidden.
+    // What Lite shows, Premium's default but in one row (16.3, #56, #70): Auto mode on, Premium's
+    // default, so that the four assists show below it as a teaser, each off; Auto-shield is the one
+    // whose default is not, off as Lite plays, so that its recharge and bounce are hidden.
     function liteValueOf(row as Number) as Number {
-        var key = SettingRows.KEYS[row];
-        if (key.equals("autoMode")) {
-            return 1;
-        }
-        if (key.equals("shield")) {
+        if (SettingRows.KEYS[row].equals("shield")) {
             return 0;
         }
         return SettingRows.DEFAULTS[row];
@@ -232,17 +229,23 @@ module SettingsMenu {
     }
 
     // Whether a setting's row shows: the watch has what it needs, and it can act as the settings
-    // stand (#56). The assists act only with Auto mode on, recharge and bounce only with a shield,
-    // and in tilt and tap mode the ship thrusts by pitch, so Thrust and Kick fires do nothing.
+    // stand (#56). The assists, Auto-shield among them (#70), act only with Auto mode on, bounce only
+    // with a shield, which needs both, recharge only with a timed one, 1 s or 2 s, and in tilt and tap
+    // mode the ship thrusts by pitch, so Thrust and Kick fires do nothing.
     function shown(key as String, premium as Boolean) as Boolean {
         if (!offered(key)) {
             return false;
         }
-        if (key.equals("autoShoot") || key.equals("autoRotate") || key.equals("autoThrust")) {
-            return valueOfKey("autoMode", premium) == 1;
+        var auto = valueOfKey("autoMode", premium) == 1;
+        if (key.equals("autoShoot") || key.equals("autoRotate") || key.equals("autoThrust") || key.equals("shield")) {
+            return auto;
         }
-        if (key.equals("recharge") || key.equals("bounce")) {
-            return valueOfKey("shield", premium) != 0;
+        if (key.equals("recharge")) {
+            var shield = valueOfKey("shield", premium);
+            return auto && (shield == 1 || shield == 2);
+        }
+        if (key.equals("bounce")) {
+            return auto && valueOfKey("shield", premium) != 0;
         }
         if (key.equals("thrust") || key.equals("kickTiming")) {
             return !tiltMode(premium);

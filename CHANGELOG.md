@@ -11,8 +11,9 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - The game: a ship that turns in steps, fires and moves by kicks; rocks that drift in from the rim,
   split when shot and come back on the far side; waves that grow and get faster; three lives, a score
   and a best score.
-- Premium: a shield, rocks that bounce or split off each other, tilt steering, shaking the watch to
-  restart a wave, three assists, and a setting for each, on the watch and on the phone.
+- Premium: a shield and three other assists, rocks that bounce or split off each other, tilt
+  steering, shaking the watch to restart a wave, and a setting for each, on the watch and on the
+  phone.
 - Lite shows Premium's settings in its menu, locked.
 - The touch screen is off during a game, except with tilt steering; the shield goes up by itself.
 - Layout A, Lite's and Premium's default: UP and START turn, DOWN fires, BACK kicks. Premium also
@@ -33,12 +34,12 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
   with a 64-colour MIP screen (`docs/devices.md`).
 - A development build with both editions, a switch between them, and instruments.
 - A product page, the game's site: https://wkusnierczyk.github.io/garmin-rockits/.
-- Premium: *Auto mode*, off by default; the three assists act only while it is on, and keep their
-  own settings while it is off.
+- Premium: *Auto mode*; the assists act only while it is on, and keep their own settings while it
+  is off.
 - The watch's Settings menu hides the rows that cannot act and brings them back in their place: the
-  assists with *Auto mode* off, the shield's recharge and bounce with the shield off, *Thrust* and
-  *Kick fires* in tilt and tap mode. Lite shows *Auto mode* on, with the three assists under it, and
-  the shield off. *Shot range* reads `0.5 × radius` to `2 × radius`.
+  assists with *Auto mode* off, the shield's recharge and bounce with no shield (recharge with a
+  permanent one too), *Thrust* and *Kick fires* in tilt and tap mode. *Shot range* reads
+  `0.5 × radius` to `2 × radius`.
 - Premium: *Fire*, single or continuous. *Single*, the default, is a shot a press and a hold keeps
   firing; *Continuous*: a press on the fire button switches continuous fire on and the next press off,
   so that firing needs no hold (on some watches a long START opens the watch's own controls). Lite
@@ -49,6 +50,11 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - Premium: tilt and tap mode's level and fire buttons swap, as a layout's buttons do. Each offers all
   four buttons on the watch, and giving one the other's button swaps them; set to the same button on
   the phone, the one changed keeps it and the other takes the button it had.
+- Premium: the shield is *Auto-shield*, the fourth assist under *Auto mode*, after auto-shoot,
+  auto-rotate and auto-thrust, with *Shield recharge* and *Shield bounce* under it: *Auto mode* off
+  means no shield. *Auto mode* is on as it comes, with *Auto-shield* at 2 s and the other three
+  assists off, so that Premium plays as before. Lite shows *Auto mode* on and the four assists off,
+  locked.
 - Waves start at one large rock and add one a wave, up to eight. The game times its own frames: when a
   wave's 95th-percentile frame interval is over 90 ms, the next wave gets no more rocks than it, and
   over 100 ms one fewer, so a watch that cannot keep up stops adding rocks where it still keeps the
