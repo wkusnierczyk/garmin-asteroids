@@ -5,13 +5,14 @@ import Toybox.WatchUi;
 
 // The menu a long UP opens, on every screen (design/DESIGN.md, 14). Over a game it is the pause menu,
 // whose clock stops while it is covered. On the title and game-over screens, where START starts a game,
-// it has no game to resume or restart: it is there for Settings and About.
+// it has no game to resume or restart: it is there for Settings and About. About is in this menu
+// alone, not in Settings, being no setting (#67).
 class PauseMenu extends WatchUi.Menu2 {
 
     // Its rows, in order. The development build's own rows go before Quit, in play.
     static function rows(playing as Boolean) as Array<Symbol> {
         return playing
-            ? [:resume, :restart, :settings, :quit] as Array<Symbol>
+            ? [:resume, :restart, :settings, :about, :quit] as Array<Symbol>
             : [:settings, :about, :quit] as Array<Symbol>;
     }
 

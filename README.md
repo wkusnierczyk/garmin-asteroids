@@ -57,8 +57,9 @@ other two do nothing, though a long UP still opens the menu. On the watch, *Sett
 mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has that mode's
 settings.
 
-Hold UP on the title or game-over screen for the menu there too: *Settings*, *About* and *Quit*,
-without starting a game. BACK goes back to the screen.
+Hold UP in a game to pause it: *Resume*, *Restart*, *Settings*, *About* and *Quit*. Hold UP on the
+title or game-over screen for the menu there too: *Settings*, *About* and *Quit*, without starting a
+game. BACK goes back to the screen. *About* shows the version and the build, from either menu.
 
 The game keeps your best score on the watch, and shows it when a game is over. To start it over,
 open the menu, *Settings*, *Reset best score*, and confirm. From the title or game-over screen the

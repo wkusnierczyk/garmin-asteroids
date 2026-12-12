@@ -27,6 +27,8 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
 - *Reset best score* on the watch's Settings menu, in Lite and Premium, after a confirmation.
 - A long UP opens the menu on the title and game-over screens too, with *Settings*, *About* and
   *Quit*, so neither needs a game; a reset of the best score there makes it 0.
+- *About* is in the menu a long UP opens on every screen, in a game too, and no longer in
+  Settings, since it is no setting.
 - Every round watch with five buttons and Connect IQ 5.2 or newer: 51 products, 32 AMOLED and 19
   with a 64-colour MIP screen (`docs/devices.md`).
 - A development build with both editions, a switch between them, and instruments.

@@ -5,7 +5,7 @@ Your ship sits in the middle of the round screen. Rocks drift in from the edge: 
 Large rocks score 20, medium ones 50 and small ones 100. The game keeps your best score on the watch and shows it when a game is over. To start it over, open the menu, then Settings, Reset best score, and confirm.
 
 The buttons:
-- UP turns the ship anticlockwise, a step a press. Hold it to pause and open the menu: Resume, Restart, Settings, Quit. On the title and game-over screens, holding UP opens a menu too: Settings, About, Quit.
+- UP turns the ship anticlockwise, a step a press. Hold it to pause and open the menu: Resume, Restart, Settings, About, Quit. On the title and game-over screens, holding UP opens a menu too: Settings, About, Quit.
 - START turns it clockwise, a step a press.
 - DOWN fires. Hold it to keep firing.
 - BACK fires the engine: each press kicks the ship forward, and it slows down again by itself.
@@ -17,4 +17,4 @@ Your data stays on your watch. Rockits keeps one thing, your best score, and kee
 
 Rockits Premium, the paid edition, adds a shield that goes up by itself, rocks that bounce off each other or break each other up, steering by tilting the watch and firing by a tap, shaking the watch to lay a wave out again, three assists (auto-shoot, auto-rotate, auto-thrust), four button layouts, this one and three more, each of whose buttons you can change, and a setting for each of these and more, on the watch and in the Connect IQ app. In Rockits, the menu's Settings list them, marked Premium.
 
-About, at the end of the menu's Settings, shows the version, the build and how to reach the developer.
+About, in the menu, shows the version, the build and how to reach the developer.

@@ -180,4 +180,6 @@ These are the hardware probes of `design/DESIGN.md`, 18.3. Photograph the page f
    than *Quit*: does touch work on the watch face?
 6. *The menu off a game*: hold UP on the title screen: does the menu (*Settings*, *About*, *Quit*)
    open, with no game started, and does BACK go back to the title screen? The same on the game-over
-   screen. Does a short UP there do nothing?
+   screen. Does a short UP there do nothing? In a game, does the pause menu read *Resume*, *Restart*,
+   *Settings*, *About*, then this build's rows and *Quit*, and does *About* open the build page? Does
+   *Settings* end with *Reset best score*, with no *About*?
