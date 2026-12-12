@@ -13,11 +13,12 @@ class Config {
     // A shield that never goes down; 0 is no shield, and any other value its seconds (10.1).
     static const PERMANENT = -1;
 
-    // The button layout (6.2): A, the default and Lite's, B or C; and its buttons' actions, of UP,
+    // The button layout (6.2): A, the default and Lite's, B, C or D; and its buttons' actions, of UP,
     // START, DOWN and BACK, as Input's codes.
     static const LAYOUT_A = 0;
     static const LAYOUT_B = 1;
     static const LAYOUT_C = 2;
+    static const LAYOUT_D = 3;
     var layout as Number = LAYOUT_A;
     var buttons as Array<Number> = [1, 2, 3, 4] as Array<Number>;
     // Steered by tilt, fired by tap (11): the control mode. In it the layout is not used: one
