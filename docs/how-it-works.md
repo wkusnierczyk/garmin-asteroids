@@ -492,19 +492,37 @@ make dearer frames: more pairs to test, more outlines to draw. So the game times
 the waves stop growing where the watch no longer keeps up
 ([design 8.4](../design/DESIGN.md#84-the-cap-the-watch-sets)), with no table of watches.
 
-[`source/core/Pace.mc`](../source/core/Pace.mc) keeps the intervals of the wave in progress in 41
+[`source/core/Pace.mc`](../source/core/Pace.mc) keeps the intervals of the wave in progress in 42
 buckets of 5 ms, made with the game, so a frame only adds one to a count. `Game.timed` hands it a frame
 only while the game is in play and rocks are on the field, so the title, the game-over screen and the
-pause between waves leave it alone. When the field is clear and the next wave is due, `Pace.end` reads
-the wave's 95th percentile and sets the cap:
+pause between waves leave it alone. When the field is clear and the next wave is due, `Pace.end` works
+out what the clamp cost the wave: the time each frame ran over 100 ms, summed, against the wave's time,
+in per mille. That is the slowdown itself, so a few slow frames among many, from the timer's lateness
+or the once-a-second backlight call, cost a fraction of a percent, while a crowd of rocks that pushes
+every frame past the clamp costs tens of percent. `Pace.lost`, from the buckets' middles:
 
 <!-- snippet: source/core/Pace.mc -->
 ```monkey-c
-static function nextCap(cap as Number, rocks as Number, p95 as Number) as Number {
-    if (p95 > FAR) {
+var total = 0;
+var over = 0;
+for (var b = 1; b < BUCKETS; b++) {
+    var ms = b < BUCKETS - 1 ? b * STEP - STEP / 2 : (BUCKETS - 2) * STEP;
+    total += _counts[b] * ms;
+    if (ms > CLAMP) {
+        over += _counts[b] * (ms - CLAMP);
+    }
+}
+```
+
+and the cap that figure sets:
+
+<!-- snippet: source/core/Pace.mc -->
+```monkey-c
+static function nextCap(cap as Number, rocks as Number, lost as Number) as Number {
+    if (lost > DROP) {
         return rocks > 1 ? rocks - 1 : 1;
     }
-    if (p95 > BOUND) {
+    if (lost > HOLD) {
         return rocks;
     }
     // The curve goes on: one rock more than this wave, if the cap held it.
@@ -513,11 +531,11 @@ static function nextCap(cap as Number, rocks as Number, p95 as Number) as Number
 }
 ```
 
-`BOUND` is 90 ms, a margin under the clamp: a wave over it holds the next to its count. `FAR` is the
-clamp itself, 100 ms: over it, more than one frame in twenty slows the game, and the next wave has a
-rock fewer. The cap lasts a game; `Game.newGame` resets it, and a few cheap early waves find it again.
-No test reads a clock, so outside the cap's own tests, which feed `Pace` fixed figures, no frame is
-counted, the cap stays at eight, and the golden values follow the curve.
+`HOLD` is 20 per mille: a wave that lost more than 2 % of its time holds the next to its count. `DROP`
+is 50: over 5 %, the next wave has a rock fewer. The cap lasts a game; `Game.newGame` resets it, and a
+few cheap early waves find it again. No test reads a clock, so outside the cap's own tests, which feed
+`Pace` fixed figures, no frame is counted, the cap stays at eight, and the golden values follow the
+curve.
 
 ## 9. Splitting, and rock against rock
 

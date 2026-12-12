@@ -153,7 +153,7 @@ The development build's pause menu has four more rows:
 | Row | Does |
 |:--|:--|
 | Edition | switches between Lite and Premium, at once |
-| Instruments | shows, over the game: the frame rate and the waves' cap; the frames' times (median, 95th percentile, worst), memory, battery, and the waves' cap with the last wave's 95th percentile (`design/DESIGN.md`, 8.4); the last button events, each with the milliseconds since the one before; the accelerometer, whose samples also go to the log while this page shows |
+| Instruments | shows, over the game: the frame rate and the waves' cap; the frames' times (median, 95th percentile, worst), memory, battery, and the waves' cap with the share of the last wave's time the clamp lost (`design/DESIGN.md`, 8.4); the last button events, each with the milliseconds since the one before; the accelerometer, whose samples also go to the log while this page shows |
 | Worst case | 32 rocks and 4 bullets, held there after every frame (rocks shot away come back, spent shots fire again) for nine minutes, the ship safe for ten |
 | Clear figures | starts the figures again; until then they are kept across restarts |
 
@@ -167,7 +167,9 @@ These are the hardware probes of `design/DESIGN.md`, 18.3. Photograph the page f
    Does every button give `press`, `release` and `key`, in which order, and does holding UP give
    `press` at once or only on release?
 2. *Frames*: two minutes of play, then two of *Worst case*, clearing the figures in between. In a
-   late wave, the line `wave cap N, last 95th M ms` says where the waves stopped growing and why.
+   late wave, the line `cap N, last wave lost x.x %` says where the waves stopped growing and why.
+   The page's text costs draw time in every frame, so play with *Instruments* off and switch to
+   *Frames* only to read it.
 3. *Sensor*, with the *Edition* row at Premium (Lite reads no wrist): lay the watch flat, then tilt it right, left, away and toward you: which number moves,
    and with which sign? Then, with *Shake restarts wave* on, shake it, read the swing, clear it,
    and do the same for a flick and for hard play. The log keeps only the last half minute or so of

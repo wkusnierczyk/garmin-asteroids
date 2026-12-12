@@ -137,6 +137,8 @@ class Game {
         if (next.rocks != was.rocks) {
             w.rocks = 0;
             waveT = FIRST_WAVE_DELAY;
+            // The wave cut short decides nothing: the next is measured afresh (8.4).
+            pace.start(0);
             if (state == TITLE) {
                 showTitle();
             }

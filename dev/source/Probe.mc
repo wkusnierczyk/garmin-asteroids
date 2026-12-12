@@ -116,7 +116,7 @@ class Probe extends NoProbe {
             var stats = System.getSystemStats();
             lines = ["50 / 95 / worst, ms", "frame " + _interval.text(), "update " + _update.text(),
                 "draw " + _draw.text(), _interval.total() + " frames",
-                "wave cap " + g.pace.cap + ", last 95th " + (g.pace.last < 0 ? "-" : g.pace.last + " ms"),
+                "cap " + g.pace.cap + ", last wave lost " + Pace.percent(g.pace.last),
                 "memory " + stats.usedMemory / 1024 + " of " + stats.totalMemory / 1024 + " K",
                 "battery -" + (_battery - stats.battery).format("%.1f") + "% in "
                     + (System.getTimer() - _since) / 60000 + " min"] as Array<String>;

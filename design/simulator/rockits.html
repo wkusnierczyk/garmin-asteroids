@@ -218,7 +218,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
         <dl class="stats">
           <div><dt>Frames</dt><dd id="st-fps">–</dd></div>
           <div><dt>Wave · speed</dt><dd id="st-wave">–</dd></div>
-          <div><dt>Wave cap · last 95th</dt><dd id="st-cap">–</dd></div>
+          <div><dt>Wave cap · lost %</dt><dd id="st-cap">–</dd></div>
           <div><dt>Ship speed</dt><dd id="st-v">–</dd></div>
           <div><dt>Glide per kick</dt><dd id="st-glide">–</dd></div>
           <div><dt>Bullets · rocks</dt><dd id="st-b">–</dd></div>
@@ -398,10 +398,11 @@ const SELF_ARM = 0.12;
 const SPEED_STEP = 0.1;
 const SPEED_CAP = ((SHIP_R + SIZES[2].r) / DT_CLAMP - VMAX - 0.03) / SIZES[2].v[1];
 // The waves (8.3, 8.4): min(wave, cap) large rocks, the cap from the watch's own frames. When a wave
-// ends, the 95th percentile of its frame intervals in play, in 5 ms buckets, over PACE_BOUND ms holds
-// the next wave to this one's count, over PACE_FAR (DT_CLAMP) one fewer, never below one; otherwise
-// the curve goes on. Fewer than PACE_FRAMES frames decide nothing. Per game.
-const WAVE_MAX = 8, PACE_BOUND = 90, PACE_FAR = 100, PACE_FRAMES = 20, PACE_STEP = 5, PACE_BUCKETS = 41;
+// ends, the share of its time the clamp lost, per mille (each frame's interval over DT_CLAMP, summed,
+// against the intervals, summed, from 5 ms buckets at their middles, the last over 200 ms at 200):
+// over PACE_HOLD holds the next wave to this one's count, over PACE_DROP one fewer, never below one;
+// otherwise the curve goes on. Fewer than PACE_FRAMES frames decide nothing. Per game.
+const WAVE_MAX = 8, PACE_CLAMP = Math.round(DT_CLAMP * 1000), PACE_HOLD = 20, PACE_DROP = 50, PACE_FRAMES = 20, PACE_STEP = 5, PACE_BUCKETS = 42;
 // Autopilot horizons
 const AIM_HORIZON = 2.5, ESCAPE_HORIZON = 0.9, ESCAPE_INTERVAL = 0.35;
 
@@ -595,6 +596,7 @@ function setSetting(key, val) {
     if (val === 'off') G.ast = [];
     else if (G.state === 'title') titleDemo();
     G.waveT = 0.5;
+    paceStart(0); // the wave cut short decides nothing (8.4)
   }
   if (key === 'steer') { T.keys = { l: false, r: false, f: false, b: false }; T.pad = null; levelTilt(); }
   // The level and fire buttons: the other, if it had the button, takes this one's (#69).
@@ -792,31 +794,35 @@ function spawnFromRim() {
   return makeAsteroid(0, x, y, dx / L * v, dy / L * v);
 }
 // ---------- the waves' cap (8.4) ----------
-function paceNextCap(cap, rocks, p95) {
-  if (p95 > PACE_FAR) return Math.max(1, rocks - 1);
-  if (p95 > PACE_BOUND) return rocks;
+function paceNextCap(cap, rocks, lost) {
+  if (lost > PACE_DROP) return Math.max(1, rocks - 1);
+  if (lost > PACE_HOLD) return rocks;
   return Math.max(cap, Math.min(rocks + 1, WAVE_MAX)); // the curve goes on, one more than this wave
 }
 function paceClear() { G.pace.counts.fill(0); G.pace.frames = 0; }
 function paceReset() { G.pace.cap = WAVE_MAX; G.pace.last = -1; G.pace.rocks = 0; paceClear(); }
 function paceStart(rocks) { G.pace.rocks = rocks; paceClear(); }
-// The time 95 % of the wave's frames stayed within, to the 5 ms above, or -1 with too few frames.
-function paceP95() {
+// The per mille of the wave's time the clamp lost, in whole numbers as on the watch, or -1 with too few frames.
+function paceLost() {
   const P = G.pace;
   if (P.frames < PACE_FRAMES) return -1;
-  const need = P.frames - Math.floor(P.frames / 20);
-  let seen = 0;
-  for (let b = 0; b < PACE_BUCKETS; b++) { seen += P.counts[b]; if (seen >= need) return b * PACE_STEP; }
-  return (PACE_BUCKETS - 1) * PACE_STEP;
+  let total = 0, over = 0;
+  for (let b = 1; b < PACE_BUCKETS; b++) {
+    const ms = b < PACE_BUCKETS - 1 ? b * PACE_STEP - 2 : (PACE_BUCKETS - 2) * PACE_STEP;
+    total += P.counts[b] * ms;
+    if (ms > PACE_CLAMP) over += P.counts[b] * (ms - PACE_CLAMP);
+  }
+  return total === 0 ? 0 : Math.floor(over * 1000 / total);
 }
+function pacePercent(perMille) { return perMille < 0 ? '–' : (perMille / 10).toFixed(1) + ' %'; }
 function paceEnd() {
   const P = G.pace;
   if (P.rocks === 0) return;
-  P.last = paceP95();
+  P.last = paceLost();
   if (P.last >= 0) {
     const was = P.cap;
     P.cap = paceNextCap(P.cap, P.rocks, P.last);
-    if (P.cap !== was) log('app', '', 'wave ' + G.wave + ': 95th percentile ' + P.last + ' ms, wave cap ' + was + ' → ' + P.cap);
+    if (P.cap !== was) log('app', '', 'wave ' + G.wave + ' lost ' + pacePercent(P.last) + ' to the clamp, wave cap ' + was + ' → ' + P.cap);
   }
   P.rocks = 0; paceClear();
 }
@@ -1650,7 +1656,7 @@ function telemetry() {
   const maxMs = dts.length ? Math.max(...dts.map(d => d[1])) * 1000 : 0;
   $('st-fps').textContent = frames.length + ' fps · max ' + maxMs.toFixed(0) + ' ms';
   $('st-wave').textContent = G.wave + ' · ×' + G.speedMul.toFixed(2) + (G.speedMul >= SPEED_CAP - 1e-9 ? ' cap' : '');
-  $('st-cap').textContent = G.pace.cap + ' rocks · ' + (G.pace.last < 0 ? '–' : G.pace.last + ' ms');
+  $('st-cap').textContent = G.pace.cap + ' rocks · ' + pacePercent(G.pace.last);
   const kick = S.thrust === 'kick';
   $('st-v').textContent = moving() ? Math.hypot(G.vx, G.vy).toFixed(2) + ' R/s' : 'fixed ship';
   const tau = TAU[S.drag];
