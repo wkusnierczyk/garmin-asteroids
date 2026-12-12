@@ -22,4 +22,6 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
   each turn left, turn right, thrust or fire. Tilt and tap: steering by tilt, fire by a tap, a button
   that levels tilt steering, taking the way the watch is held as level, and a button that fires; the
   other two buttons do nothing.
+- Premium: *Nose up*, what tipping the watch towards you does in tilt and tap mode: brake, the
+  default, or fire, as a held fire button does.
 - A development build with both editions, a switch between them, and instruments.

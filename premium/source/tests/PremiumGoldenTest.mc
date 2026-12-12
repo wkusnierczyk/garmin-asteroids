@@ -59,4 +59,9 @@ class PremiumGoldenTest {
         return play(5);
     }
 
+    (:test)
+    static function noseUpFires(logger as Test.Logger) as Boolean {
+        return play(6);
+    }
+
 }

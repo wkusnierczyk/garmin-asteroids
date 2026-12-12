@@ -63,6 +63,10 @@ SCENARIOS = {
          LITE_PLAY[:5] + [(120, RESTART, 0, 0), (160, HOLD, 6, 0)]),
         ('Auto-thrust without a shield', 12, 400, {'autoThrust': 'on', 'autoShoot': 'on'},
          'cfg.autoThrust = true; cfg.autoShoot = true;', [(60, TURN, 11, 0), (200, TURN, 9, 0)]),
+        ('Tilt with the nose up firing, no drag', 21, 300,
+         {'steer': 'tilt', 'noseUp': 'fire', 'drag': 'none', 'shield': 'perm'},
+         'cfg.tilt = true; cfg.noseFire = true; cfg.tau = 0.0; cfg.shield = Config.PERMANENT;',
+         [(10, TILT, 0, 18), (40, TILT, 12, -20), (90, HOLD, 4, 0), (140, TILT, 0, -12), (200, TILT, -10, 0)]),
     ]),
 }
 

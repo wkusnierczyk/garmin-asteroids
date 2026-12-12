@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.17 (two control modes, buttons with the layouts and tilt and tap with a level and a fire button; 1.16: a button action that levels tilt steering)  
+Version: 1.18 (a setting for what nose up does in tilt and tap mode, brake or fire; 1.17: two control modes, buttons with the layouts and tilt and tap with a level and a fire button)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -266,7 +266,7 @@ In Premium the player can change any button of any preset, on the phone and on t
 - **DOWN and BACK:** a turn keeps turning while held, fire autofires. A kick there is on the press: neither has a long press to tell it from. A long DOWN may be a player's Do Not Disturb hot key.
 - With thrust off, a kick does nothing.
 
-**Tilt and tap mode** (owner, 2026-12-12, #37) uses no layout: the ship turns by roll and thrusts by pitch alone (§11.1), and a tap on the screen fires. Of the four buttons, two have a job and the other two do nothing:
+**Tilt and tap mode** (owner, 2026-12-12, #37) uses no layout: the ship turns by roll and thrusts by pitch alone (§11.1), and a tap on the screen fires, as does pitching the nose up with *Nose up* set to fire (#38). Of the four buttons, two have a job and the other two do nothing:
 
 - The **level button**, START by default, takes the attitude the watch is in as tilt steering's neutral one (§11.1), on the press, and turns nothing. On UP, the long press that opens the menu levels as well, which is harmless. It was a layout action, *Level tilt*, from 1.16 (#31) until 1.17.
 - The **fire button**, DOWN by default, fires, with autofire as fire has on its button: none on UP.
@@ -336,7 +336,7 @@ The 1979 arcade game also had drag, so Arcade is the authentic default.
 
 ### 7.3 Integration
 
-Each frame, in order: rotation, autopilot (premium), tilt thrust or brake (premium), drag, position += v·dt, wrap with margin `SHIP_R`.
+Each frame, in order: rotation, autopilot (premium), tilt thrust, brake or fire (premium), drag, position += v·dt, wrap with margin `SHIP_R`.
 
 When thrust is off and steering is by buttons, the ship stays fixed at the centre with zero velocity.
 
@@ -497,11 +497,12 @@ band(v, dz, full) = 0 if |v| ≤ dz, else sign(v) · min(1, (|v| − dz)/(full �
 
 turn rate   = band(roll, 4°, 22°)  · N/1.6 steps/s       (accumulated; heading stays quantized)
 pitch down  = band(pitch, 5°, 22°) > 0 → v += 0.55 · p · dir · dt
-pitch up    = band(pitch, 5°, 22°) < 0 → |v| ← max(0, |v| − 0.9 · |p| · dt), direction kept
+pitch up    = band(pitch, 5°, 22°) < 0 → brake: |v| ← max(0, |v| − 0.9 · |p| · dt), direction kept
+                                        fire:  fire(AUTOFIRE) every frame, as a held fire button
 ```
 
 - Roll sets a turn rate, not a heading. The heading stays on the step table, so aiming matches button mode, and the deadzone stops sensor noise from making the ship creep.
-- Pitch-up brakes towards zero and stops there, so the ship can come to a full stop. This solves the inexact-stop problem of quantized kicks.
+- What pitch up does is the *Nose up* setting, `noseUp` (owner, 2026-12-12, #38). **Brake**, the default: pitch up brakes towards zero and stops there, so the ship can come to a full stop. This solves the inexact-stop problem of quantized kicks. **Fire**: pitch up past the dead zone fires as a held fire button does (§6.4), the first shot at once (or as soon as `AUTOFIRE` = 0.22 s has passed since the last shot of any kind: one gate holds held fire, the tap, the autopilot and the nose) and then every 0.22 s while it is held, within the bullet limit; the depth of the pitch does not matter. There is no brake then, and the ship slows by drag alone, as with buttons. Pitch down thrusts in both.
 - Sensor values pass a low-pass filter with τ = 0.12 s.
 - The flame's width scales with thrust (§15.2).
 - In tilt and tap mode no button turns or thrusts: the level button levels, the fire button and a tap fire, and the other two buttons do nothing (§6.2, #37).
@@ -511,7 +512,7 @@ pitch up    = band(pitch, 5°, 22°) < 0 → |v| ← max(0, |v| − 0.9 · |p| �
 
 - Register the accelerometer listener when a game starts and unregister it on pause, game over and exit.
 - **The listener is too slow to steer by.** Its `:period` is in whole seconds, 1 at least, so it hands over a second of samples at a time (the SDK's `Sensor.registerSensorDataListener`). Shake detection uses it; tilt polls `Sensor.getInfo().accel` in every frame. The listener stays registered for tilt too, since some devices leave the accelerometer off without one. How often `getInfo()` has a new sample is a question for M0: if it is much below 20 Hz, tilt steering needs rethinking.
-- Derive roll and pitch from the gravity vector, each against the other two axes so that neither depends on which way z points: roll = atan2(a_x, √(a_y² + a_z²)), pitch = atan2(a_y, √(a_x² + a_z²)). The watch's x runs across the face and grows as 3 o'clock goes down; y runs along it. The textbook roll = atan2(a_y, a_z), pitch = atan2(−a_x, …) that the design first took turned the ship on pitch and thrust on a right roll (owner's `epix2pro47mm`, firmware 28.08, Connect IQ 6.0.4, 2026-12-12 *(proved)*; #30). So tilting right (3 o'clock down) turns right, and tipping 12 o'clock away from you thrusts, toward you brakes. That y grows as 12 o'clock goes down follows from right-handed axes with z out of the face, whether the sensor reports gravity or the force against it; **the watch is to confirm it.** Taken this way, an angle folds back past a vertical face: from a neutral attitude with the face steeper than about 70°, braking past vertical would fade. The viewing angle keeps play far from that (next bullet).
+- Derive roll and pitch from the gravity vector, each against the other two axes so that neither depends on which way z points: roll = atan2(a_x, √(a_y² + a_z²)), pitch = atan2(a_y, √(a_x² + a_z²)). The watch's x runs across the face and grows as 3 o'clock goes down; y runs along it. The textbook roll = atan2(a_y, a_z), pitch = atan2(−a_x, …) that the design first took turned the ship on pitch and thrust on a right roll (owner's `epix2pro47mm`, firmware 28.08, Connect IQ 6.0.4, 2026-12-12 *(proved)*; #30). So tilting right (3 o'clock down) turns right, and tipping 12 o'clock away from you thrusts, toward you brakes or fires (*Nose up*, §11.1). That y grows as 12 o'clock goes down follows from right-handed axes with z out of the face, whether the sensor reports gravity or the force against it; **the watch is to confirm it.** Taken this way, an angle folds back past a vertical face: from a neutral attitude with the face steeper than about 70°, braking past vertical would fade. The viewing angle keeps play far from that (next bullet).
 - Viewing angle limits useful tilt. Full effect at 22° keeps the screen readable.
 
 ## 12. Shake to restart
@@ -695,6 +696,7 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 | cReset | keep, reset | keep | resets layout C to its default; back to keep once done; the phone's only |
 | tiltLevel | UP, START, DOWN, BACK | START | steer = tilt and tap; never the fire button's |
 | tiltFire | UP, START, DOWN, BACK | DOWN | steer = tilt and tap; hold for autofire, not on UP |
+| noseUp | brake, fire | brake | steer = tilt and tap; what pitching the nose up does (§11.1) |
 | thrust | off, kick | kick | |
 | kickTiming | release, press | release | thrust = kick; the kick on UP |
 | headings | 16, 32, 64 | 32 | |
@@ -737,13 +739,14 @@ The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*)
       UP, START, DOWN, BACK: Turn left | Turn right | Thrust | Fire
       Reset to defaults              (one press)
   Tilt and tap ▸                     (in tilt and tap mode, in the same place)
+    Nose up: Brake | Fire
     Level button: UP | START | DOWN | BACK
     Fire button: UP | START | DOWN | BACK
   the other settings, then About
   ```
 
-  The mode's submenu row follows *Control mode* at once and stays in its place, so no other row moves. *Customise layout* names the current layout and opens its buttons. *Reset to defaults* puts that layout's four buttons back to their defaults at once. The level and fire buttons each leave out the other's button from their choices. In a submenu a row's name is short (*UP*, *Level button*); the phone's say whose they are (*Layout A: UP*, *Tilt: level button*). Lite shows the same tree, its rows locked and *Reset to defaults* marked *Premium*, in buttons mode with layout A.
-- The phone's settings are a flat list that cannot hide rows or follow the current layout, so it has every row of §16.1, in its order: control mode, layout, each layout's buttons with its reset, the level and fire buttons, then the rest. Where a setting cannot act, a layout's *reset* is a list the player sets to *reset*: the game applies it when it reads the settings, and sets it back to *keep*. The watch shows no reset rows; it has *Reset to defaults*.
+  The mode's submenu row follows *Control mode* at once and stays in its place, so no other row moves. *Customise layout* names the current layout and opens its buttons. *Reset to defaults* puts that layout's four buttons back to their defaults at once. The level and fire buttons each leave out the other's button from their choices. In a submenu a row's name is short (*UP*, *Nose up*, *Level button*); the phone's say whose they are (*Layout A: UP*, *Tilt: nose up*, *Tilt: level button*). Lite shows the same tree, its rows locked and *Reset to defaults* marked *Premium*, in buttons mode with layout A.
+- The phone's settings are a flat list that cannot hide rows or follow the current layout, so it has every row of §16.1, in its order: control mode, layout, each layout's buttons with its reset, the level and fire buttons, nose up, then the rest. Where a setting cannot act, a layout's *reset* is a list the player sets to *reset*: the game applies it when it reads the settings, and sets it back to *keep*. The watch shows no reset rows; it has *Reset to defaults*.
 - Many rows: group them under submenus that match §10 to §13 (Controls, Weapons, Assists, Shield, World) if the flat list is too long on the watch. Decide at the first sideload.
 
 ### 16.4 About
@@ -1032,7 +1035,8 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 | Pitch deadzone, full | 5°, 22° |
 | Turn period at full roll | 1.6 s |
 | Thrust at full pitch down | 0.55 R/s² |
-| Brake at full pitch up | 0.9 R/s² |
+| Brake at full pitch up | 0.9 R/s² (*Nose up* brake) |
+| Fire while pitched up | every 0.22 s, `AUTOFIRE` (*Nose up* fire) |
 | Filter τ | 0.12 |
 
 ### A.9 Lite fixed values

@@ -200,7 +200,11 @@ class Motion extends NoMotion {
             g.vy += THRUST * p * g.headings.dy[g.h] * dt;
             return p;
         }
-        if (p < 0.0) {
+        if (p < 0.0 && g.cfg.noseFire) {
+            // Nose up fires instead, as a held fire button does: the first shot at once, then at
+            // the autofire rate; the ship slows by drag alone.
+            g.fire(Game.AUTOFIRE);
+        } else if (p < 0.0) {
             // Braking shrinks the speed toward zero and stops there.
             var speed = Math.sqrt(g.vx * g.vx + g.vy * g.vy).toFloat();
             if (speed > 0.0) {

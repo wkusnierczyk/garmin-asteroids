@@ -27,12 +27,13 @@ play: layout A's autofire needs a long DOWN that does nothing else, and layout C
 touch screen is off during a game, except with Premium's tilt steering, which fires by a tap.
 
 Premium has a second control mode, *Tilt and tap*: tilt the watch to turn, tip it away from you to
-thrust and towards you to brake, and tap the screen to fire. The layout is not used then. One button
+thrust and towards you to brake, and tap the screen to fire. *Nose up* can make tipping it towards
+you fire instead, as a held fire button does, with no brake. The layout is not used then. One button
 levels, START unless you choose another: a press takes the way you hold the watch now as level, so
 that the ship keeps still there. One button fires, DOWN unless you choose another; hold it to keep
 firing, except on UP. The other two do nothing, though a long UP still opens the menu. On the watch,
 *Settings*, *Control mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has
-that mode's buttons.
+that mode's settings.
 
 ## Editions
 

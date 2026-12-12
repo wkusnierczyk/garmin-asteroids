@@ -25,6 +25,7 @@ class PremiumConfigTest {
             var on = v == 1;
             Test.assertEqual(with("layout", v).layout, on ? Config.LAYOUT_B : Config.LAYOUT_A);
             Test.assertEqual(with("steer", v).tilt, on);
+            Test.assertEqual(with("noseUp", v).noseFire, on);
             Test.assertEqual(with("thrust", v).thrust, on);
             Test.assertEqual(with("kickTiming", v).kickOnPress, on);
             Test.assertEqual(with("shake", v).shake, on);

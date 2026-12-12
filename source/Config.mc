@@ -26,6 +26,8 @@ class Config {
     // Tilt and tap mode's buttons, UP, START, DOWN or BACK as 0 to 3; never the same one.
     var tiltLevel as Number = 1;
     var tiltFire as Number = 2;
+    // In tilt and tap mode, pitching the nose up fires at the autofire rate rather than brakes (11.1).
+    var noseFire as Boolean = false;
     // The kick is on, on whichever button the layout gives it (7.1, 6.2).
     var thrust as Boolean = true;
     // It kicks on the press, undone if the press opens the menu, rather than on a short release.

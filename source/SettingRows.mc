@@ -27,6 +27,7 @@ module SettingRows {
         "cReset",
         "tiltLevel",
         "tiltFire",
+        "noseUp",
         "thrust",
         "kickTiming",
         "headings",
@@ -45,7 +46,7 @@ module SettingRows {
         "drag"
     ] as Array<String>;
 
-    const DEFAULTS = [0, 0, 0, 1, 3, 2, 0, 2, 1, 0, 3, 0, 2, 3, 0, 1, 0, 1, 2, 1, 0, 1, 1, 2, 0, 0, 0, 0, 2, 1, 1, 0, 1, 1, 2] as Array<Number>;
+    const DEFAULTS = [0, 0, 0, 1, 3, 2, 0, 2, 1, 0, 3, 0, 2, 3, 0, 1, 0, 1, 2, 0, 1, 0, 1, 1, 2, 0, 0, 0, 0, 2, 1, 1, 0, 1, 1, 2] as Array<Number>;
 
     function indexOf(key as String) as Number {
         return KEYS.indexOf(key);
@@ -77,22 +78,23 @@ module SettingRows {
             case 16: return Rez.Strings.SettingCReset;
             case 17: return Rez.Strings.SettingTiltLevel;
             case 18: return Rez.Strings.SettingTiltFire;
-            case 19: return Rez.Strings.SettingThrust;
-            case 20: return Rez.Strings.SettingKickTiming;
-            case 21: return Rez.Strings.SettingHeadings;
-            case 22: return Rez.Strings.SettingShake;
-            case 23: return Rez.Strings.SettingRange;
-            case 24: return Rez.Strings.SettingSelfShoot;
-            case 25: return Rez.Strings.SettingAutoShoot;
-            case 26: return Rez.Strings.SettingAutoRotate;
-            case 27: return Rez.Strings.SettingAutoThrust;
-            case 28: return Rez.Strings.SettingShield;
-            case 29: return Rez.Strings.SettingRecharge;
-            case 30: return Rez.Strings.SettingBounce;
-            case 31: return Rez.Strings.SettingAsteroids;
-            case 32: return Rez.Strings.SettingAstHits;
-            case 33: return Rez.Strings.SettingDifficulty;
-            case 34: return Rez.Strings.SettingDrag;
+            case 19: return Rez.Strings.SettingNoseUp;
+            case 20: return Rez.Strings.SettingThrust;
+            case 21: return Rez.Strings.SettingKickTiming;
+            case 22: return Rez.Strings.SettingHeadings;
+            case 23: return Rez.Strings.SettingShake;
+            case 24: return Rez.Strings.SettingRange;
+            case 25: return Rez.Strings.SettingSelfShoot;
+            case 26: return Rez.Strings.SettingAutoShoot;
+            case 27: return Rez.Strings.SettingAutoRotate;
+            case 28: return Rez.Strings.SettingAutoThrust;
+            case 29: return Rez.Strings.SettingShield;
+            case 30: return Rez.Strings.SettingRecharge;
+            case 31: return Rez.Strings.SettingBounce;
+            case 32: return Rez.Strings.SettingAsteroids;
+            case 33: return Rez.Strings.SettingAstHits;
+            case 34: return Rez.Strings.SettingDifficulty;
+            case 35: return Rez.Strings.SettingDrag;
             default: return Rez.Strings.MenuSettings;
         }
     }
@@ -137,38 +139,40 @@ module SettingRows {
             case 17: return [Rez.Strings.ButtonUp, Rez.Strings.ButtonStart, Rez.Strings.ButtonDown, Rez.Strings.ButtonBack] as Array<ResourceId>;
             // tiltFire
             case 18: return [Rez.Strings.ButtonUp, Rez.Strings.ButtonStart, Rez.Strings.ButtonDown, Rez.Strings.ButtonBack] as Array<ResourceId>;
+            // noseUp
+            case 19: return [Rez.Strings.NoseUpBrake, Rez.Strings.ActionFire] as Array<ResourceId>;
             // thrust
-            case 19: return [Rez.Strings.ValueOff, Rez.Strings.ThrustKickOnTap] as Array<ResourceId>;
+            case 20: return [Rez.Strings.ValueOff, Rez.Strings.ThrustKickOnTap] as Array<ResourceId>;
             // kickTiming
-            case 20: return [Rez.Strings.KickTimingOnShortRelease, Rez.Strings.KickTimingOnPress] as Array<ResourceId>;
+            case 21: return [Rez.Strings.KickTimingOnShortRelease, Rez.Strings.KickTimingOnPress] as Array<ResourceId>;
             // headings
-            case 21: return [Rez.Strings.Headings16, Rez.Strings.Headings32, Rez.Strings.Headings64] as Array<ResourceId>;
+            case 22: return [Rez.Strings.Headings16, Rez.Strings.Headings32, Rez.Strings.Headings64] as Array<ResourceId>;
             // shake
-            case 22: return [Rez.Strings.ValueOff, Rez.Strings.ValueOn] as Array<ResourceId>;
+            case 23: return [Rez.Strings.ValueOff, Rez.Strings.ValueOn] as Array<ResourceId>;
             // range
-            case 23: return [Rez.Strings.RangeHalfR, Rez.Strings.Range1R, Rez.Strings.RangeOneandhalfR, Rez.Strings.Range2R] as Array<ResourceId>;
+            case 24: return [Rez.Strings.RangeHalfR, Rez.Strings.Range1R, Rez.Strings.RangeOneandhalfR, Rez.Strings.Range2R] as Array<ResourceId>;
             // selfShoot
-            case 24: return [Rez.Strings.ValueOff, Rez.Strings.ValueOn] as Array<ResourceId>;
-            // autoShoot
             case 25: return [Rez.Strings.ValueOff, Rez.Strings.ValueOn] as Array<ResourceId>;
-            // autoRotate
+            // autoShoot
             case 26: return [Rez.Strings.ValueOff, Rez.Strings.ValueOn] as Array<ResourceId>;
-            // autoThrust
+            // autoRotate
             case 27: return [Rez.Strings.ValueOff, Rez.Strings.ValueOn] as Array<ResourceId>;
+            // autoThrust
+            case 28: return [Rez.Strings.ValueOff, Rez.Strings.ValueOn] as Array<ResourceId>;
             // shield
-            case 28: return [Rez.Strings.ValueOff, Rez.Strings.Shield1S, Rez.Strings.Shield2S, Rez.Strings.ShieldPermanent] as Array<ResourceId>;
+            case 29: return [Rez.Strings.ValueOff, Rez.Strings.Shield1S, Rez.Strings.Shield2S, Rez.Strings.ShieldPermanent] as Array<ResourceId>;
             // recharge
-            case 29: return [Rez.Strings.Recharge2S, Rez.Strings.Recharge4S, Rez.Strings.Recharge8S] as Array<ResourceId>;
+            case 30: return [Rez.Strings.Recharge2S, Rez.Strings.Recharge4S, Rez.Strings.Recharge8S] as Array<ResourceId>;
             // bounce
-            case 30: return [Rez.Strings.BounceRigidShip, Rez.Strings.BounceByMass] as Array<ResourceId>;
+            case 31: return [Rez.Strings.BounceRigidShip, Rez.Strings.BounceByMass] as Array<ResourceId>;
             // asteroids
-            case 31: return [Rez.Strings.ValueOn, Rez.Strings.ValueOff] as Array<ResourceId>;
+            case 32: return [Rez.Strings.ValueOn, Rez.Strings.ValueOff] as Array<ResourceId>;
             // astHits
-            case 32: return [Rez.Strings.AstHitsPassThrough, Rez.Strings.AstHitsBounce, Rez.Strings.AstHitsSplit] as Array<ResourceId>;
+            case 33: return [Rez.Strings.AstHitsPassThrough, Rez.Strings.AstHitsBounce, Rez.Strings.AstHitsSplit] as Array<ResourceId>;
             // difficulty
-            case 33: return [Rez.Strings.DifficultyMoreRocks, Rez.Strings.DifficultyMoreAndFaster] as Array<ResourceId>;
+            case 34: return [Rez.Strings.DifficultyMoreRocks, Rez.Strings.DifficultyMoreAndFaster] as Array<ResourceId>;
             // drag
-            case 34: return [Rez.Strings.DragNone, Rez.Strings.DragLight, Rez.Strings.DragArcade] as Array<ResourceId>;
+            case 35: return [Rez.Strings.DragNone, Rez.Strings.DragLight, Rez.Strings.DragArcade] as Array<ResourceId>;
             default: return [] as Array<ResourceId>;
         }
     }

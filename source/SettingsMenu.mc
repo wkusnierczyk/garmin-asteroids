@@ -13,7 +13,7 @@ import Toybox.WatchUi;
 //   Control mode
 //   Buttons ▸ (in buttons mode) or Tilt and tap ▸ (in tilt and tap mode), in the same place
 //     Buttons: Button layout, Customise layout <current> ▸ (UP, START, DOWN, BACK, Reset to defaults)
-//     Tilt and tap: Level button, Fire button
+//     Tilt and tap: Nose up, Level button, Fire button
 //   the other settings, About
 module SettingsMenu {
 
@@ -77,6 +77,9 @@ module SettingsMenu {
     // the phone's.
     function nameOf(row as Number) as String or ResourceId {
         var key = SettingRows.KEYS[row];
+        if (key.equals("noseUp")) {
+            return Rez.Strings.MenuNoseUp;
+        }
         if (key.equals("tiltLevel")) {
             return Rez.Strings.MenuLevelButton;
         }
@@ -140,7 +143,8 @@ module SettingsMenu {
     // Whether a setting's row is in one of the controls' submenus rather than the main list. The
     // layouts' resets are in none: the watch has Reset to defaults instead, the phone the rows.
     function inSubmenu(key as String) as Boolean {
-        return key.equals("layout") || key.equals("tiltLevel") || key.equals("tiltFire") || inLayout(key);
+        return key.equals("layout") || key.equals("noseUp") || key.equals("tiltLevel") || key.equals("tiltFire")
+            || inLayout(key);
     }
 
     // The main list: Control mode, the mode's submenu, the other settings, About.
@@ -160,10 +164,11 @@ module SettingsMenu {
     }
 
     // The control mode's submenu: in buttons mode the layout and its customising, in tilt and tap
-    // mode the level and fire buttons.
+    // mode what nose up does and the level and fire buttons.
     function modeItems(premium as Boolean) as Array<Number> {
         if (tiltMode(premium)) {
-            return [SettingRows.indexOf("tiltLevel"), SettingRows.indexOf("tiltFire")] as Array<Number>;
+            return [SettingRows.indexOf("noseUp"), SettingRows.indexOf("tiltLevel"), SettingRows.indexOf("tiltFire")]
+                as Array<Number>;
         }
         return [SettingRows.indexOf("layout"), CUSTOMISE] as Array<Number>;
     }

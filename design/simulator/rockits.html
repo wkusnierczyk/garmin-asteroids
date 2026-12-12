@@ -190,7 +190,7 @@ kbd { font-family: var(--font-mono); font-size: 12px; padding: 1px 5px; border: 
       <div class="tiltbox" id="tiltbox" hidden>
         <div class="tiltpad" id="tiltpad" role="slider" aria-label="Wrist tilt" tabindex="-1">
           <div class="ax ax-x"></div><div class="ax ax-y"></div><div class="dz"></div>
-          <span class="tl t-top">pitch up · brake</span>
+          <span class="tl t-top" id="tilt-up">pitch up · brake</span>
           <span class="tl t-bot">pitch down · thrust</span>
           <span class="tl t-l">roll ↺</span>
           <span class="tl t-r">roll ↻</span>
@@ -255,7 +255,7 @@ const CHOICES = [['ROT_L', 'Turn ↺'], ['ROT_R', 'Turn ↻'], ['KICK', 'Thrust'
 // The level button the phone's settings fall back to when they give it the fire button's (#37).
 const LEVEL_FALLBACK = ['START', 'DOWN', 'UP', 'BACK'];
 function presetKey(layout, btn) { return layout.toLowerCase() + PRESET_BUTTONS[btn]; }
-const DEFAULTS = { steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
+const DEFAULTS = { steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', noseUp: 'brake', thrust: 'kick', kickTiming: 'release', fwUp: 'raw', drag: 'arcade', headings: '32', display: 'amoled', jitter: 'off', hitboxes: 'off', asteroids: 'on', shield: '2', recharge: '4', bounce: 'mass',
   range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off', difficulty: 'speed', shake: 'on', astHits: 'bounce' };
 for (const [L, p] of Object.entries(PRESETS)) {
   for (const b of Object.keys(p)) DEFAULTS[presetKey(L, b)] = p[b];
@@ -269,11 +269,12 @@ for (const L of Object.keys(PRESETS)) for (const b of Object.keys(PRESET_BUTTONS
   if (!CHOICES.some(([v]) => v === S[presetKey(L, b)])) S[presetKey(L, b)] = PRESETS[L][b];
 }
 for (const k of ['tiltLevel', 'tiltFire']) if (!PRESET_BUTTONS[S[k]]) S[k] = DEFAULTS[k];
+if (S.noseUp !== 'brake' && S.noseUp !== 'fire') S.noseUp = DEFAULTS.noseUp;
 function levelBesides(fire) { return LEVEL_FALLBACK.find(b => b !== fire); }
 if (S.tiltLevel === S.tiltFire) S.tiltLevel = levelBesides(S.tiltFire);
 // Lite build: fixed values, no settings. Keys not listed here are simulator knobs, not game settings.
 const LITE = {
-  steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
+  steer: 'buttons', layout: 'A', tiltLevel: 'START', tiltFire: 'DOWN', noseUp: 'brake', thrust: 'kick', kickTiming: 'release', headings: '32', shake: 'off',
   range: '1.5', selfShoot: 'off', autoShoot: 'off', autoRotate: 'off', autoThrust: 'off',
   shield: 'off', recharge: '4', bounce: 'mass',
   asteroids: 'on', astHits: 'pass', difficulty: 'speed', drag: 'arcade',
@@ -303,7 +304,8 @@ const SCHEMA = [
     { key: L.toLowerCase() + 'Reset', label: L + ': reset', opts: [['keep', 'Keep'], ['reset', 'Reset']], needs: 'buttons' },
   ]),
 
-  { group: 'Tilt and tap', hint: 'Control mode Tilt and tap uses no layout: roll turns, pitch thrusts and brakes, a tap fires. The level button takes the attitude the wrist is in, on the press, as level; the fire button fires, and autofires held unless it is UP. The other two buttons do nothing, but a long UP still opens the menu. The two are never the same button.' },
+  { group: 'Tilt and tap', hint: 'Control mode Tilt and tap uses no layout: roll turns, pitch down thrusts, a tap fires. Nose up brakes, or with Fire fires as a held fire button does, the first shot at once and then every 0.22 s, with no brake. The level button takes the attitude the wrist is in, on the press, as level; the fire button fires, and autofires held unless it is UP. The other two buttons do nothing, but a long UP still opens the menu. The two are never the same button.' },
+  { key: 'noseUp', label: 'Nose up', opts: [['brake', 'Brake'], ['fire', 'Fire']], needs: 'tilt' },
   { key: 'tiltLevel', label: 'Level button', opts: [['UP', 'UP'], ['START', 'START'], ['DOWN', 'DOWN'], ['BACK', 'BACK']], needs: 'tilt' },
   { key: 'tiltFire', label: 'Fire button', opts: [['UP', 'UP'], ['START', 'START'], ['DOWN', 'DOWN'], ['BACK', 'BACK']], needs: 'tilt' },
 
@@ -499,6 +501,7 @@ function refreshSettingsUI() {
     ? 'Lite has no settings: layout A, kick thrust, arcade drag, faster waves, rocks pass through each other, no shield, assists, tilt or shake. Device knobs stay open for testing.'
     : 'Premium unlocks every setting below. Your choices are kept while you try Lite.';
   document.getElementById('tiltbox').hidden = S.steer !== 'tilt';
+  document.getElementById('tilt-up').textContent = 'pitch up · ' + (S.noseUp === 'fire' ? 'fire' : 'brake');
   for (const f of SCHEMA) {
     if (!f.key) continue;
     const off = (tier === 'lite' && !f.sim) || (f.needs === 'buttons' && S.steer === 'tilt') || (f.needs === 'tilt' && S.steer !== 'tilt') || (f.needs === 'kick' && S.thrust !== 'kick') || (f.needs === 'move' && !moving()) || (f.needs === 'timed' && !timedShield()) || (f.needs === 'shield' && S.shield === 'off') || (f.needs === 'ast' && S.asteroids === 'off');
@@ -615,7 +618,7 @@ function renderBindings() {
     l.lastChild.textContent = act;
   }
   document.getElementById('keyhint').textContent = S.steer === 'tilt'
-    ? 'Tilt and tap mode, while playing: ← → roll the wrist, ↑ pitches down for thrust, ↓ pitches up to brake, Space or a click on the screen is a tap that fires. ' + S.tiltLevel + ' levels and ' + S.tiltFire + ' fires; the other two buttons do nothing. In menus and on the title screen the arrows press buttons again.'
+    ? 'Tilt and tap mode, while playing: ← → roll the wrist, ↑ pitches down for thrust, ↓ pitches up to ' + (S.noseUp === 'fire' ? 'fire' : 'brake') + ', Space or a click on the screen is a tap that fires. ' + S.tiltLevel + ' levels and ' + S.tiltFire + ' fires; the other two buttons do nothing. In menus and on the title screen the arrows press buttons again.'
     : 'Arrow keys and Space are bound to actions. Switching the layout moves them to other buttons, as the key column shows.';
   placeLabels();
 }
@@ -1177,6 +1180,9 @@ function update(dt) {
         const a = heading();
         G.vx += TILT.ACC * p * Math.sin(a) * dt; G.vy -= TILT.ACC * p * Math.cos(a) * dt;
         G.thrust = p;
+      } else if (p < 0 && S.noseUp === 'fire') {
+        // pitch up with Nose up at fire: as a held fire button, no brake (#38)
+        tryFire(true);
       } else if (p < 0) {
         // pitch up: brake shrinks |v| towards zero and stops there, so the ship can come to a full stop
         const sp = Math.hypot(G.vx, G.vy);

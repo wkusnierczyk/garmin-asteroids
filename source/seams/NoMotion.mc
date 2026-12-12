@@ -29,7 +29,8 @@ class NoMotion {
         return 0.0;
     }
 
-    // Thrusts or brakes the ship by the pitch. Returns the thrust, 0 to 1, for the flame.
+    // Thrusts the ship by the pitch, or brakes it or fires by the nose up (11.1). Returns the
+    // thrust, 0 to 1, for the flame.
     function drive(g as Game, dt as Float) as Float {
         return 0.0;
     }
