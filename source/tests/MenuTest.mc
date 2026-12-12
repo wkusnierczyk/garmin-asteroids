@@ -31,8 +31,11 @@ class MenuTest {
             SettingsMenu.step(SettingRows.KEYS[row]);
             Test.assertEqual(SettingsMenu.tried != null, Edition.isPremium());
             // All the way round, so that the test leaves the settings as they were.
-            for (var i = 0; i < 9 && SettingsMenu.valueOf(row, true) != was && Edition.isPremium(); i++) {
-                SettingsMenu.step(SettingRows.KEYS[row]);
+            if (Edition.isPremium()) {
+                for (var i = 0; i < 9 && SettingsMenu.valueOf(row, true) != was; i++) {
+                    SettingsMenu.step(SettingRows.KEYS[row]);
+                }
+                Check.equal(SettingsMenu.valueOf(row, true), was, SettingRows.KEYS[row] + " back as it was");
             }
         }
         return true;

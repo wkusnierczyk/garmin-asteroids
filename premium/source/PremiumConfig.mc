@@ -11,10 +11,24 @@ class PremiumConfig extends Config {
     static const SHIELDS = [0, 1, 2, Config.PERMANENT] as Array<Number>;
     static const RECHARGES = [2, 4, 8] as Array<Number>;
     static const DRAGS = [0.0, 4.0, 1.5] as Array<Float>;
+    // In tilt and tap mode, the button the level button falls back to when the phone gave it the
+    // fire button's: the first of START, DOWN, UP and BACK that fire does not have (#37).
+    static const LEVEL_FALLBACK = [1, 2, 0, 3] as Array<Number>;
+
+    // The level button for a fire button, when the two would be the same.
+    static function levelBesides(fire as Number) as Number {
+        for (var i = 0; i < LEVEL_FALLBACK.size(); i++) {
+            if (LEVEL_FALLBACK[i] != fire) {
+                return LEVEL_FALLBACK[i];
+            }
+        }
+        return LEVEL_FALLBACK[0];
+    }
 
     function initialize() {
         Config.initialize();
-        tilt = read("steer", 2) == 1;
+        // Never without the accelerometer: tilt mode has no button that turns (11.2).
+        tilt = Edition.hasAccelerometer() && read("steer", 2) == 1;
         layout = read("layout", 3);
         // A reset set on the phone is applied here, and set back to keep (16.3).
         for (var l = 0; l < Layouts.PREFIXES.size(); l++) {
@@ -30,7 +44,7 @@ class PremiumConfig extends Config {
         tiltFire = read("tiltFire", 4);
         tiltLevel = read("tiltLevel", 4);
         if (tiltLevel == tiltFire) {
-            tiltLevel = Layouts.levelBesides(tiltFire);
+            tiltLevel = levelBesides(tiltFire);
             try {
                 Properties.setValue("tiltLevel", tiltLevel);
             } catch (e) {

@@ -23,10 +23,6 @@ module Layouts {
         [2, 3, 0, 1]
     ] as Array<Array<Number>>;
 
-    // In tilt and tap mode, the button the level button falls back to when the phone gave it the
-    // fire button's: the first of START, DOWN, UP and BACK that fire does not have (#37).
-    const LEVEL_FALLBACK = [1, 2, 0, 3] as Array<Number>;
-
     // The action of a button's choice.
     function actionOf(choice as Number) as Number {
         return CHOICES[choice];
@@ -40,16 +36,6 @@ module Layouts {
             actions[i] = actionOf(choices[i]);
         }
         return actions;
-    }
-
-    // The level button for a fire button, when the two would be the same.
-    function levelBesides(fire as Number) as Number {
-        for (var i = 0; i < LEVEL_FALLBACK.size(); i++) {
-            if (LEVEL_FALLBACK[i] != fire) {
-                return LEVEL_FALLBACK[i];
-            }
-        }
-        return LEVEL_FALLBACK[0];
     }
 
     // Puts a preset's buttons back to its default, and its reset back to keep. Premium's

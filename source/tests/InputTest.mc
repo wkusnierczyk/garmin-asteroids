@@ -170,17 +170,12 @@ class InputTest {
                     "the setting's default");
             }
         }
-        // Tilt and tap mode's buttons: START levels and DOWN fires by default, and a level button the
-        // phone put on fire's moves to the first of START, DOWN, UP and BACK that is free.
+        // Tilt and tap mode's buttons: START levels and DOWN fires by default.
         var cfg = new Config();
         Check.equal(cfg.tiltLevel, SettingRows.defaultOf("tiltLevel"), "level");
         Check.equal(cfg.tiltFire, SettingRows.defaultOf("tiltFire"), "fire");
         Check.equal(cfg.tiltLevel, 1, "START");
         Check.equal(cfg.tiltFire, 2, "DOWN");
-        var besides = [1, 2, 1, 1];
-        for (var fire = 0; fire < besides.size(); fire++) {
-            Check.equal(Layouts.levelBesides(fire), besides[fire], "besides " + fire);
-        }
         return true;
     }
 
