@@ -217,6 +217,7 @@ class MenuTest {
         } finally {
             SettingsMenu.open = null;
             game.best = was[0];
+            game.discounted = false;
             HighScore.save(was[1]);
         }
         return true;

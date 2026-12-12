@@ -167,22 +167,25 @@ class GameTest {
     (:test)
     static function aResetTakesTheGameInProgressWithIt(logger as Test.Logger) as Boolean {
         var was = HighScore.load();
-        var g = Check.emptyGame(new Config());
-        g.best = 100;
-        g.score = 90;
-        g.resetBest();
-        Check.equal(g.best, 0, "reset");
-        Check.equal(HighScore.load(), 0, "stored");
-        g.keepBest();
-        Check.equal(g.best, 0, "left");
-        g.newGame();
-        Check.equal(g.best, 0, "restarted");
-        Check.equal(HighScore.load(), 0, "still stored");
-        g.score = 50;
-        g.newGame();
-        Check.equal(g.best, 50, "the next game");
-        Check.equal(HighScore.load(), 50, "stored again");
-        HighScore.save(was);
+        try {
+            var g = Check.emptyGame(new Config());
+            g.best = 100;
+            g.score = 90;
+            g.resetBest();
+            Check.equal(g.best, 0, "reset");
+            Check.equal(HighScore.load(), 0, "stored");
+            g.keepBest();
+            Check.equal(g.best, 0, "left");
+            g.newGame();
+            Check.equal(g.best, 0, "restarted");
+            Check.equal(HighScore.load(), 0, "still stored");
+            g.score = 50;
+            g.newGame();
+            Check.equal(g.best, 50, "the next game");
+            Check.equal(HighScore.load(), 50, "stored again");
+        } finally {
+            HighScore.save(was);
+        }
         return true;
     }
 

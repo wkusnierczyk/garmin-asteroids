@@ -43,7 +43,7 @@ class Game {
     var score as Number = 0;
     var best as Number = 0;
     // Whether the game being played has no claim to the best score: the best was reset during it.
-    private var _discounted as Boolean = false;
+    var discounted as Boolean = false;
     var lives as Number = LIVES;
     var wave as Number = 0;
     var waveScore as Number = 0;
@@ -160,7 +160,7 @@ class Game {
     function newGame() as Void {
         // The game this one replaces may have been a record.
         keepBest();
-        _discounted = false;
+        discounted = false;
         w.clear();
         score = 0;
         waveScore = 0;
@@ -184,7 +184,7 @@ class Game {
     // The score, if it is the best one. A game counts however it ends: the last life lost, Restart,
     // or the app left.
     function keepBest() as Void {
-        if (score > best && !_discounted) {
+        if (score > best && !discounted) {
             best = score;
             HighScore.save(best);
         }
@@ -195,7 +195,7 @@ class Game {
     function resetBest() as Void {
         best = 0;
         HighScore.save(0);
-        _discounted = true;
+        discounted = true;
     }
 
     // The wave again with another layout (12.2). The score goes back to the wave's start, so that

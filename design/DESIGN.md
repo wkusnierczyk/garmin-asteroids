@@ -70,7 +70,7 @@ Two separate store listings with separate app IDs. Garmin's monetization has no 
 | Asteroid vs asteroid | Pass through (as in the arcade original) | Pass through, bounce or split |
 | Ship protection | None, contact kills | Shield with duration, recharge and bounce settings |
 | Assists | None | Auto-shoot, auto-rotate, auto-thrust |
-| Settings | None of its own. The on-watch Settings menu lists Premium's settings as inert rows marked `· Premium`; no phone settings (§16.3) | Phone settings and the same on-watch Settings menu, live |
+| Settings | None of its own. The on-watch Settings menu lists Premium's settings as inert rows marked `· Premium`, with *Reset best score* live; no phone settings (§16.3) | Phone settings and the same on-watch Settings menu, live |
 | About | Last item of the Settings menu: version, build commit, contact | Same |
 | Persisted | High score | High score and settings |
 | Heading steps | 32 | 16, 32 or 64 |
@@ -727,7 +727,7 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*): Lite and Premium have the same on-watch Settings menu, and in Lite the items only Premium offers are there too, as a teaser.
 
 - `source/SettingsMenu.mc` is shared. It is a `Menu2` with one `MenuItem` per row of §16.1 that the watch shows, the current value as the sub-label, and select stepping to the next value. The value and label lists sit next to each other, in `settings.xml`'s order.
-- In Lite, every row is locked: a plain `MenuItem` whose value line reads, for example, `2 s · Premium`, showing the default. Select does nothing. Not an `IconMenuItem` with a star and not a `CustomMenu`: both were tried in Heartrate Time and failed on the watch (`reference/settings.md`, *Lite's menu with Premium's settings*).
+- In Lite, every setting's row is locked (*Reset best score* and *About* stay live): a plain `MenuItem` whose value line reads, for example, `2 s · Premium`, showing the default. Select does nothing. Not an `IconMenuItem` with a star and not a `CustomMenu`: both were tried in Heartrate Time and failed on the watch (`reference/settings.md`, *Lite's menu with Premium's settings*).
 - Rows are made by one function of (key, current settings, premium), so one test suite checks Lite's locked rows and Premium's live ones in any build. A test asserts that select on a locked row never writes a property.
 - Rows that need the accelerometer are left out on products without it (§3.1). A row whose *Depends on* is not met stays live and has no effect until it is: `Menu2` cannot dim a row, and rows that come and go would move the others.
 - The controls are submenus, one per control mode (§6.2; owner, 2026-12-12, #37):
