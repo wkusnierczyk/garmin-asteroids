@@ -76,14 +76,21 @@ VIBRATE = re.compile(r"^\s*Attention\.vibrate\([^;]*\);\n", re.M)
 
 # The scenes. Each is Monkey C run once, as g, on the game the app made, in place of its first
 # step. SEEDED lays the rocks out from a fixed seed; PLAY is a game some seconds in, the ship off
-# the centre with its flame lit and a shot out, two rocks just split; it never steps the game, so
+# the centre with its flame lit and a shot out, two rocks split drift seconds ago, long enough for
+# their pieces to part (in Premium they would otherwise touch, which the game never shows); it never
+# steps the game, so
 # the ship cannot die while the scene is set (the long invulnerability is taken back at the end).
 SEEDED = "g.rng = new Rng({seed}); g.fx = new Rng({seed} ^ 0x5bd1e995); "
 PLAY = (
     SEEDED + "g.newGame(); g.invT = 99.0; for (var i = 0; i < 90; i++) {{ g.update(0.05); }} "
     "g.invT = 0.0; g.waveMsgT = 0.0; g.h = {h}; g.sx = 0.15; g.sy = 0.1; g.flameT = 0.15; "
     "g.fire(0.0); g.w.bx[0] += 0.2; g.w.by[0] -= 0.25; g.split(0); g.split(1); g.w.compact(); "
-    "g.w.moveParticles(0.1); g.w.moveRocks(0.5); g.score = {score}; "
+    "g.w.moveParticles(0.1); g.w.moveRocks({drift}); g.score = {score}; "
+    # No rock within 0.35 R of the ship, a large rock's radius and the shield's with room to spare:
+    # pushed out along the line from the ship, so that the shield is never shown overlapped.
+    "for (var i = 0; i < g.w.rocks; i++) {{ for (var k = 0; k < 6; k++) {{ "
+    "var dx = g.w.ax[i] - g.sx; var dy = g.w.ay[i] - g.sy; if (dx * dx + dy * dy >= 0.1225) {{ break; }} "
+    "g.w.ax[i] = g.sx + dx * 1.5 + 0.02; g.w.ay[i] = g.sy + dy * 1.5; }} }} "
 )
 # A later wave as it starts: "WAVE n" shows, its rocks brought in from the rim.
 WAVE = (
@@ -108,14 +115,14 @@ class Shot(NamedTuple):
 # title, game over. Premium: the shield up, the autopilot's kick (its orange flame) in a later
 # wave of rocks that bounce off each other, the title, game over.
 SHOTS = (
-    Shot("Lite, in play", "lite", PLAY.format(seed=7, h=3, score=1240)),
+    Shot("Lite, in play", "lite", PLAY.format(seed=7, h=3, score=1240, drift=1.4)),
     Shot("Lite, wave 4", "lite", WAVE.format(seed=11, wave=4, h=29, score=2860)),
     Shot("Lite, the title", "lite", TITLE.format(seed=5)),
-    Shot("Lite, game over", "lite", OVER.format(seed=7, h=3, score=1240, best=2310)),
+    Shot("Lite, game over", "lite", OVER.format(seed=7, h=3, score=1240, best=2310, drift=1.4)),
     Shot(
         "Premium, the shield up",
         "premium",
-        PLAY.format(seed=19, h=5, score=1580)
+        PLAY.format(seed=19, h=5, score=1580, drift=1.6)
         + "g.shield.phase = NoShield.ACTIVE; g.shield.left = 1.5; g.shield.span = 2.0; ",
     ),
     Shot(
@@ -124,7 +131,7 @@ SHOTS = (
         WAVE.format(seed=23, wave=6, h=26, score=5940) + "g.autoKick = true; ",
     ),
     Shot("Premium, the title", "premium", TITLE.format(seed=5)),
-    Shot("Premium, game over", "premium", OVER.format(seed=19, h=5, score=1580, best=6420)),
+    Shot("Premium, game over", "premium", OVER.format(seed=19, h=5, score=1580, best=6420, drift=1.6)),
 )
 
 GRAPHICS = {
