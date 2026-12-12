@@ -192,6 +192,40 @@ class GameTest {
         return true;
     }
 
+    // With no game in progress, on the title or game-over screen, a reset makes the best 0: the game
+    // over is counted once, as it ends, and does not come back as the best (14, #46).
+    (:test)
+    static function aResetWithNoGameIsZero(logger as Test.Logger) as Boolean {
+        var was = HighScore.load();
+        try {
+            var g = Check.emptyGame(new Config());
+            g.best = 100;
+            g.score = 130;
+            g.lives = 1;
+            Check.rock(g, 2, 0.0, 0.0, 0.0, 0.0);
+            Check.run(g, 20, 0.1);
+            Check.equal(g.state, Game.OVER, "over");
+            Check.equal(g.best, 130, "counted as it ended");
+            g.resetBest();
+            Check.equal(g.best, 0, "0, not the game over's score");
+            Check.equal(HighScore.load(), 0, "stored");
+            Check.equal(g.record(), 0, "the record shows it");
+            g.keepBest();
+            Check.equal(g.best, 0, "the game over is not counted again");
+            g.newGame();
+            Check.equal(g.best, 0, "nor when the next game starts");
+            g.score = 40;
+            Check.equal(g.record(), 40, "the next game raises it");
+            g.state = Game.TITLE;
+            g.best = 40;
+            g.resetBest();
+            Check.equal(g.best, 0, "from the title screen too");
+        } finally {
+            HighScore.save(was);
+        }
+        return true;
+    }
+
     // Every rock of the largest wave shot to pieces at once: the live ones never pass 32, and the
     // pool holds them and their parents.
     (:test)

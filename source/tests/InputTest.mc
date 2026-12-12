@@ -220,13 +220,47 @@ class InputTest {
         var g = new Game(1);
         g.configure(new Config());
         var input = new Input(g);
-        Test.assert(!input.menu());
         Test.assert(input.pressed(WatchUi.KEY_ENTER, 0));
         Check.equal(g.state, Game.PLAY, "by START");
         Test.assert(!input.tap());
         g.state = Game.OVER;
         Test.assert(input.tap());
         Check.equal(g.state, Game.PLAY, "by a tap");
+        return true;
+    }
+
+    // A long UP on the title and game-over screens opens the menu too, for Settings and About, and
+    // starts no game; a short UP there does nothing (6.1, #46).
+    (:test)
+    static function aLongUpOpensTheMenuOnEveryScreen(logger as Test.Logger) as Boolean {
+        var g = new Game(1);
+        g.configure(layoutB());
+        var input = new Input(g);
+        var screens = [Game.TITLE, Game.OVER] as Array<Number>;
+        for (var i = 0; i < screens.size(); i++) {
+            g.state = screens[i];
+            g.score = 70;
+            Test.assert(!input.pressed(WatchUi.KEY_UP, 0));
+            Test.assert(!input.key(WatchUi.KEY_UP));
+            Test.assert(!input.released(WatchUi.KEY_UP, 100));
+            Check.equal(g.state, screens[i], "a short UP does nothing");
+            Test.assert(!input.pressed(WatchUi.KEY_UP, 1000));
+            Test.assertMessage(input.menu(), "a long UP opens the menu");
+            Test.assert(!input.released(WatchUi.KEY_UP, 1700));
+            Check.equal(g.state, screens[i], "and starts no game");
+            Check.equal(g.score, 70, "nor touches the last one");
+        }
+        // In play, as before: the menu opens, and takes back the kick the press made.
+        var cfg = layoutB();
+        cfg.kickOnPress = true;
+        g.configure(cfg);
+        g.newGame();
+        input.pressed(WatchUi.KEY_UP, 2000);
+        Test.assertMessage(g.vy < -0.1, "the press kicks");
+        Test.assert(input.menu());
+        input.released(WatchUi.KEY_UP, 2700);
+        Check.equal(g.state, Game.PLAY, "the game goes on under it");
+        Check.near(g.vy, 0.0, Check.CLOSE, "no kick");
         return true;
     }
 

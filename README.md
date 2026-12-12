@@ -5,6 +5,14 @@ A rock-shooting arcade game for round Garmin watches.
 A Connect IQ device app: vector lines on black, 20 frames a second, played on the watch's five
 buttons.
 
+See it on [the game's site](https://wkusnierczyk.github.io/garmin-rockits/). It is coming to the
+Connect IQ store in two editions, the free Lite and the paid Premium (see [Editions](#editions)); the
+links to both listings follow here once they are published. What changes between releases is in
+[`CHANGELOG.md`](CHANGELOG.md).
+<!-- STORE: once published, link both listings, as Heartrate Time's README does: "get it from the
+Connect IQ store in two editions: the free [Lite](https://apps.garmin.com/apps/LITE-APP-ID) and the
+paid [Premium](https://apps.garmin.com/apps/PREMIUM-APP-ID)". -->
+
 Your ship sits in the middle of the screen. Rocks drift in from the rim and split when you hit them.
 Whatever leaves the screen comes back on the opposite side, your bullets included.
 
@@ -35,9 +43,13 @@ firing, except on UP. The other two do nothing, though a long UP still opens the
 *Settings*, *Control mode* picks the mode, and the submenu under it (*Buttons* or *Tilt and tap*) has
 that mode's settings.
 
+Hold UP on the title or game-over screen for the menu there too: *Settings*, *About* and *Quit*,
+without starting a game. BACK goes back to the screen.
+
 The game keeps your best score on the watch, and shows it when a game is over. To start it over,
-open the menu, *Settings*, *Reset best score*, and confirm: the game you paused to do it keeps its
-score, which becomes the best, and raises it as you play on.
+open the menu, *Settings*, *Reset best score*, and confirm. From the title or game-over screen the
+best goes to 0; during a game, the game you paused to do it keeps its score, which becomes the best,
+and raises it as you play on.
 
 ## Editions
 

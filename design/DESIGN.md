@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.21 (the originality review gate passed, §15.5; 1.20: a reset of the best score keeps the game in progress; 1.19: *Reset best score* on the watch's Settings menu, in every edition; 1.18: a setting for what nose up does in tilt and tap mode, brake or fire)  
+Version: 1.23 (the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress; 1.19: *Reset best score* on the watch's Settings menu, in every edition; 1.18: a setting for what nose up does in tilt and tap mode, brake or fire)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -172,7 +172,8 @@ tools/                   copy: ci-devices.py, check-manifests.py (with pinned id
                          check-store.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
                          test-release-notes.py, make-golden.py, mip-jungle.py
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
-docs/                    devices.md, development.md, performance.md
+docs/                    devices.md, development.md, performance.md; index.html and images/, the product page
+                         on GitHub Pages, served from main's /docs (WebP and JPEG: Pages serves no LFS file)
 README.md, LICENSE      the front page; the MIT licence, as in the other Garmin repositories (§19)
 .github/workflows/       build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
 .gitattributes           *.png in Git LFS from the first commit
@@ -227,7 +228,7 @@ The game listens to raw events rather than BehaviorDelegate's semantic callbacks
 | `onKeyReleased(key)` | Clears held state, completes a short-tap kick |
 | `onKey(key)` | Returns `true` for every bound key. |
 | `onBack()` | Returns `true` during play, which is what stops BACK, and a swipe, from closing the app. The system asks `onBack` first, and calls `onKey` for BACK only if it returns `false` (the SDK's `BehaviorDelegate` page); in the simulator it comes while the button is still down. A BACK pressed during play is the game's even if the game ends before `onBack` comes. |
-| `onMenu()` | Long-press UP, after about 0.6 s (555 to 622 ms on the owner's `epix2pro47mm`, SDK 9.3.0, 2026-12-11 *(proved)*; the UP press itself arrives at once). Opens the pause menu, undoing what that press did: a kick on press (§6.5), or a turn on UP (§6.2); a shot fired from UP stays fired. |
+| `onMenu()` | Long-press UP, after about 0.6 s (555 to 622 ms on the owner's `epix2pro47mm`, SDK 9.3.0, 2026-12-11 *(proved)*; the UP press itself arrives at once). Opens the menu on every screen (owner, 2026-12-12, #46). In play, the pause menu, undoing what that press did: a kick on press (§6.5), or a turn on UP (§6.2); a shot fired from UP stays fired. On the title and game-over screens, where a short UP does nothing, the menu of §14 without the game's rows, so that *Settings* and *About* are reached without starting a game; it starts none. |
 | `onTap(click)` | Premium tilt mode: fire. Title and game-over screens: start. |
 
 LIGHT is handled by the firmware and never reaches the app.
@@ -301,7 +302,7 @@ If the firmware turns out to withhold the UP press until release, both modes bec
 
 Premium tilt mode uses a screen tap to fire. On the title and game-over screens a tap starts a game in both builds. In the pause menu, Menu2 handles touch natively.
 
-Touch is off while a game is played, unless tilt steering is on, whose fire is a tap (#22): `WatchUi.configureTouchEvents({:enabled => false})`, for watch apps in the foreground (the epix Pro among the supported devices). It is switched only while the game has the screen: on again on the title and game-over screens by the game's frames, and on a long UP just before the pause menu opens. Never from the view's `onHide`: there the watch throws (`OperationNotAllowedException` is the SDK's name for a call outside the foreground), which quit the app on a long UP (owner's `epix2pro47mm`, firmware 28.08, Connect IQ 6.0.4, 2026-12-12 *(proved)*; #24). Every call is in a `try`: a call that returns `false` is made again on the next frame, and one that throws stops the switching until the game's view shows again. The game turns touch only off and back to what the player had when it first switched it (`getTouchEventsConfiguration`), never on against a player who turned it off; `make check-touch` holds the code to all this. Leaving the app during play other than by *Quit* (a crash, the system closing it) leaves the last setting: that the watch puts touch back once the app is gone, the SDK's "while application is running in the foreground" suggests and the watch is to show. A stray touch or swipe then does nothing in play. **Validate on the watch:** that taps and swipes do nothing in play with buttons, that a tap starts a game on the title and game-over screens and fires with tilt steering, and whether the game turning touch on again overrides a player who turned it off with the LIGHT + BACK hot key (`docs/development.md`, *What to find out on the watch*).
+Touch is off while a game is played, unless tilt steering is on, whose fire is a tap (#22): `WatchUi.configureTouchEvents({:enabled => false})`, for watch apps in the foreground (the epix Pro among the supported devices). It is switched only while the game has the screen: on again on the title and game-over screens by the game's frames, and on a long UP just before the menu opens, on any screen. Never from the view's `onHide`: there the watch throws (`OperationNotAllowedException` is the SDK's name for a call outside the foreground), which quit the app on a long UP (owner's `epix2pro47mm`, firmware 28.08, Connect IQ 6.0.4, 2026-12-12 *(proved)*; #24). Every call is in a `try`: a call that returns `false` is made again on the next frame, and one that throws stops the switching until the game's view shows again. The game turns touch only off and back to what the player had when it first switched it (`getTouchEventsConfiguration`), never on against a player who turned it off; `make check-touch` holds the code to all this. Leaving the app during play other than by *Quit* (a crash, the system closing it) leaves the last setting: that the watch puts touch back once the app is gone, the SDK's "while application is running in the foreground" suggests and the watch is to show. A stray touch or swipe then does nothing in play. **Validate on the watch:** that taps and swipes do nothing in play with buttons, that a tap starts a game on the title and game-over screens and fires with tilt steering, and whether the game turning touch on again overrides a player who turned it off with the LIGHT + BACK hot key (`docs/development.md`, *What to find out on the watch*).
 
 ## 7. Ship physics
 
@@ -586,18 +587,20 @@ Only when the ship can move, the shield is not active, and at least 0.35 s have 
    └──────────────────────── Menu ── Quit → exit ◄───────────┘
 ```
 
+Title and Over have a menu of their own, which the diagram leaves out: hold UP for *Settings*, *About* and *Quit*; BACK goes back to the screen it came from (#46).
+
 | State | Behaviour |
 |---|---|
-| Title | Demo asteroids drift. START or tap starts a game. BACK is not consumed, so the app exits. Shows the build (LITE, PREMIUM, or DEV with the switch's current edition). |
+| Title | Demo asteroids drift. START or tap starts a game. Long-press UP opens the menu, and starts no game. BACK is not consumed, so the app exits. Shows the build (LITE, PREMIUM, or DEV with the switch's current edition). |
 | Play | Full input and simulation. Long-press UP opens the menu. |
 | Dying | 1.6 s explosion. Asteroids keep moving. Inputs are ignored. Then respawn at the centre with 2.5 s of invulnerability (the ship blinks), or go to Over. |
-| Over | Shows the score and the high score. START or tap plays again, BACK exits. |
-| Menu | Menu2 pushed over the game; the timer is stopped. Items: Resume, Restart, Settings, Quit, in every build. BACK resumes. |
+| Over | Shows the score and the high score. START or tap plays again, long-press UP opens the menu, BACK exits. |
+| Menu | Menu2 pushed over the game; the timer is stopped. In play, the pause menu, titled *Paused*: Resume, Restart, Settings, Quit, in every build (the development build's rows before Quit). BACK resumes. On the title and game-over screens, where START starts a game, titled with the app's name (*Rockits*, *Rockits Premium*): Settings, About, Quit (owner, 2026-12-12, #46); BACK goes back to that screen. One `PauseMenu`, whose rows follow whether a game is in progress. |
 
 - A new game: score 0, 3 lives, wave 0, ship at the centre heading up, 1.5 s invulnerability.
 - Scoring: 20, 50 and 100 points for large, medium and small asteroids shot by the player. Collision splits score nothing.
-- High score: stored with `Application.Storage` under its own key, per app. A game counts however it ends: the last life lost, Restart, or the app left. Lite, Premium and the development build are separate apps, so each keeps its own.
-- Resetting the high score (owner, 2026-12-12, #40): *Reset best score* on the watch's Settings menu, in every edition, Lite included, asks *Reset the best score?* (a `WatchUi.Confirmation`); yes starts the best over all games again, and no leaves it. The game in progress is not reset: the menu opens only during a game, and on yes that game's score becomes the best, stored and in the game, so that it is 0 only when the game has none yet, and it rises as the game goes on, as for any record (owner, 2026-12-12). The row shows the record as it stands, the game's score once it beats the stored best. A shake's roll-back of the score (§12.2) can leave the best above the score the game ends with, the peak the reset stored; no more can be gained that way. The phone has no such row: the high score is in the app's storage on the watch, which the phone's settings do not reach.
+- High score: stored with `Application.Storage` under its own key, per app. A game counts however it ends: the last life lost, Restart, or the app left; once, as it ends, so only a game in progress is counted. Lite, Premium and the development build are separate apps, so each keeps its own.
+- Resetting the high score (owner, 2026-12-12, #40): *Reset best score* on the watch's Settings menu, in every edition, Lite included, asks *Reset the best score?* (a `WatchUi.Confirmation`); yes starts the best over all games again, and no leaves it. The game in progress is not reset: from the pause menu, on yes that game's score becomes the best, stored and in the game, so that it is 0 only when the game has none yet, and it rises as the game goes on, as for any record (owner, 2026-12-12). With no game in progress, from the title or game-over screen's menu (#46), yes makes the best 0: the game over was counted as it ended and does not come back as the best, at the next game or when the app is left (only a game in progress is counted). The row shows the record as it stands, the game's score once it beats the stored best, the stored best with no game in progress. A shake's roll-back of the score (§12.2) can leave the best above the score the game ends with, the peak the reset stored; no more can be gained that way. The phone has no such row: the high score is in the app's storage on the watch, which the phone's settings do not reach.
 - Quit pops the root view, which exits the app.
 
 ## 15. Rendering
@@ -743,7 +746,7 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 
 The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*): Lite and Premium have the same on-watch Settings menu, and in Lite the items only Premium offers are there too, as a teaser.
 
-- `source/SettingsMenu.mc` is shared. It is a `Menu2` with one `MenuItem` per row of §16.1 that the watch shows, the current value as the sub-label, and select stepping to the next value. The value and label lists sit next to each other, in `settings.xml`'s order.
+- `source/SettingsMenu.mc` is shared. It opens from *Settings* in the menu a long UP gives, in play and on the title and game-over screens (§14, #46). It is a `Menu2` with one `MenuItem` per row of §16.1 that the watch shows, the current value as the sub-label, and select stepping to the next value. The value and label lists sit next to each other, in `settings.xml`'s order.
 - In Lite, every setting's row is locked (*Reset best score* and *About* stay live): a plain `MenuItem` whose value line reads, for example, `2 s · Premium`, showing the default. Select does nothing. Not an `IconMenuItem` with a star and not a `CustomMenu`: both were tried in Heartrate Time and failed on the watch (`reference/settings.md`, *Lite's menu with Premium's settings*).
 - Rows are made by one function of (key, current settings, premium), so one test suite checks Lite's locked rows and Premium's live ones in any build. A test asserts that select on a locked row never writes a property.
 - Rows that need the accelerometer are left out on products without it (§3.1). A row whose *Depends on* is not met stays live and has no effect until it is: `Menu2` cannot dim a row, and rows that come and go would move the others.
@@ -764,13 +767,13 @@ The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*)
   ```
 
   The mode's submenu row follows *Control mode* at once and stays in its place, so no other row moves. *Customise layout* names the current layout and opens its buttons. *Reset to defaults* puts that layout's four buttons back to their defaults at once. The level and fire buttons each leave out the other's button from their choices. In a submenu a row's name is short (*UP*, *Nose up*, *Level button*); the phone's say whose they are (*Layout A: UP*, *Tilt: nose up*, *Tilt: level button*). Lite shows the same tree, its rows locked and *Reset to defaults* marked *Premium*, in buttons mode with layout A.
-- *Reset best score* follows the settings, before *About*: an action, not a setting of §16.1, so it is in no table and not on the phone. Its sub-label is the best score as it stands, the game in progress's once it beats the stored one, *Best 340*, in the game-over screen's words, and it is live in every edition, Lite included (§14).
+- *Reset best score* follows the settings, before *About*: an action, not a setting of §16.1, so it is in no table and not on the phone. Its sub-label is the best score as it stands, the game in progress's once it beats the stored one (the stored one on the title and game-over screens), *Best 340*, in the game-over screen's words, and it is live in every edition, Lite included (§14).
 - The phone's settings are a flat list that cannot hide rows or follow the current layout, so it has every row of §16.1, in its order: control mode, layout, each layout's buttons with its reset, the level and fire buttons, nose up, then the rest. Where a setting cannot act, a layout's *reset* is a list the player sets to *reset*: the game applies it when it reads the settings, and sets it back to *keep*. The watch shows no reset rows; it has *Reset to defaults*.
 - Many rows: group them under submenus that match §10 to §13 (Controls, Weapons, Assists, Shield, World) if the flat list is too long on the watch. Decide at the first sideload.
 
 ### 16.4 About
 
-The last item of the Settings menu, in every edition: *About*, sub-label *Build information*. It pushes a plain `View` with the version, the build commit (seven hex digits, `-dirty` for uncommitted work) and the contact, stamped in at build time by `make`. The playbook's `reference/settings.md`, *An About entry*, has the mechanism, its guards and its traps; copy them.
+The last item of the Settings menu, in every edition, and the menu's second row on the title and game-over screens (§14, #46): *About*, sub-label *Build information*. It pushes a plain `View` with the version, the build commit (seven hex digits, `-dirty` for uncommitted work) and the contact, stamped in at build time by `make`. The playbook's `reference/settings.md`, *An About entry*, has the mechanism, its guards and its traps; copy them.
 
 ## 17. Build variants, repositories and gating
 
@@ -924,7 +927,7 @@ Sideload with `make sideload` (`tools/sideload.sh`), each edition, and check on 
 
 ### 18.5 Performance, measured and published
 
-The playbook's rule for every project (`reference/performance.md`, *Every face: measured and published*), adapted to a game: on the owner's watches, the frame time as a distribution (median, 95th percentile, worst) split into update, collisions and drawing; the fps reached; peak memory; and the battery drain per 10 minutes of play against the watch idle on its own face. Published as `docs/performance.md`.
+The playbook's rule for every project (`reference/performance.md`, *Every face: measured and published*), adapted to a game: on the owner's watches, the frame time as a distribution (median, 95th percentile, worst) split into update, collisions and drawing; the fps reached; peak memory; and the battery drain per 10 minutes of play against the watch idle on its own face. Published as `docs/performance.md`, and as a note in the product page's *Performance* section (`docs/index.html`, #34).
 
 ## 19. Risks and open questions
 

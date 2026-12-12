@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rockits</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="Rockits, an arcade game for round Garmin watches: your rocket in the middle of the screen, rocks drifting in from the rim and splitting when you hit them, and everything that leaves the screen coming back on the opposite side. Lite is free; Premium adds a shield, rock physics, tilt steering and more.">
+<!-- The link preview (WhatsApp, Instagram, Slack, X): three captures of the game as dials, 1200 x 630,
+     as a JPEG, since *.png is in Git LFS, which Pages does not serve. -->
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rockits">
+<meta property="og:title" content="Rockits: a rocket among rocks, on your watch">
+<meta property="og:description" content="An arcade game for round Garmin watches: turn, fire and kick your rocket among the rocks. Lite is free; Premium adds a shield, rock physics and tilt steering.">
+<meta property="og:url" content="https://wkusnierczyk.github.io/garmin-rockits/">
+<meta property="og:image" content="https://wkusnierczyk.github.io/garmin-rockits/images/preview.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Rockits on three round watch screens: a game in play with the rocket firing at rocks, the title screen, and Premium's shield round the rocket">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Rockits">
+<meta name="twitter:description" content="An arcade game for round Garmin watches: turn, fire and kick your rocket among the rocks.">
+<meta name="twitter:image" content="https://wkusnierczyk.github.io/garmin-rockits/images/preview.jpg">
+<meta name="twitter:image:alt" content="Rockits on three round watch screens: a game in play, the title screen, and Premium's shield">
+<style>
+/* The game draws with the watch's own fonts, so the page bundles none: the reader's system fonts,
+   narrow ones for the headings. Nothing is fetched from elsewhere. */
+
+/* The game's AMOLED palette (design/DESIGN.md, 15.1): white lines on black, the accent 79E2EE, the cyan of
+   the title. The page's accent is a darker cyan on the light page, so that it reads as text. */
+:root {
+  --bg: #ffffff; --surface: #f5f7f9; --fg: #12161b; --muted: #56616d; --line: #d9dfe5;
+  --accent: #0b6f7c; --accent-soft: #dff4f6;
+  --screen: #000000; --bezel: #262a30; --bezel-edge: #474e57;
+  --display: "Avenir Next Condensed", "Roboto Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #0b0e12; --surface: #13181e; --fg: #e6edf3; --muted: #97a3b0; --line: #252c34;
+  --accent: #79e2ee; --accent-soft: #102a2e; --bezel: #262a30; --bezel-edge: #444b54; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #0b0e12; --surface: #13181e; --fg: #e6edf3; --muted: #97a3b0; --line: #252c34;
+  --accent: #79e2ee; --accent-soft: #102a2e; --bezel: #262a30; --bezel-edge: #444b54; color-scheme: dark }
+
+html { -webkit-text-size-adjust: 100%; }
+body { background: var(--bg); color: var(--fg); font: 17px/1.55 var(--body); margin: 0;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 28px 64px; overflow-x: clip; }
+main { max-width: 1120px; margin: 0 auto; display: grid; gap: 72px; }
+section { display: grid; gap: 18px; min-width: 0; }
+h1, h2, h3 { font-family: var(--display); text-wrap: balance; margin: 0; }
+h1 { font-weight: 600; font-size: clamp(44px, 8vw, 84px); line-height: .95; letter-spacing: -.01em; }
+h2 { font-weight: 600; font-size: clamp(28px, 3.8vw, 38px); line-height: 1.05; }
+h3 { font-weight: 600; font-size: 22px; line-height: 1.2; }
+p { margin: 0; max-width: 65ch; }
+.eyebrow { font: 600 15px/1.2 var(--display); letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+.lede { font-size: 20px; line-height: 1.5; }
+.muted { color: var(--muted); }
+a { color: inherit; text-decoration-color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+code, kbd { font: 600 .92em var(--display); letter-spacing: .04em; }
+
+/* Header: the words beside two watch screens, stacked on a phone. */
+header { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 32px 48px; align-items: center; }
+@media (max-width: 860px) { header { grid-template-columns: minmax(0, 1fr); } }
+.intro { display: grid; gap: 18px; min-width: 0; }
+.rule { height: 4px; border-radius: 2px; background: var(--accent); max-width: 120px; }
+.screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; min-width: 0; }
+.screens figure, .shot { margin: 0; display: grid; gap: 12px; justify-items: center; align-content: start; min-width: 0; }
+.screens figcaption { font: 500 15px/1.35 var(--display); color: var(--muted); text-align: center; letter-spacing: .02em; }
+.screens figcaption b { color: var(--fg); font-weight: 600; }
+.dial { width: min(calc(100% - 24px), 250px); aspect-ratio: 1; border-radius: 50%; background: var(--screen); box-sizing: border-box; padding: 2%;
+  box-shadow: 0 0 0 8px var(--bezel), 0 0 0 10px var(--bezel-edge); margin: 12px; }
+.dial img { display: block; width: 100%; height: 100%; border-radius: 50%; }
+
+.links { display: flex; flex-wrap: wrap; gap: 10px; }
+.links a, .links .soon { font: 600 16px/1.2 var(--display); letter-spacing: .03em; padding: 10px 16px; border-radius: 4px; text-decoration: none;
+  border: 1px solid var(--line); background: var(--surface); color: var(--fg); }
+.links small { display: block; font: 500 13px/1.3 var(--display); color: var(--muted); letter-spacing: .04em; }
+.links a.primary { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.links a.primary small { color: var(--bg); opacity: .75; }
+.links a:hover { border-color: var(--accent); }
+/* A store listing not yet published: no link, a dashed border. */
+.links .soon { border-style: dashed; color: var(--muted); }
+nav { display: flex; flex-wrap: wrap; gap: 6px 18px; font: 500 15px var(--display); letter-spacing: .08em; text-transform: uppercase; }
+nav a { text-decoration: none; color: var(--muted); border-bottom: 1px solid var(--line); padding-bottom: 2px; }
+nav a:hover { color: var(--fg); border-color: var(--fg); }
+
+/* How it plays */
+.ideas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px 48px; }
+@media (max-width: 760px) { .ideas { grid-template-columns: minmax(0, 1fr); } }
+.idea { display: grid; gap: 8px; align-content: start; border-top: 2px solid var(--fg); padding-top: 14px; min-width: 0; }
+
+/* Tables */
+.table-wrap { overflow-x: auto; max-width: 100%; }
+table { border-collapse: collapse; width: 100%; font-size: 16px; line-height: 1.4; }
+th, td { text-align: left; vertical-align: top; padding: 9px 12px 9px 0; border-bottom: 1px solid var(--line); }
+th { font: 600 15px var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+tbody th { text-transform: none; letter-spacing: .04em; font-size: 16px; color: var(--fg); }
+.buttons { max-width: 720px; }
+
+/* Notes: the watch's hot keys, your data */
+.note { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--accent); border-radius: 4px;
+  padding: 16px 18px; display: grid; gap: 10px; max-width: 760px; }
+
+/* Editions */
+.editions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+@media (max-width: 680px) { .editions { grid-template-columns: minmax(0, 1fr); } }
+.edition { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 18px; display: grid; gap: 10px; align-content: start; min-width: 0; }
+.edition .price { font: 600 15px var(--display); letter-spacing: .08em; text-transform: uppercase; color: var(--accent); }
+
+/* Gallery: the game's own captures, in small dials. */
+.gallery { display: grid; gap: 14px; }
+.shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+@media (max-width: 860px) { .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.shot .dial { width: min(calc(100% - 24px), 190px); }
+.shot figcaption { font-size: 15px; line-height: 1.4; color: var(--muted); text-align: center; }
+
+.more { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 12px 32px; padding: 0; margin: 0; list-style: none; }
+.more li { border-top: 1px solid var(--line); padding-top: 10px; display: grid; gap: 2px; }
+.more a { font: 600 18px var(--display); letter-spacing: .02em; }
+.more span { font-size: 15px; color: var(--muted); }
+
+footer { color: var(--muted); font-size: 15px; border-top: 1px solid var(--line); padding-top: 16px; display: grid; gap: 6px; }
+</style>
+</head>
+<body>
+
+<main>
+  <header>
+    <div class="intro">
+      <div class="eyebrow">An arcade game for Garmin watches</div>
+      <h1>Rockits</h1>
+      <div class="rule" aria-hidden="true"></div>
+      <p class="lede">A rocket among rocks, on the round screen of your watch. Your ship sits in the middle; rocks drift in from the rim and split when you hit them. Whatever leaves the screen comes back on the opposite side, your bullets included.</p>
+      <p class="muted">White lines on black, 20 frames a second, played on the watch's buttons.</p>
+      <div class="links">
+        <!-- STORE: when Lite is published, replace this span with
+             <a class="primary" href="https://apps.garmin.com/apps/LITE-APP-ID">Rockits<small>Lite · free · Connect IQ store</small></a> -->
+        <span class="soon">Rockits<small>Lite · free · Connect IQ store, coming soon</small></span>
+        <!-- STORE: when Premium is published, replace this span with
+             <a class="primary" href="https://apps.garmin.com/apps/PREMIUM-APP-ID">Rockits Premium<small>paid · Connect IQ store</small></a> -->
+        <span class="soon">Rockits Premium<small>paid · Connect IQ store, coming soon</small></span>
+        <a href="https://github.com/wkusnierczyk/garmin-rockits">Source<small>on GitHub</small></a>
+      </div>
+      <nav aria-label="On this page"><a href="#plays">How it plays</a><a href="#controls">Controls</a><a href="#editions">Editions</a><a href="#gallery">Gallery</a><a href="#data">Your data</a><a href="#watches">Watches</a><a href="#more">More</a></nav>
+    </div>
+    <div class="screens">
+      <figure>
+        <div class="dial"><img src="images/RockitsPlay.webp" width="416" height="416" alt="Rockits Lite in play: the score 1240 at the top, the rocket in the middle firing two bullets towards a pair of rocks it has just split, two more rocks further out, and two spare rockets at the bottom"></div>
+        <figcaption><b>Lite</b><br>the game</figcaption>
+      </figure>
+      <figure>
+        <div class="dial"><img src="images/RockitsPremiumShield.webp" width="416" height="416" alt="Rockits Premium in play: the rocket in the middle inside a cyan shield ring, firing at rocks, with the score 1240 at the top and two spare rockets at the bottom"></div>
+        <figcaption><b>Premium</b><br>the shield up round the rocket</figcaption>
+      </figure>
+    </div>
+  </header>
+
+  <section id="plays" aria-labelledby="plays-h">
+    <h2 id="plays-h">How it plays</h2>
+    <div class="ideas">
+      <div class="idea"><h3>The rocket</h3>
+        <p>Your rocket starts in the middle of the screen, nose up. It turns in steps, fires from its nose, and moves by kicks: each press of thrust gives it a push forward, and it glides to a stop.</p></div>
+      <div class="idea"><h3>The rocks</h3>
+        <p>Rocks drift in from the rim, each with an outline of its own. Hit a large one and it splits in two medium ones; a medium one splits in two small ones; a small one is gone. Touch one and you lose a life.</p></div>
+      <div class="idea"><h3>The round screen wraps</h3>
+        <p>Whatever leaves the screen at the rim comes back at the point opposite: the rocks, the rocket, and your own bullets.</p></div>
+      <div class="idea"><h3>Waves, lives and score</h3>
+        <p>Clear the screen and the next wave comes, with more rocks, and faster. You have three lives. Small rocks are worth the most: 20 points for a large one, 50 for a medium one, 100 for a small one.</p></div>
+      <div class="idea"><h3>The best score</h3>
+        <p>The game keeps your best score on the watch and shows it when a game is over. To start it over, open the menu, <i>Settings</i>, <i>Reset best score</i>, and confirm: the game you paused keeps its score, which becomes the best, and raises it as you play on.</p></div>
+      <div class="idea"><h3>Felt, not heard</h3>
+        <p>The game has no sound. A kick and a lost life are felt through the watch's vibration instead.</p></div>
+    </div>
+  </section>
+
+  <section id="controls" aria-labelledby="controls-h">
+    <h2 id="controls-h">Controls</h2>
+    <p>Layout A, Lite's and Premium's default. A long press of UP opens the menu: resume, restart, settings, quit.</p>
+    <div class="table-wrap buttons">
+      <table>
+        <thead><tr><th scope="col">Button</th><th scope="col">Layout A</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">UP</th><td>turns anticlockwise; hold for the menu</td></tr>
+          <tr><th scope="row">START</th><td>turns clockwise, a step a press</td></tr>
+          <tr><th scope="row">DOWN</th><td>fires; hold to keep firing</td></tr>
+          <tr><th scope="row">BACK</th><td>thrust: kicks the ship forward</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p>Premium adds layouts B and C, which put thrust on UP and fire on BACK or START, and each of the three is a preset: any of its buttons can be changed to <i>Turn left</i>, <i>Turn right</i>, <i>Thrust</i> or <i>Fire</i>, on the phone or on the watch, and the preset reset. The full table is in the <a href="https://github.com/wkusnierczyk/garmin-rockits#readme">README</a>.</p>
+    <div class="note">
+      <p><b>The watch's own hot keys come first.</b> A game cannot turn them off. If holding DOWN or START, or pressing two buttons together, does something else on your watch (Do Not Disturb, the controls menu, the lock, the touch screen), turn that hot key off in the watch's settings while you play: layout A's autofire needs a long DOWN that does nothing else.</p>
+      <p class="muted">The touch screen is off during a game, except with Premium's tilt steering, which fires by a tap.</p>
+    </div>
+  </section>
+
+  <section id="editions" aria-labelledby="editions-h">
+    <h2 id="editions-h">Two editions</h2>
+    <p>Two apps in the Connect IQ store, built from one source tree. Premium is a separate app: it installs alongside Lite, and keeps a best score of its own.</p>
+    <div class="editions">
+      <div class="edition">
+        <div class="price">Free</div>
+        <h3>Rockits</h3>
+        <p>Lite: the game, on the buttons of layout A. Its settings menu lists Premium's settings too, marked Premium; <i>Reset best score</i> works in both.</p>
+        <!-- STORE: when Lite is published, replace this span with
+             <a class="primary" href="https://apps.garmin.com/apps/LITE-APP-ID">Get Lite<small>Connect IQ store</small></a> -->
+        <div class="links"><span class="soon">Get Lite<small>Connect IQ store, coming soon</small></span></div>
+      </div>
+      <div class="edition">
+        <div class="price">Paid</div>
+        <h3>Rockits Premium</h3>
+        <p>Everything in Lite, and a shield, rocks that bounce off each other, steering by tilt and tap, shaking the watch for a new layout of the wave, three assists, and a setting for each of these and more, on the phone and on the watch.</p>
+        <!-- STORE: when Premium is published, replace this span with
+             <a class="primary" href="https://apps.garmin.com/apps/PREMIUM-APP-ID">Get Premium<small>Connect IQ store</small></a> -->
+        <div class="links"><span class="soon">Get Premium<small>Connect IQ store, coming soon</small></span></div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><td></td><th scope="col">Lite</th><th scope="col">Premium</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Buttons</th><td>layout A</td><td>layouts A, B and C, each a preset whose buttons you can change</td></tr>
+          <tr><th scope="row">Tilt and tap</th><td>no</td><td>tilt to turn, tip away to thrust, tap to fire; tip towards you to brake, or to fire (<i>Nose up</i>); a button to level, a button to fire</td></tr>
+          <tr><th scope="row">Shield</th><td>none: a touch kills</td><td>goes up by itself when a rock is about to hit, for 1 or 2 s, then recharges; or permanent</td></tr>
+          <tr><th scope="row">Rock against rock</th><td>they pass through each other</td><td>pass through, bounce or split</td></tr>
+          <tr><th scope="row">Waves</th><td>more rocks and faster, wave by wave</td><td>more and faster, or more rocks at one speed; or no rocks at all</td></tr>
+          <tr><th scope="row">Shake the watch</th><td>no</td><td>restarts the wave with a new layout of rocks, at the score it began with</td></tr>
+          <tr><th scope="row">Assists</th><td>none</td><td>auto-shoot, auto-rotate, auto-thrust</td></tr>
+          <tr><th scope="row">The rocket</th><td>32 headings, arcade drag</td><td>16, 32 or 64 headings; arcade, light or no drag; thrust can be turned off</td></tr>
+          <tr><th scope="row">Thrust on UP</th><td>does not arise: layout A's thrust is BACK, which kicks on the press</td><td>kicks on a short tap's release, or on the press, undone if the hold opens the menu</td></tr>
+          <tr><th scope="row">Bullets</th><td>a range of 1.5 screen radii</td><td>½, 1, 1.5 or 2 radii; your own bullets can hit you, if you choose</td></tr>
+          <tr><th scope="row">Settings</th><td>Premium's, shown and locked</td><td>on the watch and in the Connect IQ app on the phone</td></tr>
+          <tr><th scope="row">Best score</th><td>kept on the watch, with a reset</td><td>the same</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section id="gallery" aria-labelledby="gallery-h">
+    <h2 id="gallery-h">Gallery</h2>
+    <!-- How these were made: the watch app itself, run in the Connect IQ simulator in a container,
+         a scene set up in code and frozen, captured by garmin-graphics-generator's "shots" (416 x 416
+         on epix2pro47mm, 280 x 280 on fenix7x), then cwebp -lossless. preview.jpg: three of them as
+         dials on 1200 x 630. -->
+    <p class="muted">Captured from the game itself in the Connect IQ simulator, on an epix Pro (Gen 2) 47 mm unless noted.</p>
+    <div class="gallery">
+      <h3>Lite</h3>
+      <div class="shots">
+        <figure class="shot"><div class="dial"><img src="images/RockitsTitle.webp" width="416" height="416" alt="The title screen: LITE above ROCKITS, START to play, and In play, hold UP for menu, with dim rocks drifting in from the rim"></div><figcaption>The title screen</figcaption></figure>
+        <figure class="shot"><div class="dial"><img src="images/RockitsPlay.webp" width="416" height="416" alt="A game in play: the rocket firing two bullets towards a pair of rocks, two more rocks further out, the score at the top and two spare rockets at the bottom"></div><figcaption>In play</figcaption></figure>
+        <figure class="shot"><div class="dial"><img src="images/RockitsOver.webp" width="416" height="416" alt="Game over: the score 1240 at the top, Best 2310, GAME OVER, START to play again and BACK to exit, over dim rocks"></div><figcaption>Game over, with the best score</figcaption></figure>
+        <figure class="shot"><div class="dial"><img src="images/RockitsMip.webp" width="280" height="280" alt="A game in play on a 64-colour MIP screen: the rocket in cyan, yellow bullets and white rocks"></div><figcaption>On a fēnix 7X, a 64-colour MIP screen</figcaption></figure>
+      </div>
+      <h3>Premium</h3>
+      <div class="shots">
+        <figure class="shot"><div class="dial"><img src="images/RockitsPremiumTitle.webp" width="416" height="416" alt="Premium's title screen: PREMIUM above ROCKITS, START to play, and In play, hold UP for menu, with dim rocks at the rim"></div><figcaption>The title screen</figcaption></figure>
+        <figure class="shot"><div class="dial"><img src="images/RockitsPremiumShield.webp" width="416" height="416" alt="The shield up: a cyan ring round the rocket as it fires at the rocks"></div><figcaption>The shield up</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <section id="data" aria-labelledby="data-h">
+    <h2 id="data-h">Your data</h2>
+    <div class="note">
+      <p><b>Rockits keeps your best score on the watch, and Premium also its settings.</b> The game has no internet access, no phone app of its own and no analytics, and its developer never receives anything from it. Settings changed on the phone go through Garmin's Connect IQ app, under Garmin's privacy policy.</p>
+      <p>Premium asks for the watch's sensors in order to read the accelerometer, for tilt steering and for shaking the watch. It reads no other sensor, and stores none of what it reads. Lite asks for no permission.</p>
+    </div>
+  </section>
+
+  <section id="watches" aria-labelledby="watches-h">
+    <h2 id="watches-h">Watches</h2>
+    <p>Rockits needs a round screen and five buttons. It is built now for the two watches it is developed on: the epix Pro (Gen 2) 47 mm, with an AMOLED screen, and the fēnix 7X Solar, with a 64-colour MIP screen. More will follow once the game has been measured on the watch; the list, and what it could widen to, is in <a href="https://github.com/wkusnierczyk/garmin-rockits/blob/main/docs/devices.md">Devices</a>.</p>
+  </section>
+
+  <!-- PERFORMANCE: the note the family asks for (wkusnierczyk/garmin-rockits#11), once the game is
+       measured on the watch: the time per frame, the frames a second held, the battery over a game. -->
+  <section id="performance" aria-labelledby="performance-h">
+    <h2 id="performance-h">Performance</h2>
+    <p>Measurements of the game on the watch will be published here.</p>
+  </section>
+
+  <section id="more" aria-labelledby="more-h">
+    <h2 id="more-h">More</h2>
+    <ul class="more">
+      <li><a href="https://github.com/wkusnierczyk/garmin-rockits/blob/main/design/DESIGN.md">The design</a><span>Every rule and constant of the game, and how it is built.</span></li>
+      <li><a href="https://github.com/wkusnierczyk/garmin-rockits/blob/main/docs/devices.md">Devices</a><span>The watches it runs on, and the ones it could.</span></li>
+      <li><a href="https://github.com/wkusnierczyk/garmin-rockits/blob/main/docs/development.md">Development</a><span>Building, testing, the checks and the instruments.</span></li>
+      <li><a href="https://github.com/wkusnierczyk/garmin-rockits/blob/main/CHANGELOG.md">Changelog</a><span>What changes between releases.</span></li>
+      <li><a href="https://github.com/wkusnierczyk/garmin-rockits/issues">Issues</a><span>Bug reports, feature requests and any other comments.</span></li>
+    </ul>
+  </section>
+
+  <footer>
+    <span>Rockits. Shared as is, as an open-source project. <a href="https://github.com/wkusnierczyk/garmin-rockits">wkusnierczyk/garmin-rockits</a> on GitHub · <a href="https://github.com/wkusnierczyk/garmin-rockits/blob/main/LICENSE">MIT License</a></span>
+  </footer>
+</main>
+
+</body>
+</html>

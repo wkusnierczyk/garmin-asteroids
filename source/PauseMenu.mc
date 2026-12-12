@@ -3,16 +3,37 @@ import Toybox.Lang;
 import Toybox.WatchUi;
 
 
-// The pause menu, over the game, whose clock stops while it is covered (design/DESIGN.md, 14).
+// The menu a long UP opens, on every screen (design/DESIGN.md, 14). Over a game it is the pause menu,
+// whose clock stops while it is covered. On the title and game-over screens, where START starts a game,
+// it has no game to resume or restart: it is there for Settings and About.
 class PauseMenu extends WatchUi.Menu2 {
 
-    function initialize() {
-        Menu2.initialize({ :title => Rez.Strings.Paused });
-        addItem(new WatchUi.MenuItem(Rez.Strings.MenuResume, null, :resume, null));
-        addItem(new WatchUi.MenuItem(Rez.Strings.MenuRestart, null, :restart, null));
-        addItem(new WatchUi.MenuItem(Rez.Strings.MenuSettings, null, :settings, null));
-        (Application.getApp() as App).probe.addRows(self);
-        addItem(new WatchUi.MenuItem(Rez.Strings.MenuQuit, null, :quit, null));
+    // Its rows, in order. The development build's own rows go before Quit, in play.
+    static function rows(playing as Boolean) as Array<Symbol> {
+        return playing
+            ? [:resume, :restart, :settings, :quit] as Array<Symbol>
+            : [:settings, :about, :quit] as Array<Symbol>;
+    }
+
+    static function itemOf(id as Symbol) as WatchUi.MenuItem {
+        if (id == :about) {
+            return new WatchUi.MenuItem(Rez.Strings.AboutTitle, Rez.Strings.AboutSubLabel, id, null);
+        }
+        var label = id == :resume ? Rez.Strings.MenuResume
+            : id == :restart ? Rez.Strings.MenuRestart
+            : id == :settings ? Rez.Strings.MenuSettings : Rez.Strings.MenuQuit;
+        return new WatchUi.MenuItem(label, null, id, null);
+    }
+
+    function initialize(playing as Boolean) {
+        Menu2.initialize({ :title => playing ? Rez.Strings.Paused : Rez.Strings.AppName });
+        var ids = PauseMenu.rows(playing);
+        for (var i = 0; i < ids.size(); i++) {
+            if (playing && ids[i] == :quit) {
+                (Application.getApp() as App).probe.addRows(self);
+            }
+            addItem(PauseMenu.itemOf(ids[i]));
+        }
     }
 
 }
@@ -31,6 +52,10 @@ class PauseMenuDelegate extends WatchUi.Menu2InputDelegate {
         var id = item.getId();
         if (id == :settings) {
             WatchUi.pushView(SettingsMenu.build(), new SettingsMenuDelegate(), WatchUi.SLIDE_IMMEDIATE);
+            return;
+        }
+        if (id == :about) {
+            WatchUi.pushView(new AboutView(), new AboutDelegate(), WatchUi.SLIDE_IMMEDIATE);
             return;
         }
         if (_app.probe.onRow(item, _app.game)) {
