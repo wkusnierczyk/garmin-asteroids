@@ -55,3 +55,7 @@ read `## X.Y.Z -- YYYY-MM-DD`, which the release tooling parses.
   means no shield. *Auto mode* is on as it comes, with *Auto-shield* at 2 s and the other three
   assists off, so that Premium plays as before. Lite shows *Auto mode* on and the four assists off,
   locked.
+- Waves start at one large rock and add one a wave, up to eight. The game times its own frames: when
+  the clamp on a frame's step cost a wave more than 2 % of its time, the next wave gets no more rocks
+  than it, and over 5 % one fewer, so a watch that cannot keep up stops adding rocks where it still
+  keeps the game at real time. Every edition; the development build's *Instruments* show the cap.

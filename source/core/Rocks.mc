@@ -23,8 +23,13 @@ module Rocks {
     // in one clamped frame (7.4, 8.3): ((SHIP_R + 0.055) / DT_CLAMP - VMAX - 0.03) / 0.38.
     const SPEED_CAP = 1.3684211;
 
-    function waveSize(wave as Number) as Number {
-        return wave < 6 ? 2 + wave : 8;
+    // The most large rocks a wave brings: eight come to at most 32 small ones, the pool's bound (5.3).
+    const WAVE_MAX = 8;
+
+    // A wave brings one large rock more than the last, from one, up to the cap the watch's own frames
+    // set (8.3, 8.4), which is never above WAVE_MAX.
+    function waveSize(wave as Number, cap as Number) as Number {
+        return wave < cap ? wave : cap;
     }
 
     // The speeds' multiplier in a wave. ramped is the difficulty "more and faster".

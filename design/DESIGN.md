@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.33 (*Shield* is *Auto-shield*, the fourth assist under *Auto mode*: Auto mode off means no shield, and its row, with *Shield recharge* and *Shield bounce*, is hidden on the watch; Premium's Auto mode on by default, Auto-shield 2 s and the other three assists off, so that Premium plays as before; *Shield recharge* is hidden on the watch with a permanent shield too, where it does nothing; Lite shows Auto mode on and the four assists off, locked, §2, §10, §13, §16.1, §16.2, §16.3, A.9, #70; 1.32: the level and fire buttons of tilt and tap mode swap, as a layout's buttons do: each offers all four buttons on the watch, and a choice the other has swaps the two; set to the same one on the phone, the one changed there keeps it and the other takes the button it gave up, against a record of the last read, `tiltSeen`, fire keeping it with no record or both changed, §6.2, §16.1, §16.3, #69; 1.31: *About* leaves the Settings menu and is a row of the long UP's menu on every screen, the pause menu included: Resume, Restart, Settings, About, Quit in play, §2, §4.3, §14, §16.3, §16.4, #67; 1.30: a layout always gives each action to exactly one button: on the watch a button's new choice swaps with the button that had it, and a layout the phone set with an action on two buttons is made whole as the game reads the settings, the button the phone changed keeping its action, and stored, §6.2, §16.1, §16.3; 1.29: *Fire*, single or continuous: in Premium a press can switch continuous fire on and the next off, so that firing needs no hold; Lite single, its row locked, §2, §6.1, §6.2, §6.4, §11.1, §16.1, §16.3, A.9; 1.28: the design catches up with the code, #61: trig calls by event in play, §4.1; no allocation per frame, for memory, since Monkey C counts references, §4.1, §18.4, and the simulator's timer option reads *Jitter and long frames*; the source layout as it is, §4.3; the menu's long press about 0.6 s on the epix Pro, §6.1, §6.5, A.4, §19; auto-thrust waits more than 0.35 s, §13.3; the aim solver's near-linear bound 1e-6 in the simulator as on the watch, B.4, A.7; 1.27: Auto mode, and the watch's menu hides the rows that cannot act, Lite showing Auto mode on and the shield off; *Shot range* reads `× radius`, §2, §10, §13, §16.1, §16.3, A.9; 1.26: `docs/how-it-works.md`, the code explained, its snippets held to the code by `make check-snippets`, §4.3, §17.4; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
+Version: 1.34 (waves start at one large rock, min(wave, cap), and the watch sets the cap from its own frames: a wave that lost over 2 % of its time to the clamp holds the next to its count, over 5 % one fewer; per game, every edition, §4.2, §8.3, §8.4, §18, A.5, #73; 1.33: *Shield* is *Auto-shield*, the fourth assist under *Auto mode*: Auto mode off means no shield, and its row, with *Shield recharge* and *Shield bounce*, is hidden on the watch; Premium's Auto mode on by default, Auto-shield 2 s and the other three assists off, so that Premium plays as before; *Shield recharge* is hidden on the watch with a permanent shield too, where it does nothing; Lite shows Auto mode on and the four assists off, locked, §2, §10, §13, §16.1, §16.2, §16.3, A.9, #70; 1.32: the level and fire buttons of tilt and tap mode swap, as a layout's buttons do: each offers all four buttons on the watch, and a choice the other has swaps the two; set to the same one on the phone, the one changed there keeps it and the other takes the button it gave up, against a record of the last read, `tiltSeen`, fire keeping it with no record or both changed, §6.2, §16.1, §16.3, #69; 1.31: *About* leaves the Settings menu and is a row of the long UP's menu on every screen, the pause menu included: Resume, Restart, Settings, About, Quit in play, §2, §4.3, §14, §16.3, §16.4, #67; 1.30: a layout always gives each action to exactly one button: on the watch a button's new choice swaps with the button that had it, and a layout the phone set with an action on two buttons is made whole as the game reads the settings, the button the phone changed keeping its action, and stored, §6.2, §16.1, §16.3; 1.29: *Fire*, single or continuous: in Premium a press can switch continuous fire on and the next off, so that firing needs no hold; Lite single, its row locked, §2, §6.1, §6.2, §6.4, §11.1, §16.1, §16.3, A.9; 1.28: the design catches up with the code, #61: trig calls by event in play, §4.1; no allocation per frame, for memory, since Monkey C counts references, §4.1, §18.4, and the simulator's timer option reads *Jitter and long frames*; the source layout as it is, §4.3; the menu's long press about 0.6 s on the epix Pro, §6.1, §6.5, A.4, §19; auto-thrust waits more than 0.35 s, §13.3; the aim solver's near-linear bound 1e-6 in the simulator as on the watch, B.4, A.7; 1.27: Auto mode, and the watch's menu hides the rows that cannot act, Lite showing Auto mode on and the shield off; *Shot range* reads `× radius`, §2, §10, §13, §16.1, §16.3, A.9; 1.26: `docs/how-it-works.md`, the code explained, its snippets held to the code by `make check-snippets`, §4.3, §17.4; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -107,7 +107,7 @@ Every product whose device definition has a watch-app mode, a round screen, the 
 
 - **Memory.** Every listed product gives a device app 512 KB or more; the development build peaks at about 80 KB in the simulator with the worst-case scene (§17.1), the release `.prg` files are 42 to 51 KB (Lite), 52 to 61 KB (Premium) and 57 to 66 KB (development), the spread being the launcher icon's size and colour depth.
 - **Watchdog** (playbook `reference/devices.md`, *The device gate*). The heaviest call, a frame of the worst-case scene with Auto mode and every Premium assist, self-hit and splitting rock physics on (the ship is invulnerable in that scene, so its own collision with the rocks, 32 tests against rock physics' 32 × 32, is the one part left out), needs 30 to 40 % of the 240,000 instructions most products allow, and 60 to 70 % of the 120,000 of the Forerunner 255 and 255S, within the 75 % budget (dev build in the tester image's simulator, 2026-12-12); at 50 % the watchdog stops it in `RockPhysics.collide`. `make gate` (`tools/device-gate.sh`) runs that frame on the weakest product listed at 75 % of its watchdog, and checks its memory against the same share, in CI on every push.
-- **Speed.** Not measurable off the watch. The listed products are the Connect IQ 5 generation the owner's two watches belong to (fēnix 7X Solar, epix Pro (Gen 2) 47 mm); whether the slowest of them keeps 18 fps is #11's to measure.
+- **Speed.** Not measurable off the watch. The listed products are the Connect IQ 5 generation the owner's two watches belong to (fēnix 7X Solar, epix Pro (Gen 2) 47 mm); whether the slowest of them keeps 18 fps is #11's to measure. Whatever the watch, the waves stop growing where its frames no longer keep the game at real time (§8.4).
 
 The watch the owner wears, `epix2pro47mm`, is the `Makefile`'s default `DEVICE` and the reference for tests and captures.
 
@@ -119,14 +119,15 @@ The watch the owner wears, `epix2pro47mm`, is the `Makefile`'s default `DEVICE` 
 - **Time comes from `System.getTimer()`, not from tick counting.** The 50 ms timer jitters. `dt` is measured, then clamped to `DT_CLAMP` = 0.1 s, which is the worst frame time the tunnelling budget allows.
 - **No allocation per frame.** Rocks, bullets and particles live in pools of parallel arrays made when the app starts, with a live count (§5.3). Not for a collector's pauses: Monkey C frees an object by reference counting, as soon as its last reference goes (the SDK's *Objects and Memory* page, `doc/docs/Monkey_C/Objects_and_Memory.html`), and an allocation costs little (the playbook measured 160 small strings a frame at 1.1 % of a watch face's frame, `reference/performance.md`). For memory: the pools, most of what play holds, are made once at their full size, so they cannot grow into an Out Of Memory halfway through a game, which cannot be caught (`reference/performance.md`), and the device gate's worst-case scene (§3.3) measures them full. What play still allocates is small and outside the frame's routine, and not in the gate's figure: the HUD's text when its figure changes, two shake detectors each time play resumes, the vibration profiles once, and the pause and settings menus while they show. What the system hands over, such as tilt's `Sensor.getInfo()` each frame, is outside the rule.
 - **Trig by table.** Sine and cosine for heading steps, the rocks' spin and the particles come from tables made in setup (`Trig.SIN` and `Headings`, `source/core/Trig.mc`), and so do the rocks' outlines (`Outline.DX` and `DY`, `source/core/Rocks.mc`, built by `Trig.mc`'s `Sines.table`). In play, `Math.sin` and `Math.cos` are called by event, never by frame: a pair for each fragment of a split (`Game.split`, which also calls `Math.atan2` once for the parent's heading), and two pairs for each rock spawned at a wave's start (`Game.spawnFromRim`). `Math.atan2` also runs in tilt and in the autopilot's aim.
-- **Pure core.** Collision maths, wrap, drag and the speed cap (`Physics`), the waves (`Rocks`), shake detection (`ShakeDetector`) and the shield's and autopilot's solvers (`Solver`) touch no `Dc` and no Toybox state, so they can be unit-tested and compared against the simulator. The bounces' impulse is worked out where it is applied, on the world's arrays (`Shield`, `RockPhysics`).
+- **Pure core.** Collision maths, wrap, drag and the speed cap (`Physics`), the waves (`Rocks`) and their cap (`Pace`, which is handed the frames' times rather than reading a clock), shake detection (`ShakeDetector`) and the shield's and autopilot's solvers (`Solver`) touch no `Dc` and no Toybox state, so they can be unit-tested and compared against the simulator. The bounces' impulse is worked out where it is applied, on the world's arrays (`Shield`, `RockPhysics`).
 
 ### 4.2 Game loop
 
 ```
 onShow:   timer.start(method(:onTick), 50, true); lastMs = System.getTimer()
-onTick:   now = System.getTimer(); dt = min((now - lastMs) / 1000.0, DT_CLAMP); lastMs = now
-          game.update(dt); WatchUi.requestUpdate()
+onTick:   now = System.getTimer(); ms = now - lastMs; lastMs = now
+          game.timed(ms), except on the first tick after onShow (§8.4)
+          dt = min(ms / 1000.0, DT_CLAMP); game.update(dt); WatchUi.requestUpdate()
 onUpdate: renderer.draw(dc, game)
 onHide:   timer.stop(); stop sensor listener
 ```
@@ -170,12 +171,13 @@ source/
   SettingsMenu.mc        Menu2 of every setting; rows built per edition (§16.3); Reset best score last
   About.mc               the About page (§16.4)
   core/                  pure modules, no Toybox state: Physics (wrap, the swept bullet test, drag, the speed cap),
-                         Rng, Rocks (sizes, outlines, waves), Trig (the sine tables, Headings)
+                         Rng, Rocks (sizes, outlines, waves), Pace (the waves' cap, §8.4), Trig (the sine tables,
+                         Headings)
   seams/                 the Lite implementations of the seams (§17.2): NoShield, NoAutopilot, ...,
                          and NoProbe, the store editions' (§17.1)
   edition/EditionLite.mc (:lite) the Edition module of the Lite build
   utils/PropertyUtils.mc copy
-  tests/                 (:test) tests of core/, the game, input, touch, menus, EditionTest (:test :lite);
+  tests/                 (:test) tests of core/, the game, the waves' cap, input, touch, menus, EditionTest (:test :lite);
                          Golden.mc, generated by make golden (§18.2)
 resources/               shared strings (incl. Premium setting names for Lite's menu), drawables,
                          palette/ (the AMOLED colours), properties/properties.xml with the settingsSchema
@@ -412,7 +414,7 @@ Speeds are multiplied by the wave's `speedMul`. Inverse masses apply to shield b
 
 ### 8.3 Waves
 
-- A wave has min(2 + wave, 8) large asteroids.
+- A wave has min(wave, cap) large asteroids: wave 1 one, each wave one more, up to eight from wave 8 on, where `cap` is what the watch keeps up with, eight (`Rocks.WAVE_MAX`) until its frames say otherwise (§8.4). A gentler start (owner, 2026-12-12, #73); until 1.34 it was min(2 + wave, 8), three rocks in wave 1.
 - When the field is clear, the next wave starts after 1.2 s. The first wave starts 0.5 s into a new game.
 - "WAVE n" shows for 1.4 s.
 - Speed ramp ("More and faster", the default and the Lite behaviour): `speedMul = min(1 + 0.1·(wave − 1), SPEED_CAP)`, where
@@ -421,10 +423,34 @@ Speeds are multiplied by the wave's `speedMul`. Inverse masses apply to shield b
 SPEED_CAP = ((SHIP_R + r_small)/DT_CLAMP − VMAX − 0.03) / v_small_max ≈ 1.37
 ```
 
-  This is reached at wave 5. Beyond it, difficulty can only grow through things that do not affect per-frame motion. The count cap is the only such lever in v1.
+  This is reached at wave 5. Beyond it, difficulty can only grow through things that do not affect per-frame motion: the count, which grows to wave 8, is the only such lever in v1.
 
 - "More asteroids" (premium option) keeps speedMul = 1.
 - The score at the start of each wave is stored as `waveScore`, for the shake restart (§12).
+
+### 8.4 The cap the watch sets
+
+The game steps by the measured interval but never by more than `DT_CLAMP` = 0.1 s (§4.2), so a frame longer than 100 ms makes the game itself run slower than real time, not only less smoothly. Later waves have more rocks, so more pairs to test and more outlines to draw, and on the owner's `epix2pro47mm` the late waves did slow down (#11: a 95th-percentile interval of 87 ms in early play, rising to 109 ms as play went on). Cutting a frame's cost stays #11's. This is the safety net that holds whatever the watch (owner, 2026-12-12, #73): the game times its own frames, and the waves stop growing where the watch no longer keeps up, with no table per model. A fast watch gets the whole curve, a slow one stops where it still keeps up.
+
+- **The criterion.** The game never runs slower than real time. A frame of `t` ms steps the game by at most 100 ms, so it loses max(0, t − 100) ms, and a wave's figure is that loss itself: the time the clamp lost over the wave's frames, summed, against the wave's time, the frames' intervals summed, in per mille. This is the game's slowdown, not a proxy for it: at 2 % the game ran at 98 % of real time over the wave.
+- **Why not a percentile.** The rule's first draft, in #74, took the 95th percentile of the intervals, against a bound of 90 ms, and its review dropped it. On the owner's `epix2pro47mm` play with few rocks already reads 87 to 93 ms at the 95th percentile (#11) with about 24 ms of work: the timer's own lateness, and the once-a-second `Feedback.light()` call in `GameView.onTick` (§4.2), one frame in about 17.5, so more than one in twenty. The percentile would then sit at the bound with two or three rocks, and the count settle low on noise. The time lost weighs each slow frame by how much it slows the game: a few slow frames among many cost a fraction of a percent, while rocks that push every frame past the clamp cost tens of percent.
+- **The bounds.** `Pace.HOLD` = 20 ‰ (2 %): a wave that lost more holds the next to its count. `Pace.DROP` = 50 ‰ (5 %): a wave that lost more takes a rock off the next. 2 % is a slowdown no player sees, and room for the next wave being a little dearer than the one measured; 5 % is about where the game feels sluggish, and the count must come down. `Pace.CLAMP` = 100 ms is `Physics.DT_CLAMP` in milliseconds, which a test holds it to.
+- **When a wave ends**, as the next starts (`Game.advance`), with `n` the large rocks it began with and `lost` the share of its time the clamp lost:
+
+  | lost | The cap for the next waves |
+  |---|---|
+  | over 5 % | n − 1, never below 1 |
+  | over 2 %, up to 5 % | n: no more rocks than this wave |
+  | 2 % or less | the curve goes on: at least n + 1, up to 8; a cap above that stays |
+  | fewer than 20 frames | unchanged: a second of play at 20 fps decides nothing |
+
+  So once a wave loses time, the waves hold at its count; a later wave that loses 2 % or less lets the next have one more, and the count settles where the watch loses between 2 and 5 %, or less. A shake's restart (§12.2) is the same wave again: it keeps the count and starts the wave's measurement afresh. A shake in the 1.2 s gap after a cleared wave replays that wave too, through the same start, so the cleared wave's figure is not used. Switching *Rocks* off and on in a wave clears the field and cuts the wave short: its frames decide nothing, and the next wave is measured afresh (`Pace.start(0)` in `Game.configure`).
+- **What counts.** Only frames of a wave in play: the state is Play or Dying (the lost ship's explosion counts, since the rocks move and are drawn as in play) and rocks are on the field. Not the title or game-over screens, not the 1.2 s between waves with the field clear, and nothing while the menu covers the game, since the timer stops (§4.2). The first tick after the view shows again is left out, so the gap of a pause, a menu or anything that hid the view never counts. The development build's *Worst case* scene (§17.1) is play, so its frames count towards the wave it interrupts.
+- **The measurement.** `GameView.onTick` hands each interval to `Game.timed`, which passes it to `Pace` when it counts. `Pace` keeps a histogram of 42 buckets of 5 ms, made with the game, so a frame only adds one to a count and allocates nothing (§4.1). Bucket b holds the intervals over 5(b − 1) and up to 5b ms; the last holds everything over 200 ms. The figure is worked out at the wave's end, in whole numbers: each bucket counts at its middle, 5b − 2 ms, and the last at its lower edge, 200 ms, so frames past 200 ms are underestimated; the clamp makes them rarer anyway, and a wave with many of them is far over 5 % on what is counted. It is cleared at each wave's start.
+- **Per game, not stored.** A new game starts with no cap (eight) and no figure. The early waves are cheap, so a game finds the watch's cap again within a few waves, at the cost of one wave that lost time; a stored cap would carry over a figure measured under other conditions (another control mode or *Rock against rock* setting, the development build's *Worst case*, a firmware update) and need a way to forget it.
+- **Every edition and control mode.** `Pace` is shared and ungated (§17.2): Lite and Premium, buttons and tilt, both difficulties (with *More rocks*, too, the count follows min(wave, cap)).
+- **The development build** shows the cap and the time the last wave lost on its *Instruments* pages: *Fps* shows the cap beside the rocks, *Frames* a line `cap 5, last wave lost 2.9 %` (`-` before a wave has ended with enough frames). The text of *Frames* costs draw time in every frame, so it raises the figures it shows: play with *Instruments* off, or on a page that draws nothing per frame, and switch to *Frames* only to read them.
+- **Tests do not depend on timing.** `Game.update` reads no clock and no test calls `Game.timed` but those of the cap, which feed it fixed figures (`PaceTest`), so in every other test and in the golden values (§18.2) the cap stays at eight and the waves follow the curve. The simulator models the same rule from its own frames (its *Timer* option *Slow watch* adds 2 ms a rock, so that the cap shows; its telemetry shows the cap and the figure), but the golden runs step it without a timer, so no frame counts.
 
 ## 9. Collisions
 
@@ -868,7 +894,7 @@ With the development build's switch on Lite, the game reads no Premium settings,
 | Motion | no sensor listener; roll and pitch 0; no shake | §11, §12 |
 | Settings rows | locked (§16.3) | live |
 
-Shared and ungated: the game loop, input bindings, kick thrust, drag, wrap, waves and speed ramp, ship, bullet and asteroid collisions, scoring, rendering, the pause menu, the Settings menu shell, About and the high score.
+Shared and ungated: the game loop, input bindings, kick thrust, drag, wrap, waves, their cap (§8.4) and speed ramp, ship, bullet and asteroid collisions, scoring, rendering, the pause menu, the Settings menu shell, About and the high score.
 
 The arrangement fails closed:
 
@@ -944,7 +970,8 @@ Coverage of the pure core:
 - impulse: momentum and the head-on Δv table in §10.4; asteroid-asteroid with masses r²
 - kick: cap, Newtonian deadband, press-then-undo restores velocity exactly
 - drag: frame-rate independence (one 0.1 s step equals two 0.05 s steps)
-- speed ramp and `SPEED_CAP` value
+- speed ramp and `SPEED_CAP` value; the waves' curve, min(wave, cap)
+- the waves' cap (§8.4), from fixed figures: at 2 % lost or less the curve goes on, over it the count holds, over 5 % one fewer, never below one; the time lost from the buckets, a few slow frames among many not holding the waves; `Pace.CLAMP` equal to `DT_CLAMP`; *Rocks* off and on deciding nothing; frames off a wave not counted; a restart keeps the count; a new game has no cap
 - shake detector: a 5 Hz shake at 2.2 to 3 g passes, a single 2.4 g flick fails, the refractory window holds
 - heading remap between 16, 32 and 64 steps
 - the edition guards: the `EditionTest` pair; Lite's locked rows never write a property (§16.3)
@@ -976,6 +1003,7 @@ Sideload with `make sideload` (`tools/sideload.sh`), each edition, and check on 
 - BACK never exits during play; it exits from the title and game-over screens.
 - Long-press UP opens the menu and never kicks the ship as it does.
 - Worst-case play (32 asteroids, split mode, all assists) stays at 18 fps or better.
+- Late waves keep real time (§8.4): the development build's *Instruments*, *Frames*, show the wave cap and the time the last wave lost to the clamp (read with the page off while playing, §8.4); where the cap settles on each of the owner's watches is recorded here and in `docs/performance.md`.
 - No visible stutter over a 5-minute session.
 - Lite's locked rows and Premium's live ones both read correctly on the watch (§16.3).
 - MIP: trails are acceptable and the palette is legible in sunlight.
@@ -993,7 +1021,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Two- and three-button touch watches | Open | §3.1 admits them, but nothing in §6 lets them kick or turn both ways. Left out until there are touch controls. |
 | Long-press UP event sequence | Settled on the epix Pro; fēnix 7X to measure | On the epix Pro the UP press arrives at once and `onMenu` after about 0.6 s (§6.1, *(proved)*), so both kick-timing modes work as written (§6.5). |
 | Two-button chords | Settled | DOWN + START locks the watch, so the shield chord is gone (§6.1, §10.3); it is also turning with DOWN while firing with START, in layouts C and D. Rotating while firing on other buttons is still to be measured. |
-| Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
+| Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). The waves' cap (§8.4) keeps a slow watch at real time meanwhile, with fewer rocks. |
 | Accelerometer axes and thresholds | M0 | x across the face and y along it (§11.2, #30); the sign of y and the shake thresholds are still to measure. |
 | VAT on sales | Open | Check the first sales report. |
 | Repository licence | Settled | MIT, as in every other Garmin repository (owner, 2026-12-11). Everything is public, Premium included, so anyone may republish a Premium build under another name; accepted with the public Premium source (§17.5). |
@@ -1076,7 +1104,9 @@ All distances in R (screen radius), speeds in R/s, times in seconds unless marke
 | Spawn distance | 1 + 0.95·r, aimed at radius 0.1 to 0.6 |
 | Split spread | ±0.4 to 1.0 rad |
 | `ghost` | 0.4 |
-| Wave size | min(2 + wave, 8) |
+| Wave size | min(wave, cap); cap 8 (`Rocks.WAVE_MAX`) at a new game (§8.4) |
+| Waves' cap: hold, drop | a wave that lost over 2 % of its time to `DT_CLAMP` holds the count, over 5 % one fewer, never below 1 |
+| Waves' cap: least frames, buckets | 20 frames; 42 buckets of 5 ms, the last over 200 ms |
 | Wave delay | 1.2 (first wave 0.5) |
 | `SPEED_STEP` | 0.1 |
 | `SPEED_CAP` | ((`SHIP_R` + 0.055)/`DT_CLAMP` − `VMAX` − 0.03)/0.38 ≈ 1.368 |
