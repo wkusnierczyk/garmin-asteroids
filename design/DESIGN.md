@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.25 (layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
+Version: 1.26 (`docs/how-it-works.md`, the code explained, its snippets held to the code by `make check-snippets`, §4.3, §17.4; 1.25: layout D: UP and DOWN turn, START fires, BACK kicks, a fourth preset, §6.2, §16.1, §16.3; 1.24: every round watch with the five buttons, an AMOLED or 64-colour MIP screen and Connect IQ 5.2.0 or newer, 51 products, §3; 1.23: the originality review gate passed, §15.5; 1.22: a long UP opens the menu on the title and game-over screens too, and a reset of the best score there makes it 0; 1.21: the product page, `docs/index.html`, in the source layout; 1.20: a reset of the best score keeps the game in progress)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -177,9 +177,10 @@ dev/
 tools/                   copy: ci-devices.py, check-manifests.py (with pinned ids), check-lite-invariant.sh,
                          check-store.py, check-settings.py, sideload.sh, make-help.py, release-notes.py,
                          test-release-notes.py, make-golden.py, mip-jungle.py; device-table.py (docs/devices.md's list),
-                         device-gate.sh (the device gate, §3.3)
+                         device-gate.sh (the device gate, §3.3), check-snippets.py (how-it-works.md's snippets)
 store/lite/, store/premium/   description.txt, whats-new-<version>.txt, graphics/
-docs/                    devices.md, development.md, performance.md; index.html and images/, the product page
+docs/                    devices.md, development.md, performance.md, how-it-works.md (the code explained);
+                         index.html and images/, the product page
                          on GitHub Pages, served from main's /docs (WebP and JPEG: Pages serves no LFS file)
 README.md, LICENSE      the front page; the MIT licence, as in the other Garmin repositories (§19)
 .github/workflows/       build.yml, release.yml (§17.4, §17.6); ISSUE_TEMPLATE/ copy
@@ -859,7 +860,7 @@ CI follows the playbook (`reference/ci.md`), with `build.yml` and `release.yml` 
 - **Runner.** `runs-on: ubuntu-latest`. The owner's rule: self-hosted runners are for private repositories only. On a public one, anyone's pull request could run code on the machine.
 - **Image.** Our tester image, `ghcr.io/wkusnierczyk/connectiq-tester`, pinned by digest with the release tag in a trailing comment, as the playbook's *Shared infrastructure* table gives it. It is private: the jobs need `credentials` and `permissions: packages: read`, and the owner grants this repository read access on the package once, in the package's settings (*Manage Actions access*). A pull request from a fork cannot pull the image, so it runs only the jobs on a bare runner.
 - **Triggers.** Pushes to `main` and `dev-*`, and every pull request (`release.md`, *The release branch*).
-- **Jobs.** A checks job (`make check`: the manifests, the settings, the tools' tests, the release check's refusals, the help); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py` (the oldest Connect IQ in each), `make check-mip` and `make check-device-table`, `make check-icons` on the Lite leg (it sizes the icons from the device definitions, which only the image has), and for the store editions `make export` (which compiles every product) and `make check-bundle` on the bundle, as `release.yml` runs them; unit tests per edition in the container, one job each (two simulator sessions in one job hang); the device gate, `make gate` (§3.3), in a job of its own; `make check-lite` on the Lite leg; the bundle's build stamp checked as `release.yml` checks it.
+- **Jobs.** A checks job (`make check`: the manifests, the settings, `docs/how-it-works.md`'s snippets against the code, the tools' tests, the release check's refusals, the help); a build matrix over `EDITION` (`lite`, `premium`, `dev`): one product per `deviceFamily` from `tools/ci-devices.py` (the oldest Connect IQ in each), `make check-mip` and `make check-device-table`, `make check-icons` on the Lite leg (it sizes the icons from the device definitions, which only the image has), and for the store editions `make export` (which compiles every product) and `make check-bundle` on the bundle, as `release.yml` runs them; unit tests per edition in the container, one job each (two simulator sessions in one job hang); the device gate, `make gate` (§3.3), in a job of its own; `make check-lite` on the Lite leg; the bundle's build stamp checked as `release.yml` checks it.
 - **The three traps** (`reference/ci.md`): `actions/checkout` with `lfs: true` and `git-lfs` in the container; `HOME: /root` on the container jobs; no process substitution, and a guard against an empty device list. Read the log of a green run once before trusting the badge.
 - **Before pushing:** `make check` and `make test` on the owner's watch only; other products are CI's.
 
