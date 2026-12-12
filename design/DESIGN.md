@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.14 (layouts as presets the player can change; the default first)  
+Version: 1.15 (tilt reads the watch's own axes)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -504,7 +504,7 @@ pitch up    = band(pitch, 5°, 22°) < 0 → |v| ← max(0, |v| − 0.9 · |p| �
 
 - Register the accelerometer listener when a game starts and unregister it on pause, game over and exit.
 - **The listener is too slow to steer by.** Its `:period` is in whole seconds, 1 at least, so it hands over a second of samples at a time (the SDK's `Sensor.registerSensorDataListener`). Shake detection uses it; tilt polls `Sensor.getInfo().accel` in every frame. The listener stays registered for tilt too, since some devices leave the accelerometer off without one. How often `getInfo()` has a new sample is a question for M0: if it is much below 20 Hz, tilt steering needs rethinking.
-- Derive roll and pitch from the gravity vector: roll = atan2(a_y, a_z), pitch = atan2(−a_x, √(a_y² + a_z²)). **Axis signs and orientation are device-specific; confirm them in M0.**
+- Derive roll and pitch from the gravity vector, each against the other two axes so that neither depends on which way z points: roll = atan2(a_x, √(a_y² + a_z²)), pitch = atan2(a_y, √(a_x² + a_z²)). The watch's x runs across the face and grows as 3 o'clock goes down; y runs along it. The textbook roll = atan2(a_y, a_z), pitch = atan2(−a_x, …) that the design first took turned the ship on pitch and thrust on a right roll (owner's `epix2pro47mm`, firmware 28.08, Connect IQ 6.0.4, 2026-12-12 *(proved)*; #30). So tilting right (3 o'clock down) turns right, and tipping 12 o'clock away from you thrusts, toward you brakes. That y grows as 12 o'clock goes down follows from right-handed axes with z out of the face, whether the sensor reports gravity or the force against it; **the watch is to confirm it.** Taken this way, an angle folds back past a vertical face: from a neutral attitude with the face steeper than about 70°, braking past vertical would fade. The viewing angle keeps play far from that (next bullet).
 - Viewing angle limits useful tilt. Full effect at 22° keeps the screen readable.
 
 ## 12. Shake to restart
@@ -889,7 +889,7 @@ The playbook's rule for every project (`reference/performance.md`, *Every face: 
 | Long-press UP event sequence | M0 | Decides the kick-timing implementation (§6.5). |
 | Two-button chords | Settled | DOWN + START locks the watch, so the shield chord is gone (§6.1, §10.3). Rotating while firing is still to be measured. |
 | Monkey C performance | M0, M3 | Per-frame drawing cost and O(n²) asteroid collisions. Grid fallback ready (§9.4). |
-| Accelerometer axes and thresholds | M0 | Tilt control law and shake detector assume a gravity-vector model. |
+| Accelerometer axes and thresholds | M0 | x across the face and y along it (§11.2, #30); the sign of y and the shake thresholds are still to measure. |
 | VAT on sales | Open | Check the first sales report. |
 | Repository licence | Settled | MIT, as in every other Garmin repository (owner, 2026-12-11). Everything is public, Premium included, so anyone may republish a Premium build under another name; accepted with the public Premium source (§17.5). |
 | Premium source public | Accepted | Anyone can build and sideload Premium from the repository (§17.5). |
