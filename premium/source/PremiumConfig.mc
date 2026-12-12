@@ -21,7 +21,7 @@ class PremiumConfig extends Config {
             }
         }
         for (var b = 0; b < Layouts.BUTTONS.size(); b++) {
-            buttons[b] = read(Layouts.PREFIXES[layout] + Layouts.BUTTONS[b], 5);
+            buttons[b] = read(Layouts.PREFIXES[layout] + Layouts.BUTTONS[b], 6);
         }
         tilt = read("steer", 2) == 1;
         thrust = read("thrust", 2) == 1;

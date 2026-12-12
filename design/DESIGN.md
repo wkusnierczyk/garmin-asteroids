@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.15 (tilt reads the watch's own axes)  
+Version: 1.16 (a button action that levels tilt steering; 1.15: tilt reads the watch's own axes)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -247,7 +247,7 @@ Holding a rotate button keeps turning on DOWN and BACK (§6.2), and leaving the 
 
 ### 6.2 Bindings
 
-The game logic reads actions, never physical keys. A layout gives each of UP, START, DOWN and BACK one action: turn left, turn right, fire, kick, or nothing. Premium has three layouts, A, B and C, each a **preset** with a default (owner, 2026-12-12, #28):
+The game logic reads actions, never physical keys. A layout gives each of UP, START, DOWN and BACK one action: turn left, turn right, fire, kick, level tilt, or nothing. Premium has three layouts, A, B and C, each a **preset** with a default (owner, 2026-12-12, #28):
 
 | Button | Layout A (default, Lite) | Layout B | Layout C |
 |---|---|---|---|
@@ -265,6 +265,7 @@ In Premium the player can change any button of any preset, on the phone and on t
 - **START:** a long press opens the watch's controls on the owner's watch (§6.1), so a turn on START is by the press alone, in every preset (owner, #28). Fire keeps its autofire, for a player without that hot key.
 - **DOWN and BACK:** a turn keeps turning while held, fire autofires. A kick there is on the press: neither has a long press to tell it from. A long DOWN may be a player's Do Not Disturb hot key.
 - With thrust off, a kick does nothing.
+- **Level tilt** takes the attitude the watch is in as tilt steering's neutral one (§11.1), on the press; no preset has it by default (owner, 2026-12-12, #31). Without tilt steering it does nothing. On UP, the long press that opens the menu levels as well, which is harmless.
 
 Held state is stored per action: `turn = held[ROT_R] − held[ROT_L]`, with whether the button that holds each direction may keep turning.
 
@@ -483,7 +484,7 @@ Premium only.
 
 ### 11.1 Control law
 
-Angles are in degrees, relative to the neutral attitude captured when a game starts (nobody holds a watch flat while reading it).
+Angles are in degrees, relative to the neutral attitude captured when a game starts (nobody holds a watch flat while reading it), when tilt steering is turned on, and again on every press of a button with the *Level tilt* action (§6.2, #31): played in a new position, the watch laid on a table say, the ship would otherwise turn or thrust by itself until the next game.
 
 ```
 band(v, dz, full) = 0 if |v| ≤ dz, else sign(v) · min(1, (|v| − dz)/(full − dz))
@@ -670,20 +671,20 @@ This table is the schema. `tools/check-settings.py` reads it and holds the prope
 | Key | Values (first is index 0) | Default | Depends on |
 |---|---|---|---|
 | layout | A, B, C | A | |
-| aUp | nothing, turn left, turn right, fire, kick | turn left | layout A's UP |
-| aStart | nothing, turn left, turn right, fire, kick | turn right | layout A's START |
-| aDown | nothing, turn left, turn right, fire, kick | fire | layout A's DOWN |
-| aBack | nothing, turn left, turn right, fire, kick | kick | layout A's BACK |
+| aUp | nothing, turn left, turn right, fire, kick, level tilt | turn left | layout A's UP |
+| aStart | nothing, turn left, turn right, fire, kick, level tilt | turn right | layout A's START |
+| aDown | nothing, turn left, turn right, fire, kick, level tilt | fire | layout A's DOWN |
+| aBack | nothing, turn left, turn right, fire, kick, level tilt | kick | layout A's BACK |
 | aReset | keep, reset | keep | resets layout A to its default; back to keep once done |
-| bUp | nothing, turn left, turn right, fire, kick | kick | layout B's UP |
-| bStart | nothing, turn left, turn right, fire, kick | turn right | layout B's START |
-| bDown | nothing, turn left, turn right, fire, kick | turn left | layout B's DOWN |
-| bBack | nothing, turn left, turn right, fire, kick | fire | layout B's BACK |
+| bUp | nothing, turn left, turn right, fire, kick, level tilt | kick | layout B's UP |
+| bStart | nothing, turn left, turn right, fire, kick, level tilt | turn right | layout B's START |
+| bDown | nothing, turn left, turn right, fire, kick, level tilt | turn left | layout B's DOWN |
+| bBack | nothing, turn left, turn right, fire, kick, level tilt | fire | layout B's BACK |
 | bReset | keep, reset | keep | resets layout B to its default; back to keep once done |
-| cUp | nothing, turn left, turn right, fire, kick | kick | layout C's UP |
-| cStart | nothing, turn left, turn right, fire, kick | fire | layout C's START |
-| cDown | nothing, turn left, turn right, fire, kick | turn left | layout C's DOWN |
-| cBack | nothing, turn left, turn right, fire, kick | turn right | layout C's BACK |
+| cUp | nothing, turn left, turn right, fire, kick, level tilt | kick | layout C's UP |
+| cStart | nothing, turn left, turn right, fire, kick, level tilt | fire | layout C's START |
+| cDown | nothing, turn left, turn right, fire, kick, level tilt | turn left | layout C's DOWN |
+| cBack | nothing, turn left, turn right, fire, kick, level tilt | turn right | layout C's BACK |
 | cReset | keep, reset | keep | resets layout C to its default; back to keep once done |
 | steer | buttons, tilt | buttons | hidden without accelerometer |
 | thrust | off, kick | kick | |

@@ -15,6 +15,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.aStart" title="@Strings.SettingAStart">
@@ -24,6 +25,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.aDown" title="@Strings.SettingADown">
@@ -33,6 +35,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.aBack" title="@Strings.SettingABack">
@@ -42,6 +45,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.aReset" title="@Strings.SettingAReset">
@@ -57,6 +61,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.bStart" title="@Strings.SettingBStart">
@@ -66,6 +71,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.bDown" title="@Strings.SettingBDown">
@@ -75,6 +81,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.bBack" title="@Strings.SettingBBack">
@@ -84,6 +91,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.bReset" title="@Strings.SettingBReset">
@@ -99,6 +107,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.cStart" title="@Strings.SettingCStart">
@@ -108,6 +117,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.cDown" title="@Strings.SettingCDown">
@@ -117,6 +127,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.cBack" title="@Strings.SettingCBack">
@@ -126,6 +137,7 @@
             <listEntry value="2">@Strings.ActionTurnRight</listEntry>
             <listEntry value="3">@Strings.ActionFire</listEntry>
             <listEntry value="4">@Strings.ActionKick</listEntry>
+            <listEntry value="5">@Strings.ActionLevel</listEntry>
         </settingConfig>
     </setting>
     <setting propertyKey="@Properties.cReset" title="@Strings.SettingCReset">

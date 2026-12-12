@@ -13,6 +13,8 @@ class Input {
     static const RIGHT = 2;
     static const FIRE = 3;
     static const KICK = 4;
+    // Tilt steering's neutral attitude is the one the watch is in now (11.1).
+    static const LEVEL = 5;
 
     // Milliseconds: a press on UP, when it kicks, shorter than this kicks.
     static const SHORT_TAP = 400;
@@ -105,6 +107,11 @@ class Input {
         }
         _down[buttonOf(key)] = true;
         var alive = _g.state == Game.PLAY;
+        if (action == LEVEL) {
+            // Taken from the next reading, as when a game starts; nothing without tilt (11.1).
+            _g.motion.capture();
+            return true;
+        }
         if (action == KICK) {
             if (alive && key != WatchUi.KEY_UP) {
                 // Off UP, a kick is on the press: no other button has a long press to tell it from.
