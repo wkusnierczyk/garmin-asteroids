@@ -1,8 +1,8 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.12 (the watch's hot keys; no shield chord)  
-Date: 2026-12-11  
+Version: 1.12.1 (touch switched only in the foreground)  
+Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
 Process: [garmin-playbook](https://github.com/wkusnierczyk/garmin-playbook), locally `~/dev/garmin/playbook`  
@@ -285,7 +285,7 @@ If the firmware turns out to withhold the UP press until release, both modes bec
 
 Premium tilt mode uses a screen tap to fire. On the title and game-over screens a tap starts a game in both builds. In the pause menu, Menu2 handles touch natively.
 
-Touch is off while a game is played, unless tilt steering is on, whose fire is a tap (#22): `WatchUi.configureTouchEvents({:enabled => false})`, for watch apps in the foreground (the epix Pro among the supported devices). It is on again on the title and game-over screens, in the menus and when the app leaves. A stray touch or swipe then does nothing in play. **Validate on the watch:** that taps and swipes do nothing in play with buttons, that a tap starts a game on the title and game-over screens and fires with tilt steering, and whether the game turning touch on again overrides a player who turned it off with the LIGHT + BACK hot key (`docs/development.md`, *What to find out on the watch*).
+Touch is off while a game is played, unless tilt steering is on, whose fire is a tap (#22): `WatchUi.configureTouchEvents({:enabled => false})`, for watch apps in the foreground (the epix Pro among the supported devices). It is switched only while the game has the screen: on again on the title and game-over screens by the game's frames, and on a long UP just before the pause menu opens. Never from the view's `onHide`: there the watch throws (`OperationNotAllowedException` is the SDK's name for a call outside the foreground), which quit the app on a long UP (owner's `epix2pro47mm`, firmware 28.08, Connect IQ 6.0.4, 2026-12-12 *(proved)*; #24). Every call is in a `try`: a call that returns `false` is made again on the next frame, and one that throws stops the switching until the game's view shows again. The game turns touch only off and back to what the player had when it first switched it (`getTouchEventsConfiguration`), never on against a player who turned it off; `make check-touch` holds the code to all this. Leaving the app during play other than by *Quit* (a crash, the system closing it) leaves the last setting: that the watch puts touch back once the app is gone, the SDK's "while application is running in the foreground" suggests and the watch is to show. A stray touch or swipe then does nothing in play. **Validate on the watch:** that taps and swipes do nothing in play with buttons, that a tap starts a game on the title and game-over screens and fires with tilt steering, and whether the game turning touch on again overrides a player who turned it off with the LIGHT + BACK hot key (`docs/development.md`, *What to find out on the watch*).
 
 ## 7. Ship physics
 

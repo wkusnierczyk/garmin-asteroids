@@ -38,6 +38,8 @@ class GameDelegate extends WatchUi.BehaviorDelegate {
     function onMenu() as Boolean {
         _app.probe.onInput("menu", -1);
         if (_app.input.menu()) {
+            // Before the menu takes the screen: in the view's onHide the watch refuses (#24).
+            Touch.set(true);
             WatchUi.pushView(new PauseMenu(), new PauseMenuDelegate(_app), WatchUi.SLIDE_IMMEDIATE);
         }
         return true;

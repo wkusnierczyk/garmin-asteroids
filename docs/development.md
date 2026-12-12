@@ -150,4 +150,5 @@ These are the hardware probes of `design/DESIGN.md`, 18.3. Photograph the page f
 5. *Touch*: in a game with buttons, tap and swipe the screen: nothing should happen. On the title
    and game-over screens a tap starts a game; with tilt steering (Premium) a tap fires. Then turn
    touch off with the watch's own hot key (LIGHT + BACK), play to game over and quit: is touch still
-   off?
+   off? Last, with touch on, leave a game in play by the watch's own controls (a long START) rather
+   than *Quit*: does touch work on the watch face?
