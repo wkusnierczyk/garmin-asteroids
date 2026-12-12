@@ -42,6 +42,8 @@ class Game {
     var state as Number = TITLE;
     var score as Number = 0;
     var best as Number = 0;
+    // Whether the game being played has no claim to the best score: the best was reset during it.
+    private var _discounted as Boolean = false;
     var lives as Number = LIVES;
     var wave as Number = 0;
     var waveScore as Number = 0;
@@ -158,6 +160,7 @@ class Game {
     function newGame() as Void {
         // The game this one replaces may have been a record.
         keepBest();
+        _discounted = false;
         w.clear();
         score = 0;
         waveScore = 0;
@@ -181,10 +184,18 @@ class Game {
     // The score, if it is the best one. A game counts however it ends: the last life lost, Restart,
     // or the app left.
     function keepBest() as Void {
-        if (score > best) {
+        if (score > best && !_discounted) {
             best = score;
             HighScore.save(best);
         }
+    }
+
+    // The best score back to 0, on the watch's Settings menu (14). The game under the menu goes with
+    // it, so that leaving or restarting it does not put its score straight back; the next one counts.
+    function resetBest() as Void {
+        best = 0;
+        HighScore.save(0);
+        _discounted = true;
     }
 
     // The wave again with another layout (12.2). The score goes back to the wave's start, so that
