@@ -191,17 +191,18 @@ class MenuTest {
         return true;
     }
 
-    // Its question: no leaves the best score, yes puts it to 0, stored and in the game, and the open
-    // menu's row shows it at once.
+    // Its question: no leaves the best score, yes makes the game in progress's score the best, stored
+    // and in the game, and the open menu's row shows it at once, then follows the game's score.
     (:test)
     static function resetBestAsksFirst(logger as Test.Logger) as Boolean {
         var game = SettingsMenu.game();
-        var was = [game.best, HighScore.load()] as Array<Number>;
+        var was = [game.best, HighScore.load(), game.score] as Array<Number>;
         var main = SettingsMenu.mainItems();
         var view = new SettingsMenuView("Settings", main);
         var row = main.indexOf(SettingsMenu.RESET_BEST);
         try {
             game.best = 340;
+            game.score = 25;
             HighScore.save(340);
             SettingsMenu.open = view;
             view.refresh();
@@ -211,13 +212,16 @@ class MenuTest {
             Check.equal(game.best, 340, "no: the game's");
             Check.equal(HighScore.load(), 340, "no: stored");
             Test.assert(delegate.onResponse(WatchUi.CONFIRM_YES));
-            Check.equal(game.best, 0, "yes: the game's");
-            Check.equal(HighScore.load(), 0, "yes: stored");
-            Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 0");
+            Check.equal(game.best, 25, "yes: the game in progress is the best");
+            Check.equal(HighScore.load(), 25, "yes: stored");
+            Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 25");
+            game.score = 60;
+            view.refresh();
+            Test.assertEqual(text(itemOf(view, row).getSubLabel()), "Best 60");
         } finally {
             SettingsMenu.open = null;
             game.best = was[0];
-            game.discounted = false;
+            game.score = was[2];
             HighScore.save(was[1]);
         }
         return true;

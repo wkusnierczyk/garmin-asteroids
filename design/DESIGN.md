@@ -1,7 +1,7 @@
 # Rockits. Design
 
 Status: Ready to build  
-Version: 1.19 (*Reset best score* on the watch's Settings menu, in every edition; 1.18: a setting for what nose up does in tilt and tap mode, brake or fire)  
+Version: 1.20 (a reset of the best score keeps the game in progress; 1.19: *Reset best score* on the watch's Settings menu, in every edition; 1.18: a setting for what nose up does in tilt and tap mode, brake or fire)  
 Date: 2026-12-12  
 Owner: Wacek  
 Platform: Garmin Connect IQ device app, Monkey C  
@@ -597,7 +597,7 @@ Only when the ship can move, the shield is not active, and at least 0.35 s have 
 - A new game: score 0, 3 lives, wave 0, ship at the centre heading up, 1.5 s invulnerability.
 - Scoring: 20, 50 and 100 points for large, medium and small asteroids shot by the player. Collision splits score nothing.
 - High score: stored with `Application.Storage` under its own key, per app. A game counts however it ends: the last life lost, Restart, or the app left. Lite, Premium and the development build are separate apps, so each keeps its own.
-- Resetting the high score (owner, 2026-12-12, #40): *Reset best score* on the watch's Settings menu, in every edition, Lite included, asks *Reset the best score?* (a `WatchUi.Confirmation`); yes sets it to 0, stored and in the game, and no leaves it. The menu opens only during a game, so the game under it goes with the reset: it does not count however it ends, and the next game does. The phone has no such row: the high score is in the app's storage on the watch, which the phone's settings do not reach.
+- Resetting the high score (owner, 2026-12-12, #40): *Reset best score* on the watch's Settings menu, in every edition, Lite included, asks *Reset the best score?* (a `WatchUi.Confirmation`); yes starts the best over all games again, and no leaves it. The game in progress is not reset: the menu opens only during a game, and on yes that game's score becomes the best, stored and in the game, so that it is 0 only when the game has none yet, and it rises as the game goes on, as for any record (owner, 2026-12-12). The row shows the record as it stands, the game's score once it beats the stored best. A shake's roll-back of the score (§12.2) can leave the best above the score the game ends with, the peak the reset stored; no more can be gained that way. The phone has no such row: the high score is in the app's storage on the watch, which the phone's settings do not reach.
 - Quit pops the root view, which exits the app.
 
 ## 15. Rendering
@@ -747,7 +747,7 @@ The playbook's rule (owner, 2026-12-08, `reference/editions.md`, *Three builds*)
   ```
 
   The mode's submenu row follows *Control mode* at once and stays in its place, so no other row moves. *Customise layout* names the current layout and opens its buttons. *Reset to defaults* puts that layout's four buttons back to their defaults at once. The level and fire buttons each leave out the other's button from their choices. In a submenu a row's name is short (*UP*, *Nose up*, *Level button*); the phone's say whose they are (*Layout A: UP*, *Tilt: nose up*, *Tilt: level button*). Lite shows the same tree, its rows locked and *Reset to defaults* marked *Premium*, in buttons mode with layout A.
-- *Reset best score* follows the settings, before *About*: an action, not a setting of §16.1, so it is in no table and not on the phone. Its sub-label is the best score, *Best 340*, as the game-over screen shows it, and it is live in every edition, Lite included (§14).
+- *Reset best score* follows the settings, before *About*: an action, not a setting of §16.1, so it is in no table and not on the phone. Its sub-label is the best score as it stands, the game in progress's once it beats the stored one, *Best 340*, in the game-over screen's words, and it is live in every edition, Lite included (§14).
 - The phone's settings are a flat list that cannot hide rows or follow the current layout, so it has every row of §16.1, in its order: control mode, layout, each layout's buttons with its reset, the level and fire buttons, nose up, then the rest. Where a setting cannot act, a layout's *reset* is a list the player sets to *reset*: the game applies it when it reads the settings, and sets it back to *keep*. The watch shows no reset rows; it has *Reset to defaults*.
 - Many rows: group them under submenus that match §10 to §13 (Controls, Weapons, Assists, Shield, World) if the flat list is too long on the watch. Decide at the first sideload.
 
