@@ -34,6 +34,7 @@ class GameView extends WatchUi.View {
         _last = System.getTimer();
         _litAt = _last - LIGHT;
         _mayLight = true;
+        Touch.retry();
         _timer.start(method(:onTick), INTERVAL, true);
     }
 
