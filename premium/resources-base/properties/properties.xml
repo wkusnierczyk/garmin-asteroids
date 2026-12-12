@@ -18,6 +18,11 @@
     <property id="cDown" type="number">0</property>
     <property id="cBack" type="number">1</property>
     <property id="cReset" type="number">0</property>
+    <property id="dUp" type="number">1</property>
+    <property id="dStart" type="number">3</property>
+    <property id="dDown" type="number">0</property>
+    <property id="dBack" type="number">2</property>
+    <property id="dReset" type="number">0</property>
     <property id="tiltLevel" type="number">1</property>
     <property id="tiltFire" type="number">2</property>
     <property id="noseUp" type="number">0</property>

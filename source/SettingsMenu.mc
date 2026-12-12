@@ -25,7 +25,7 @@ module SettingsMenu {
     const ABOUT = -3;
     // Reset best score: an action, live in every edition (14).
     const RESET_BEST = -4;
-    // Reset to defaults, of layout RESET - item: A's is RESET, B's RESET - 1, C's RESET - 2.
+    // Reset to defaults, of layout RESET - item: A's is RESET, B's RESET - 1, C's RESET - 2, D's RESET - 3.
     const RESET = -10;
 
     // The ids of the submenus' rows and of Reset best score.

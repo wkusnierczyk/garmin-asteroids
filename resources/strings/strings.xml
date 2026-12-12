@@ -42,6 +42,7 @@
     <string id="LayoutA">A</string>
     <string id="LayoutB">B</string>
     <string id="LayoutC">C</string>
+    <string id="LayoutD">D</string>
     <string id="SettingAUp">Layout A: UP</string>
     <string id="SettingAStart">Layout A: START</string>
     <string id="SettingADown">Layout A: DOWN</string>
@@ -57,6 +58,11 @@
     <string id="SettingCDown">Layout C: DOWN</string>
     <string id="SettingCBack">Layout C: BACK</string>
     <string id="SettingCReset">Layout C: reset</string>
+    <string id="SettingDUp">Layout D: UP</string>
+    <string id="SettingDStart">Layout D: START</string>
+    <string id="SettingDDown">Layout D: DOWN</string>
+    <string id="SettingDBack">Layout D: BACK</string>
+    <string id="SettingDReset">Layout D: reset</string>
     <string id="ActionTurnLeft">Turn left</string>
     <string id="ActionTurnRight">Turn right</string>
     <string id="ActionFire">Fire</string>
