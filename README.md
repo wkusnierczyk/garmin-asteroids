@@ -61,6 +61,7 @@ built from this repository.
 
 - [`design/DESIGN.md`](design/DESIGN.md): the design, which governs the game
 - [`docs/development.md`](docs/development.md): building, testing, the checks and the instruments
+- [`docs/how-it-works.md`](docs/how-it-works.md): how the game works inside, with the code's most interesting parts
 - [`docs/devices.md`](docs/devices.md): the watches it runs on
 - [`CHANGELOG.md`](CHANGELOG.md)
 
